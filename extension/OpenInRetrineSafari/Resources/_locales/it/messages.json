@@ -1,0 +1,5 @@
+{
+  "open": { "message": "Apri in Retrine" },
+  "dismiss": { "message": "Ignora per questo elemento" },
+  "description": { "message": "Consenti l’accesso al sito per provare ad aprire in Retrine i link diretti alle pagine dei contenuti multimediali di Spotify. Verrà fatto un solo tentativo. Se rimani in Safari, tocca Apri in Retrine." }
+}

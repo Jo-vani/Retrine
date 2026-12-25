@@ -32,7 +32,7 @@ launch 'PASS kept cleanup size, delete action and dark environment alerts' kept-
 for language in 1 2; do
     launch 'PASS SponsorBlock settings layout and tour opt-in' old sponsorblock-check -spotifyglass.language "$language"
 done
-for language in 1 2 3 4 5 6 7 8; do
+for language in 1 2 3 4 5 6 7 8 9 10; do
     launch "PASS What's New layout and community links" whatsnew-check -spotifyglass.language "$language"
 done
 launch "PASS What's New layout and community links" whatsnew-check rtl -spotifyglass.language 1 -AppleTextDirection YES -NSForceRightToLeftWritingDirection YES

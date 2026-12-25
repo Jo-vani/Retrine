@@ -85,6 +85,21 @@ class PermissionStringsTests(unittest.TestCase):
                     self.assertIn("głośników", data["NSLocalNetworkUsageDescription"])
             self.assertFalse((app / "pls.lproj/InfoPlist.strings").exists())
 
+    def test_italian_prompts_match_only_it_language_code(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app = Path(tmp)
+            (app / "Info.plist").write_bytes(plistlib.dumps({}))
+            locales = ("it", "it-IT", "it_IT")
+            for locale in (*locales, "ita"):
+                (app / f"{locale}.lproj").mkdir()
+            localize.patch(app, "Payload/Test.app/", app)
+            for locale in locales:
+                with self.subTest(locale=locale):
+                    data = localize.load_strings((app / f"{locale}.lproj/InfoPlist.strings").read_bytes())
+                    self.assertIn("movimenti della testa", data["NSMotionUsageDescription"])
+                    self.assertIn("altoparlanti", data["NSLocalNetworkUsageDescription"])
+            self.assertFalse((app / "ita.lproj/InfoPlist.strings").exists())
+
     def test_no_partial_table_for_malformed_tail(self):
         for tail in ('"open', "/* unfinished", 'x="y"', 'x="\\U00gg";', 'x=;', '}'):
             with self.subTest(tail=tail), self.assertRaises(ValueError):

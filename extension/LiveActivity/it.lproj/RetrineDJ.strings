@@ -1,0 +1,9 @@
+"Retrine DJ" = "Retrine DJ";
+"Start the DJ" = "Avvia il DJ";
+"Start Retrine DJ" = "Avvia Retrine DJ";
+"Ask Retrine DJ" = "Chiedi a Retrine DJ";
+"Starts a Retrine DJ set in Spotify, or plays another set if one is playing." = "Avvia un set di Retrine DJ su Spotify o passa a un altro se ce n’è già uno in riproduzione.";
+"Ask Retrine DJ to play an artist, song, mood, genre or decade in Spotify." = "Chiedi a Retrine DJ di riprodurre su Spotify i brani di un artista, una canzone o della musica in base all’umore, al genere o al decennio.";
+"Request" = "Richiesta";
+"What do you want to hear?" = "Cosa vuoi ascoltare?";
+"Ask Retrine DJ for ${request}" = "Chiedi a Retrine DJ di mettere ${request}";

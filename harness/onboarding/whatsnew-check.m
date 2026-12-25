@@ -13,7 +13,9 @@ static NSString *expectedCaption(void) {
              @"Вопросы, помощь с установкой и новости о бета-версиях",
              @"提问、安装帮助和测试版动态",
              @"Dotazy, pomoc s instalací a novinky o betaverzích",
-             @"Запитання, допомога з установленням і новини про бета-версії"][(NSUInteger)[NSUserDefaults.standardUserDefaults integerForKey:SGKeyLanguage] - 1];
+             @"Запитання, допомога з установленням і новини про бета-версії",
+             @"Pytania, pomoc w konfiguracji i nowości beta",
+             @"Domande, aiuto per la configurazione e novità sulle beta"][(NSUInteger)[NSUserDefaults.standardUserDefaults integerForKey:SGKeyLanguage] - 1];
 }
 
 static id onlyView(UIView *root, NSString *what, BOOL (^matches)(UIView *)) {
