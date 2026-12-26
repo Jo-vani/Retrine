@@ -4,11 +4,12 @@
 #define SGKeyPiPLayout @"spotifyglass.lyrics.pip.layout"
 #define SGKeyPiPInfo @"spotifyglass.lyrics.pip.info"
 #define SGKeyPiPAlignment @"spotifyglass.lyrics.pip.alignment"
+#define SGKeyPiPVerticalPosition @"spotifyglass.lyrics.pip.verticalPosition"
 #define SGKeyPiPFont @"spotifyglass.lyrics.pip.font"
 
 // Raster points, not screen points. All roles are fitted again inside their own boxes.
 @interface SGLyricsPiPStyle : NSObject
-@property (nonatomic) NSInteger layout, alignment;
+@property (nonatomic) NSInteger layout, alignment, verticalPosition;
 @property (nonatomic) BOOL info;
 @property (nonatomic, copy) NSString *font;
 @property (nonatomic, copy) NSArray<NSNumber *> *sizes, *weights;

@@ -2292,6 +2292,7 @@
 "settings.lyrics.pip.alignment" = "文本对齐";
 "settings.lyrics.pip.aspect" = "宽高比";
 "settings.lyrics.pip.background" = "背景";
+"settings.lyrics.pip.bottom" = "底部";
 "settings.lyrics.pip.center" = "居中";
 "settings.lyrics.pip.close" = "关闭画中画";
 "settings.lyrics.pip.credit_links" = "查看来源署名";
@@ -2334,9 +2335,11 @@
 "settings.lyrics.pip.subtitle" = "从歌词页面打开，在其他 App 上方显示歌词。更改后请重启 Spotify。";
 "settings.lyrics.pip.text" = "文本";
 "settings.lyrics.pip.title" = "画中画歌词";
+"settings.lyrics.pip.top" = "顶部";
 "settings.lyrics.pip.translation" = "译文";
 "settings.lyrics.pip.typography" = "文字大小与粗细";
 "settings.lyrics.pip.untimed" = "这些歌词未同步";
+"settings.lyrics.pip.vertical" = "垂直位置";
 "settings.lyrics.pip.weight.bold" = "粗体";
 "settings.lyrics.pip.weight.medium" = "中等";
 "settings.lyrics.pip.weight.regular" = "常规";

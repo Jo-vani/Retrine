@@ -55,9 +55,46 @@ static void visibleRoles(NSArray *content, SGLyricsPiPStyle *style) {
     }
     CGContextRelease(context);
 }
+static void checkPositions(SGLyricsPiPStyle *s) {
+    NSArray *content = @[@"Original", @"Next", @"Credit", @"Pronunciation", @"Translation", @"Song", @"Artist"];
+    CGFloat ceiling = s.info && s.layout != 1 ? s.raster.height - 128 : s.raster.height - 24;
+    CGFloat previous = ceiling;
+    NSMutableSet *images = [NSMutableSet set];
+    for (NSInteger position = 0; position <= 2; position++) {
+        s.verticalPosition = position;
+        NSArray *rects = SGLyricsPiPFrameRects(content, s);
+        CGRect bounds = (CGRect){CGPointZero, s.raster};
+        for (NSUInteger i = 0; i < rects.count; i++) {
+            CGRect box = [rects[i] CGRectValue];
+            if (!s.info && i >= 5) continue;
+            SGTestAssert(CGRectContainsRect(bounds, box), @"positioned role within raster");
+            for (NSUInteger j = 0; j < i; j++)
+                SGTestAssert(!CGRectIntersectsRect(box, [rects[j] CGRectValue]), @"positioned roles never overlap");
+        }
+        CGFloat bottom = CGRectGetMinY([rects[1] CGRectValue]);
+        CGFloat above = ceiling - CGRectGetMaxY([rects[0] CGRectValue]), below = bottom - 78;
+        SGTestAssert(bottom < previous && above >= 0 && below >= 0, @"stack moves down inside the lyric area");
+        previous = bottom;
+        SGTestAssert(position == 0 ? above == 0 : position == 1 ? fabs(above - below) <= 1 : below == 0,
+            @"stack anchors at the top, balances slack at center, or anchors at the bottom");
+        CGFloat prior = 0;
+        for (NSNumber *slot in @[@0, @3, @4, @1]) {
+            NSUInteger i = slot.unsignedIntegerValue;
+            CGRect box = [rects[i] CGRectValue];
+            SGLyricsPiPTextFit fit = SGLyricsPiPFitRole(content[i], box.size, s, i);
+            SGTestAssert(fit.lines == 1 && !fit.truncated && fit.size == (i ? 26 : 40),
+                @"short lines retain their full size without truncation");
+            if (i) SGTestAssert(prior - CGRectGetMaxY(box) == 10, @"compact stack keeps one inter-role gap");
+            prior = CGRectGetMinY(box);
+        }
+        [images addObject:render(content, s)];
+    }
+    SGTestAssert(images.count == 3, @"vertical choices produce three distinct rendered frames");
+    s.verticalPosition = 1;
+}
 void SGTestTypography(NSString *directory) {
     SGLyricsPiPStyle *s = SGLyricsPiPReadStyle();
-    SGTestAssert(s.layout == 0 && s.info && s.alignment == 1 && CGSizeEqualToSize(s.raster, CGSizeMake(640, 640)),
+    SGTestAssert(s.layout == 0 && s.info && s.alignment == 1 && s.verticalPosition == 1 && CGSizeEqualToSize(s.raster, CGSizeMake(640, 640)),
         @"default is square, centered, with metadata");
     SGTestAssert([s.sizes isEqual:@[@40, @26, @26]] && [s.weights isEqual:@[@2, @0, @0]],
         @"default role sizes and weights preserve original hierarchy");
@@ -93,11 +130,15 @@ void SGTestTypography(NSString *directory) {
         NSString *path = [directory stringByAppendingPathComponent:[names[layout] stringByAppendingString:@".png"]];
         SGTestAssert([png writeToFile:path atomically:YES], @"actual renderer sample PNG saved");
         printf("  frame: %s\n", path.UTF8String);
+        checkPositions(s);
+        NSArray *overflowing = @[[@"Line\n" stringByPaddingToLength:250 withString:@"Line\n" startingAtIndex:0]];
+        CGRect b = [SGLyricsPiPFrameRects(overflowing, s)[0] CGRectValue];
         s.info = NO;
+        checkPositions(s);
         NSArray *hidden = SGLyricsPiPFrameRects(content, s);
         SGTestAssert(CGRectIsEmpty([hidden[7] CGRectValue]) && CGRectIsEmpty([hidden[5] CGRectValue]) &&
             CGRectIsEmpty([hidden[6] CGRectValue]), @"hiding info removes all cover and metadata boxes");
-        CGRect a = [hidden[0] CGRectValue], b = [rects[0] CGRectValue];
+        CGRect a = [SGLyricsPiPFrameRects(overflowing, s)[0] CGRectValue];
         SGTestAssert(a.size.width * a.size.height > b.size.width * b.size.height, @"hidden info gives space back to lyrics");
         s.info = YES;
     }
@@ -147,6 +188,11 @@ void SGTestTypography(NSString *directory) {
         SGTestAssert([png writeToFile:path atomically:YES], @"largest-size stress sample saved");
         printf("  frame: %s\n", path.UTF8String);
     }
+    SGTestSetting(SGKeyPiPVerticalPosition, @-1);
+    SGTestAssert(SGLyricsPiPReadStyle().verticalPosition == 0, @"negative position clamps to top");
+    SGTestSetting(SGKeyPiPVerticalPosition, @3);
+    SGTestAssert(SGLyricsPiPReadStyle().verticalPosition == 2, @"oversized position clamps to bottom");
+    SGTestSetting(SGKeyPiPVerticalPosition, nil);
     SGTestSetting(SGLyricsPiPRoleKey(0, @"size"), @1000);
     SGTestSetting(SGLyricsPiPRoleKey(1, @"size"), @-1);
     SGTestSetting(SGLyricsPiPRoleKey(2, @"weight"), @99);

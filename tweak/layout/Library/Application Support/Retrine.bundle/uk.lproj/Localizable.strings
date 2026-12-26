@@ -2215,6 +2215,7 @@
 "settings.lyrics.pip.alignment" = "Вирівнювання тексту";
 "settings.lyrics.pip.aspect" = "Співвідношення сторін";
 "settings.lyrics.pip.background" = "Фон";
+"settings.lyrics.pip.bottom" = "Знизу";
 "settings.lyrics.pip.center" = "По центру";
 "settings.lyrics.pip.close" = "Закрити «Картинку в картинці»";
 "settings.lyrics.pip.credit_links" = "Переглянути авторство джерел";
@@ -2257,9 +2258,11 @@
 "settings.lyrics.pip.subtitle" = "Показуйте тексти поверх інших застосунків з екрана текстів. Перезапустіть Spotify після зміни.";
 "settings.lyrics.pip.text" = "Текст";
 "settings.lyrics.pip.title" = "Тексти в «Картинці в картинці»";
+"settings.lyrics.pip.top" = "Зверху";
 "settings.lyrics.pip.translation" = "Переклад";
 "settings.lyrics.pip.typography" = "Розміри й насиченість тексту";
 "settings.lyrics.pip.untimed" = "Ці тексти не синхронізовані";
+"settings.lyrics.pip.vertical" = "Положення по вертикалі";
 "settings.lyrics.pip.weight.bold" = "Жирний";
 "settings.lyrics.pip.weight.medium" = "Середній";
 "settings.lyrics.pip.weight.regular" = "Звичайний";

@@ -2503,6 +2503,7 @@
 "settings.lyrics.pip.alignment" = "Text alignment";
 "settings.lyrics.pip.aspect" = "Aspect ratio";
 "settings.lyrics.pip.background" = "Background";
+"settings.lyrics.pip.bottom" = "Bottom";
 "settings.lyrics.pip.center" = "Center";
 "settings.lyrics.pip.close" = "Close Picture in Picture";
 "settings.lyrics.pip.credit_links" = "View source credits";
@@ -2545,9 +2546,11 @@
 "settings.lyrics.pip.subtitle" = "Show lyrics over other apps from the lyrics screen. Restart Spotify after changing this.";
 "settings.lyrics.pip.text" = "Text";
 "settings.lyrics.pip.title" = "Picture in Picture lyrics";
+"settings.lyrics.pip.top" = "Top";
 "settings.lyrics.pip.translation" = "Translation";
 "settings.lyrics.pip.typography" = "Text sizes & weights";
 "settings.lyrics.pip.untimed" = "These lyrics are not synced";
+"settings.lyrics.pip.vertical" = "Vertical position";
 "settings.lyrics.pip.weight.bold" = "Bold";
 "settings.lyrics.pip.weight.medium" = "Medium";
 "settings.lyrics.pip.weight.regular" = "Regular";

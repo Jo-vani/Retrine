@@ -409,6 +409,16 @@ void SGTestLifecycle(void) {
             @"pool, background and enqueued pixel dimensions change together");
     }
     SGTestSetting(SGKeyPiPLayout, nil);
+    for (NSNumber *positionChoice in @[@2, @1]) {
+        frames = engine.testLayer.frames;
+        NSData *before = engine.testLayer.pixels;
+        SGTestSetting(SGKeyPiPVerticalPosition, positionChoice);
+        [NSNotificationCenter.defaultCenter postNotificationName:NSUserDefaultsDidChangeNotification object:nil];
+        SGTestAssert(SGTestPump(^BOOL { return engine.testLayer.frames > frames &&
+            engine.style.verticalPosition == positionChoice.integerValue && ![before isEqual:engine.testLayer.pixels]; }),
+            @"paused vertical position change redraws the current lyrics");
+    }
+    SGTestSetting(SGKeyPiPVerticalPosition, nil);
     frames = engine.testLayer.frames;
     NSData *oldPixels = engine.testLayer.pixels;
     SGTestSetting(SGKeyPiPFont, @"Georgia");

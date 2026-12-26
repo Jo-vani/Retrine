@@ -347,7 +347,7 @@ static NSArray *stylePreferences(void) {
     static NSArray *keys;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        NSMutableArray *all = [@[SGKeyPiPLayout, SGKeyPiPAlignment, SGKeyPiPInfo, SGKeyPiPFont, SGKeyAppFont,
+        NSMutableArray *all = [@[SGKeyPiPLayout, SGKeyPiPAlignment, SGKeyPiPVerticalPosition, SGKeyPiPInfo, SGKeyPiPFont, SGKeyAppFont,
             SGKeyAppFontFile, SGKeyAppFontFiles, SGKeyAppFontName, SGKeyAppFontFamily, SGKeyAppFontLibrary] mutableCopy];
         for (NSUInteger i = 0; i < 3; i++)
             for (NSString *field in @[@"size", @"weight"]) [all addObject:SGLyricsPiPRoleKey(i, field)];

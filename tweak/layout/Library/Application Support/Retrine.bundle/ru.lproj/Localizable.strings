@@ -2293,6 +2293,7 @@
 "settings.lyrics.pip.alignment" = "Выравнивание текста";
 "settings.lyrics.pip.aspect" = "Соотношение сторон";
 "settings.lyrics.pip.background" = "Фон";
+"settings.lyrics.pip.bottom" = "Снизу";
 "settings.lyrics.pip.center" = "По центру";
 "settings.lyrics.pip.close" = "Закрыть картинку в картинке";
 "settings.lyrics.pip.credit_links" = "Ссылки на источники";
@@ -2335,9 +2336,11 @@
 "settings.lyrics.pip.subtitle" = "Показывать текст поверх других приложений с экрана текста песни. После изменения перезапустите Spotify.";
 "settings.lyrics.pip.text" = "Текст";
 "settings.lyrics.pip.title" = "Текст в картинке в картинке";
+"settings.lyrics.pip.top" = "Сверху";
 "settings.lyrics.pip.translation" = "Перевод";
 "settings.lyrics.pip.typography" = "Размеры и насыщенность текста";
 "settings.lyrics.pip.untimed" = "Этот текст не синхронизирован";
+"settings.lyrics.pip.vertical" = "Положение по вертикали";
 "settings.lyrics.pip.weight.bold" = "Жирный";
 "settings.lyrics.pip.weight.medium" = "Средний";
 "settings.lyrics.pip.weight.regular" = "Обычный";

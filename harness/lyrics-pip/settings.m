@@ -187,6 +187,9 @@ void SGTestSettings(void) {
         @"native page groups layout, text and background");
     SGTestAssert(page.sections[1].rows[0].menu.count == 3 && page.sections[1].rows[1].defaultOn,
         @"aspect choices and default-on metadata control are discoverable");
+    SGModRow *vertical = page.sections[1].rows[2];
+    SGTestAssert([vertical.key isEqual:SGKeyPiPVerticalPosition] && [vertical.menu isEqual:@[@"Top", @"Center", @"Bottom"]],
+        @"layout offers vertical positions in stored order");
     SGModPage *role = (id)page.sections[2].rows[2].page();
     SGTestAssert(role.sections[0].rows[0].minimum == 24 && role.sections[0].rows[0].maximum == 64 &&
         role.sections[0].rows[1].menu.count == 4 && [role.sections[0].rows[1].value() isEqual:@"Semibold"],
@@ -297,7 +300,11 @@ void SGTestSettings(void) {
     SGTestAssert(mainPreview.superview == page.tableView.tableHeaderView && SGTestPump(^BOOL { return shows(mainPreview, sample(NO, YES)); }),
         @"main page keeps its scrolling sample header with the same supplement rule");
     [defaults setBool:YES forKey:pronunciationKey]; // a stored lyrics-screen choice the reset must keep
+    [defaults setInteger:2 forKey:vertical.key];
+    SGTestAssert(SGLyricsPiPReadStyle().verticalPosition == 2, @"stored bottom position applies before reset");
     page.sections[2].rows[3].action();
+    SGTestAssert(![defaults objectForKey:vertical.key] && SGLyricsPiPReadStyle().verticalPosition == 1,
+        @"reset clears vertical position and restores center");
     SGTestAssert(SGLyricsPiPReadStyle().sizes[0].doubleValue == 40 && SGLyricsPiPReadStyle().weights[0].integerValue == 2 &&
         ![defaults objectForKey:SGKeyPiPFont] && rows[1].number() == 33 && [[defaults persistentDomainForName:domain][pronunciationKey] boolValue],
         @"reset restores layout/text defaults without changing background or lyrics switches");
@@ -306,7 +313,7 @@ void SGTestSettings(void) {
     [defaults setPersistentDomain:saved forName:domain];
     // These keys were created only by this host test when Foundation uses its executable domain.
     for (NSString *key in @[darkness, blur, color, SGKeyPiPFont, SGLyricsPiPRoleKey(0, @"size"), SGLyricsPiPRoleKey(0, @"weight"),
-            pronunciationKey])
+            pronunciationKey, vertical.key])
         if (!saved[key]) [defaults removeObjectForKey:key]; else [defaults setObject:saved[key] forKey:key];
     SGTestSetting(pronunciationKey, nil);
     SGTestSetting(translationKey, nil);

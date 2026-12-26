@@ -2075,6 +2075,7 @@
 "settings.lyrics.pip.alignment" = "텍스트 정렬";
 "settings.lyrics.pip.aspect" = "화면 비율";
 "settings.lyrics.pip.background" = "배경";
+"settings.lyrics.pip.bottom" = "아래쪽";
 "settings.lyrics.pip.center" = "가운데";
 "settings.lyrics.pip.close" = "화면 속 화면 닫기";
 "settings.lyrics.pip.credit_links" = "가사 제공자 정보 보기";
@@ -2115,10 +2116,12 @@
 "settings.lyrics.pip.subtitle" = "가사 화면에서 다른 앱 위에 가사를 표시합니다. 변경 후 Spotify를 다시 시작하세요.";
 "settings.lyrics.pip.text" = "텍스트";
 "settings.lyrics.pip.title" = "화면 속 화면 가사";
+"settings.lyrics.pip.top" = "위쪽";
 "settings.lyrics.pip.translation" = "번역";
 "settings.lyrics.pip.untimed" = "시간 정보가 없는 가사입니다";
 "settings.lyrics.pip.role_weight" = "%@ 굵기";
 "settings.lyrics.pip.typography" = "글자 크기 및 굵기";
+"settings.lyrics.pip.vertical" = "세로 위치";
 "settings.lyrics.pip.weight.bold" = "굵게";
 "settings.lyrics.pip.weight.medium" = "중간";
 "settings.lyrics.pip.weight.regular" = "보통";

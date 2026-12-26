@@ -275,6 +275,9 @@ SGModRow *SGLyricsPiPRow(void) {
               SGL(@"settings.lyrics.pip.portrait", @"Portrait")], 0);
         SGModRow *info = SGOptionRow(SGL(@"settings.lyrics.pip.info", @"Cover and song info"), nil, SGKeyPiPInfo);
         info.defaultOn = YES;
+        SGModRow *position = SGChoiceRow(SGL(@"settings.lyrics.pip.vertical", @"Vertical position"), nil, SGKeyPiPVerticalPosition,
+            @[SGL(@"settings.lyrics.pip.top", @"Top"), SGL(@"settings.lyrics.pip.center", @"Center"),
+              SGL(@"settings.lyrics.pip.bottom", @"Bottom")], 1);
         NSString *typeTitle = SGL(@"settings.lyrics.pip.typography", @"Text sizes & weights");
         SGModRow *type = SGPageRow(typeTitle, ^UIViewController *{
             return previewPage(typeTitle, @[
@@ -292,7 +295,7 @@ SGModRow *SGLyricsPiPRow(void) {
         return [[SGLyricsPiPSettingsPage alloc] initWithTitle:SGL(@"settings.lyrics.pip.title", @"Picture in Picture lyrics")
             intro:SGL(@"settings.lyrics.pip.live", @"Layout, text and background apply live, even while paused. Only the enable switch requires restarting Spotify.")
             sections:@[SGSection(nil, @[enabled]),
-                SGSection(SGL(@"settings.lyrics.pip.layout", @"Layout"), @[aspect, info]),
+                SGSection(SGL(@"settings.lyrics.pip.layout", @"Layout"), @[aspect, info, position]),
                 SGSection(SGL(@"settings.lyrics.pip.text", @"Text"), @[alignment, fontRow(), type, reset]),
                 SGSection(SGL(@"settings.lyrics.pip.background", @"Background"), SGLyricsBackgroundRows(SGKeyLyricsPiPBackground))]
             footer:SGL(@"settings.lyrics.pip.extras.note", @"Shows available pronunciation and translation using your lyrics display and language rules. Opening Picture in Picture never starts translation or AI.")];

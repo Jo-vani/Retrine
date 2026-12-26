@@ -2247,6 +2247,7 @@
 "settings.lyrics.pip.alignment" = "Zarovnání textu";
 "settings.lyrics.pip.aspect" = "Poměr stran";
 "settings.lyrics.pip.background" = "Pozadí";
+"settings.lyrics.pip.bottom" = "Dole";
 "settings.lyrics.pip.center" = "Na střed";
 "settings.lyrics.pip.close" = "Zavřít obraz v obraze";
 "settings.lyrics.pip.credit_links" = "Zobrazit údaje o zdrojích";
@@ -2289,9 +2290,11 @@
 "settings.lyrics.pip.subtitle" = "Text přes ostatní aplikace zobrazíš z obrazovky textu. Po změně restartuj Spotify.";
 "settings.lyrics.pip.text" = "Text";
 "settings.lyrics.pip.title" = "Text v obraze";
+"settings.lyrics.pip.top" = "Nahoře";
 "settings.lyrics.pip.translation" = "Překlad";
 "settings.lyrics.pip.typography" = "Velikost a tloušťka textu";
 "settings.lyrics.pip.untimed" = "Tento text není synchronizovaný";
+"settings.lyrics.pip.vertical" = "Svislá poloha";
 "settings.lyrics.pip.weight.bold" = "Tučné";
 "settings.lyrics.pip.weight.medium" = "Střední";
 "settings.lyrics.pip.weight.regular" = "Normální";

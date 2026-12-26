@@ -35,19 +35,20 @@ static CTFramesetterRef sg_setter(NSString *text, CGFloat size, CTParagraphStyle
     return CTFramesetterCreateWithAttributedString((__bridge CFAttributedStringRef)string);
 }
 
-static BOOL sg_fits(NSString *text, CGSize box, CGFloat size, CTParagraphStyleRef paragraph, CGColorRef color,
+static CGFloat sg_height(NSString *text, CGFloat width, CGFloat size, CTParagraphStyleRef paragraph, CGColorRef color,
     SGLyricsPiPStyle *style, NSUInteger role) {
     CTFramesetterRef setter = sg_setter(text, size, paragraph, color, style, role);
     CGSize needed = CTFramesetterSuggestFrameSizeWithConstraints(setter, CFRangeMake(0, 0), NULL,
-                                                                 CGSizeMake(box.width, CGFLOAT_MAX), NULL);
+                                                                 CGSizeMake(width, CGFLOAT_MAX), NULL);
     CFRelease(setter);
-    return needed.height <= box.height + 0.01;
+    return needed.height;
 }
 
 // The one layout routine: FitText runs it without a context, DrawFrame with one, so the reported
 // fit and the drawing can never disagree.
 static SGLyricsPiPTextFit sg_layout(NSString *text, CGRect rect, CGFloat startSize, CGFloat minSize,
-                                    CGFloat white, CGContextRef context, SGLyricsPiPStyle *style, NSUInteger role) {
+                                    CGFloat white, CGContextRef context, SGLyricsPiPStyle *style, NSUInteger role,
+                                    CGFloat *fittedHeight) {
     if (!text.length) return (SGLyricsPiPTextFit){startSize, 0, NO};
 
     CTTextAlignment alignment = !style || style.alignment == 1 ? kCTTextAlignmentCenter :
@@ -62,10 +63,13 @@ static SGLyricsPiPTextFit sg_layout(NSString *text, CGRect rect, CGFloat startSi
     // A handful of framesetters, not one per point: the largest whole-point size that fits height.
     NSInteger low = (NSInteger)ceil(minSize), high = (NSInteger)floor(startSize);
     NSInteger best = low - 1;
+    CGFloat needed = 0;
     while (low <= high) {
         NSInteger middle = low + (high - low) / 2;
-        if (sg_fits(text, rect.size, (CGFloat)middle, paragraph, color, style, role)) {
+        CGFloat height = sg_height(text, rect.size.width, middle, paragraph, color, style, role);
+        if (height <= rect.size.height + 0.01) {
             best = middle;
+            needed = height;
             low = middle + 1;
         } else {
             high = middle - 1;
@@ -82,6 +86,15 @@ static SGLyricsPiPTextFit sg_layout(NSString *text, CGRect rect, CGFloat startSi
     CFIndex count = CFArrayGetCount(lines);
     CFRange visible = CTFrameGetVisibleStringRange(frame);
     truncated |= visible.location + visible.length < (CFIndex)text.length;
+    if (fittedHeight && count) {
+        CGPoint last;
+        CGFloat descent;
+        CTFrameGetLineOrigins(frame, CFRangeMake(count - 1, 1), &last);
+        CTLineGetTypographicBounds(CFArrayGetValueAtIndex(lines, count - 1), NULL, &descent, NULL);
+        // Keep the final baseline and the framesetter's fit threshold when the box is measured again.
+        CGFloat used = rect.size.height - last.y + descent;
+        *fittedHeight = MIN(rect.size.height, ceil(MAX(used, needed)));
+    }
 
     if (context) {
         CGContextSaveGState(context);
@@ -93,7 +106,7 @@ static SGLyricsPiPTextFit sg_layout(NSString *text, CGRect rect, CGFloat startSi
     }
     if (!truncated) {
         if (context && count) CTFrameDraw(frame, context);
-    } else if (count) {
+    } else if (count && context) {
         CGPoint *origins = calloc((size_t)count, sizeof(CGPoint));
         CTFrameGetLineOrigins(frame, CFRangeMake(0, count), origins);
         if (context) {
@@ -136,8 +149,15 @@ static SGLyricsPiPTextFit sg_layout(NSString *text, CGRect rect, CGFloat startSi
 }
 
 SGLyricsPiPTextFit SGLyricsPiPFitText(NSString *text, CGSize box, CGFloat size, CGFloat minSize) {
-    return sg_layout(text, CGRectMake(0, 0, box.width, box.height), size, minSize, 1, NULL, nil, 0);
+    return sg_layout(text, CGRectMake(0, 0, box.width, box.height), size, minSize, 1, NULL, nil, 0, NULL);
 }
+
+static NSUInteger roleFor(NSUInteger slot) { return slot == 0 ? 0 : slot == 3 ? 1 : slot == 4 ? 2 : 3; }
+static CGFloat sizeFor(SGLyricsPiPStyle *s, NSUInteger slot) {
+    return slot == 0 ? s.sizes[0].doubleValue : slot == 3 ? s.sizes[1].doubleValue :
+        slot == 4 ? s.sizes[2].doubleValue : slot == 1 ? 26 : slot == 2 ? 17 : slot == 5 ? 26 : 20;
+}
+static CGFloat minFor(NSUInteger slot) { return slot == 0 ? 22 : slot == 2 ? 12 : 16; }
 
 NSArray<NSValue *> *SGLyricsPiPFrameRects(NSArray<NSString *> *content, SGLyricsPiPStyle *style) {
     NSArray *texts = sg_frame_content(content);
@@ -170,24 +190,28 @@ NSArray<NSValue *> *SGLyricsPiPFrameRects(NSArray<NSString *> *content, SGLyrics
     for (NSNumber *index in order) if ([texts[index.unsignedIntegerValue] length]) {
         total += weights[index.unsignedIntegerValue]; count++;
     }
-    CGFloat available = area.size.height - gap * MAX(0, (NSInteger)count - 1), top = CGRectGetMaxY(area);
+    CGFloat available = area.size.height - gap * MAX(0, (NSInteger)count - 1);
+    CGFloat heights[5] = {0}, slack = available;
     for (NSNumber *index in order) {
         NSUInteger i = index.unsignedIntegerValue;
         if (![texts[i] length]) continue;
-        CGFloat height = floor(available * weights[i] / total);
+        CGFloat cap = floor(available * weights[i] / total);
+        sg_layout(texts[i], CGRectMake(0, 0, area.size.width, cap), sizeFor(style, i), minFor(i),
+            1, NULL, style, roleFor(i), &heights[i]);
+        slack -= heights[i];
+    }
+    CGFloat top = CGRectGetMaxY(area) - floor(slack * style.verticalPosition / 2);
+    for (NSNumber *index in order) {
+        NSUInteger i = index.unsignedIntegerValue;
+        CGFloat height = heights[i];
+        if (!height) continue;
         rects[i] = [NSValue valueWithCGRect:CGRectMake(area.origin.x, top - height, area.size.width, height)];
         top -= height + gap;
     }
     return rects;
 }
-static NSUInteger roleFor(NSUInteger slot) { return slot == 0 ? 0 : slot == 3 ? 1 : slot == 4 ? 2 : 3; }
-static CGFloat sizeFor(SGLyricsPiPStyle *s, NSUInteger slot) {
-    return slot == 0 ? s.sizes[0].doubleValue : slot == 3 ? s.sizes[1].doubleValue :
-        slot == 4 ? s.sizes[2].doubleValue : slot == 1 ? 26 : slot == 2 ? 17 : slot == 5 ? 26 : 20;
-}
-static CGFloat minFor(NSUInteger slot) { return slot == 0 ? 22 : slot == 2 ? 12 : 16; }
 SGLyricsPiPTextFit SGLyricsPiPFitRole(NSString *text, CGSize box, SGLyricsPiPStyle *style, NSUInteger slot) {
-    return sg_layout(text, (CGRect){CGPointZero, box}, sizeFor(style, slot), minFor(slot), 1, NULL, style, roleFor(slot));
+    return sg_layout(text, (CGRect){CGPointZero, box}, sizeFor(style, slot), minFor(slot), 1, NULL, style, roleFor(slot), NULL);
 }
 void SGLyricsPiPDrawStyledFrame(CGContextRef context, NSArray<NSString *> *content,
     SGLyricsPiPStyle *style, CGImageRef background, CGImageRef cover) {
@@ -221,7 +245,7 @@ void SGLyricsPiPDrawStyledFrame(CGContextRef context, NSArray<NSString *> *conte
         CGRect box = [rects[i] CGRectValue];
         if (CGRectIsEmpty(box)) continue;
         CGFloat white = i == 0 || i == 5 ? 1 : i == 1 ? .58 : i == 3 ? .82 : .72;
-        sg_layout(texts[i], box, sizeFor(style, i), minFor(i), white, context, style, roleFor(i));
+        sg_layout(texts[i], box, sizeFor(style, i), minFor(i), white, context, style, roleFor(i), NULL);
     }
 }
 

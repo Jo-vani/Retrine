@@ -2214,6 +2214,7 @@
 "settings.lyrics.pip.alignment" = "Căn lề văn bản";
 "settings.lyrics.pip.aspect" = "Tỉ lệ khung hình";
 "settings.lyrics.pip.background" = "Nền";
+"settings.lyrics.pip.bottom" = "Dưới";
 "settings.lyrics.pip.center" = "Giữa";
 "settings.lyrics.pip.close" = "Đóng Hình trong Hình";
 "settings.lyrics.pip.credit_links" = "Xem nguồn ghi nhận";
@@ -2256,9 +2257,11 @@
 "settings.lyrics.pip.subtitle" = "Hiển thị lời bài hát nổi trên các ứng dụng khác từ màn hình lời bài hát. Khởi động lại Spotify sau khi thay đổi.";
 "settings.lyrics.pip.text" = "Văn bản";
 "settings.lyrics.pip.title" = "Lời bài hát Hình trong Hình";
+"settings.lyrics.pip.top" = "Trên";
 "settings.lyrics.pip.translation" = "Bản dịch";
 "settings.lyrics.pip.typography" = "Cỡ chữ & độ đậm";
 "settings.lyrics.pip.untimed" = "Lời bài hát này chưa được đồng bộ";
+"settings.lyrics.pip.vertical" = "Vị trí theo chiều dọc";
 "settings.lyrics.pip.weight.bold" = "Đậm";
 "settings.lyrics.pip.weight.medium" = "Trung bình";
 "settings.lyrics.pip.weight.regular" = "Thường";

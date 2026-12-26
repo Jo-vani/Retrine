@@ -2133,6 +2133,7 @@
 "settings.lyrics.pip.alignment" = "Wyrównanie tekstu";
 "settings.lyrics.pip.aspect" = "Proporcje";
 "settings.lyrics.pip.background" = "Tło";
+"settings.lyrics.pip.bottom" = "Na dole";
 "settings.lyrics.pip.center" = "Środek";
 "settings.lyrics.pip.close" = "Zamknij obraz w obrazie";
 "settings.lyrics.pip.credit_links" = "Zobacz źródła";
@@ -2175,9 +2176,11 @@
 "settings.lyrics.pip.subtitle" = "Pokazuje tekst nad innymi aplikacjami z ekranu tekstu. Uruchom ponownie Spotify po zmianie tej opcji.";
 "settings.lyrics.pip.text" = "Tekst";
 "settings.lyrics.pip.title" = "Tekst w Obrazie w obrazie";
+"settings.lyrics.pip.top" = "Na górze";
 "settings.lyrics.pip.translation" = "Tłumaczenie";
 "settings.lyrics.pip.typography" = "Rozmiary i grubości tekstu";
 "settings.lyrics.pip.untimed" = "Ten tekst nie jest zsynchronizowany";
+"settings.lyrics.pip.vertical" = "Położenie w pionie";
 "settings.lyrics.pip.weight.bold" = "Wyrazista";
 "settings.lyrics.pip.weight.medium" = "Średnia";
 "settings.lyrics.pip.weight.regular" = "Zwykłe";

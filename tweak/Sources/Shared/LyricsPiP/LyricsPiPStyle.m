@@ -9,7 +9,7 @@
     return _layout == 1 ? CGSizeMake(800, 450) : _layout == 2 ? CGSizeMake(480, 720) : CGSizeMake(640, 640);
 }
 - (NSArray *)identity {
-    return @[@(_layout), @(_alignment), @(_info), _font ?: @"system", _sizes, _weights];
+    return @[@(_layout), @(_alignment), @(_verticalPosition), @(_info), _font ?: @"system", _sizes, _weights];
 }
 @end
 
@@ -72,6 +72,7 @@ SGLyricsPiPStyle *SGLyricsPiPReadStyle(void) {
     SGLyricsPiPStyle *s = [SGLyricsPiPStyle new];
     s.layout = number(SGKeyPiPLayout, 0, 0, 2);
     s.alignment = number(SGKeyPiPAlignment, 1, 0, 2);
+    s.verticalPosition = number(SGKeyPiPVerticalPosition, 1, 0, 2);
     s.info = number(SGKeyPiPInfo, 1, 0, 1) != 0;
     NSString *font = [NSUserDefaults.standardUserDefaults stringForKey:SGKeyPiPFont] ?: @"app";
     s.font = resolvedFont(font);
@@ -85,7 +86,8 @@ SGLyricsPiPStyle *SGLyricsPiPReadStyle(void) {
 }
 void SGLyricsPiPResetStyle(void) {
     NSUserDefaults *d = NSUserDefaults.standardUserDefaults;
-    for (NSString *key in @[SGKeyPiPLayout, SGKeyPiPAlignment, SGKeyPiPInfo, SGKeyPiPFont]) [d removeObjectForKey:key];
+    for (NSString *key in @[SGKeyPiPLayout, SGKeyPiPAlignment, SGKeyPiPVerticalPosition, SGKeyPiPInfo, SGKeyPiPFont])
+        [d removeObjectForKey:key];
     for (NSUInteger i = 0; i < 3; i++)
         for (NSString *field in @[@"size", @"weight"]) [d removeObjectForKey:SGLyricsPiPRoleKey(i, field)];
 }
