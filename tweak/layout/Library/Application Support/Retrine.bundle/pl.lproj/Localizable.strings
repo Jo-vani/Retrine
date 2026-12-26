@@ -3733,6 +3733,9 @@ Przeniesione z niego na stronę Premium, reklamy i prywatność: Ukryj reklamy (
 "settings.player.device_symbols.keywords" = "AirPods Beats Bluetooth Connect słuchawki głośnik";
 "settings.player.device_symbols.subtitle" = "Pokaż podłączone urządzenie zamiast ikony AirPlay.";
 "settings.player.device_symbols.title" = "Ikony wyjścia audio";
+"settings.player.device_speaker_icon.title" = "Ikona wbudowanego głośnika";
+"settings.player.device_speaker_icon.subtitle" = "Pokazuj ikonę iPhone’a lub iPada zamiast AirPlay podczas odtwarzania przez wbudowany głośnik lub słuchawkę telefonu.";
+"settings.player.device_speaker_icon.keywords" = "AirPlay iPhone iPad słuchawka wyjście audio";
 "settings.player.disable_canvas.title" = "Wyłącz Canvas";
 "settings.player.dislike_button" = "Przycisk Nie lubię";
 "settings.player.elements.header" = "Elementy odtwarzacza";

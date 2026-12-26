@@ -3863,6 +3863,9 @@ Copyright (c) GD Studio (README neuvádí rok)
 "settings.player.device_symbols.keywords" = "AirPods Beats Bluetooth Connect sluchátka reproduktor";
 "settings.player.device_symbols.subtitle" = "Místo ikony AirPlay zobrazí připojené zařízení.";
 "settings.player.device_symbols.title" = "Ikony výstupu zvuku";
+"settings.player.device_speaker_icon.title" = "Ikona vestavěného reproduktoru";
+"settings.player.device_speaker_icon.subtitle" = "Při přehrávání přes vestavěný reproduktor nebo sluchátko telefonu zobrazit místo ikony AirPlay ikonu iPhonu nebo iPadu.";
+"settings.player.device_speaker_icon.keywords" = "AirPlay iPhone iPad sluchátko výstup zvuku";
 "settings.player.disable_canvas.title" = "Vypnout Canvas";
 "settings.player.dislike_button" = "Tlačítko Nelíbí se";
 "settings.player.elements.header" = "Prvky přehrávače";

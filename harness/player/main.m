@@ -4957,6 +4957,24 @@ static void installSettingsWorkProbes(void) {
         nav.modalPresentationStyle = UIModalPresentationOverFullScreen;
         [self.window.rootViewController presentViewController:nav animated:NO completion:^{
             [nav.view layoutIfNeeded];
+            SGModRow *outputs = rowTitled(@"Audio output icons"), *speaker = rowTitled(@"Built-in speaker icon");
+            NSIndexPath *outputPath = pathOf(outputs), *speakerPath = pathOf(speaker);
+            HARNESS_CHECK(outputPath && [speakerPath isEqual:[NSIndexPath indexPathForRow:outputPath.row + 1 inSection:outputPath.section]]);
+            HARNESS_CHECK([speaker.key isEqual:SGRKeyPlayerDeviceSpeakerIcon] && !speaker.defaultOn && speaker.changed);
+            HARNESS_CHECK([speaker.waitsOn isEqual:SGRKeyPlayerDeviceSymbols] && [outputs.waitsOn isEqual:SGRKeyPlayerMusicIcons]);
+            UITableViewCell *(^speakerCell)(void) = ^{
+                return [page() tableView:table() cellForRowAtIndexPath:speakerPath];
+            };
+            UISwitch *toggle = (UISwitch *)speakerCell().accessoryView;
+            HARNESS_CHECK(toggle.enabled && !toggle.on);
+            for (SGModRow *parent in @[outputs, rowTitled(@"Music app icons")]) {
+                id saved = [defaults objectForKey:parent.key];
+                SGSetEnabled(parent.key, NO);
+                UITableViewCell *blocked = speakerCell();
+                HARNESS_CHECK(![(UISwitch *)blocked.accessoryView isEnabled] && [blocked.accessibilityHint containsString:parent.title]);
+                [defaults setObject:saved forKey:parent.key];
+                SGPrefsChanged();
+            }
             NSIndexPath *linePath = pathOf(rowTitled(@"Lyrics Line"));
             SGModRow *size = rowTitled(@"Lyrics line size");
             HARNESS_CHECK([size.waitsOn isEqual:SGRKeyPlayerLyricLine]);

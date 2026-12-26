@@ -393,9 +393,7 @@ static void routeWindowChanged(SGRGlyphButton *button) {
 void SGRPlayerShowRoute(SGRGlyphView *glyph) {
     BOOL remote = SGRConnectIsPlayingRemotely();
     BOOL lit = remote || (sg_portType && ![sg_portType isEqual:AVAudioSessionPortBuiltInSpeaker]);
-    NSString *symbol = SGEnabled(SGRKeyPlayerDeviceSymbols) ?
-        ((remote ? sg_remoteSymbol : nil) ?: sg_portSymbol ?: restingSymbol()) : kConnectSymbol;
-    [glyph setSymbol:symbol animated:NO];
+    [glyph setSymbol:connectSymbol(remote) animated:NO];
     glyph.tintColor = lit && SGEnabled(SGRKeyPlayerLitDevice) ? SGRPlayerLitColor() : SGRSecondary();
 }
 

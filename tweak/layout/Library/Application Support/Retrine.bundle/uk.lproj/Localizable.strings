@@ -3820,6 +3820,9 @@ Copyright (c) GD Studio (у README рік не вказано)
 "settings.player.device_symbols.keywords" = "AirPods Beats Bluetooth Connect навушники колонка";
 "settings.player.device_symbols.subtitle" = "Показувати під'єднаний пристрій замість значка AirPlay.";
 "settings.player.device_symbols.title" = "Значки аудіовиводу";
+"settings.player.device_speaker_icon.title" = "Значок вбудованого динаміка";
+"settings.player.device_speaker_icon.subtitle" = "Показувати значок iPhone або iPad замість AirPlay під час відтворення через вбудований або розмовний динамік.";
+"settings.player.device_speaker_icon.keywords" = "AirPlay iPhone iPad телефон виведення звуку";
 "settings.player.disable_canvas.title" = "Вимкнути Canvas";
 "settings.player.dislike_button" = "Кнопка «Не подобається»";
 "settings.player.elements.header" = "Елементи плеєра";

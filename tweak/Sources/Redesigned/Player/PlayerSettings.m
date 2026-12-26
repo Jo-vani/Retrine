@@ -1346,6 +1346,11 @@ UIViewController *SGRPlayerSettingsPage(NSArray *more) {
     deviceSymbols.waitsOn = SGRKeyPlayerMusicIcons;
     deviceSymbols.changed = ^(BOOL on) { SGRPlayerRefreshConnect(); };
     SGSearchKeywords(deviceSymbols, SGL(@"settings.player.device_symbols.keywords", @"AirPods Beats Bluetooth Connect headphones speaker"));
+    SGModRow *speakerIcon = SGOptionRow(SGL(@"settings.player.device_speaker_icon.title", @"Built-in speaker icon"),
+        SGL(@"settings.player.device_speaker_icon.subtitle", @"Show an iPhone or iPad instead of AirPlay when using the built-in speaker or earpiece."), SGRKeyPlayerDeviceSpeakerIcon);
+    speakerIcon.waitsOn = SGRKeyPlayerDeviceSymbols;
+    speakerIcon.changed = deviceSymbols.changed;
+    SGSearchKeywords(speakerIcon, SGL(@"settings.player.device_speaker_icon.keywords", @"AirPlay iPhone iPad receiver audio output"));
     SGModRow *litDevice = SGSwitchRow(SGL(@"settings.player.lit_device.title", @"Color the device button"),
         SGL(@"settings.player.lit_device.subtitle", @"Use the accent color for the active device in Music app icons."), SGRKeyPlayerLitDevice);
     litDevice.changed = ^(BOOL on) { SGRPlayerRefreshConnect(); };
@@ -1426,7 +1431,7 @@ UIViewController *SGRPlayerSettingsPage(NSArray *more) {
                                           SGL(@"settings.player.volume_slider.subtitle", @"Under the controls, for the device that is playing"), SGRKeyPlayerVolume)),
                                       SGNeedsRestart(SGOptionRow(SGL(@"settings.player.tint_buttons", @"Buttons in the cover’s color"),
                                           SGL(@"settings.player.tint_buttons.subtitle", @"Like, shuffle and repeat"), SGRKeyPlayerFollowsCover)),
-                                      addButton, hideDislike, hideChat, musicIcons, deviceSymbols, litDevice]),
+                                      addButton, hideDislike, hideChat, musicIcons, deviceSymbols, speakerIcon, litDevice]),
         SGSection(SGL(@"settings.player.player_screen.header", @"Player screen"), @[
                                       SGWithNew(SGNeedsRestart(SGOptionRow(SGL(@"settings.player.lyric_line.title", @"Lyrics Line"),
                                                   SGL(@"settings.player.lyric_line.subtitle", @"The line being sung, under the cover. Tap it to open the lyrics."),

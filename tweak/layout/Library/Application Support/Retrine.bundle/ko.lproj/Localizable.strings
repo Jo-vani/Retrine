@@ -3575,6 +3575,9 @@ Premium, 광고 및 개인정보 페이지에서 포팅된 기능: 광고 숨기
 "settings.player.hide_context.title" = "재생 출처";
 "settings.player.hide_dislike.keywords" = "X 마이너스 곡 숨기기 재생 안 함";
 "settings.player.device_symbols.title" = "오디오 출력 기기 아이콘";
+"settings.player.device_speaker_icon.title" = "내장 스피커 아이콘";
+"settings.player.device_speaker_icon.subtitle" = "내장 스피커나 수화기로 들을 때 AirPlay 대신 iPhone 또는 iPad 아이콘을 표시합니다.";
+"settings.player.device_speaker_icon.keywords" = "AirPlay iPhone iPad 아이폰 아이패드 수화기 오디오 출력";
 "settings.player.device_symbols.subtitle" = "AirPlay 아이콘 대신 연결된 기기의 아이콘을 표시합니다.";
 "settings.player.device_symbols.keywords" = "AirPods 에어팟 Beats Bluetooth 블루투스 Connect 헤드폰 스피커";
 "settings.player.hide_context.subtitle" = "플레이어 상단에 아티스트, 앨범 또는 플레이리스트 이름을 표시합니다.";

@@ -62,6 +62,17 @@ static NSString *restingSymbol(void) {
     return (bluetoothPort(device.portType) ? SGRAppleKnownProductSymbol(device.UID) : nil) ?: kConnectSymbol;
 }
 
+static NSString *connectSymbol(BOOL showRemoteSymbol) {
+    if (!SGEnabled(SGRKeyPlayerDeviceSymbols)) return kConnectSymbol;
+    if (showRemoteSymbol && sg_remoteSymbol) return sg_remoteSymbol;
+    if ([sg_portType isEqual:AVAudioSessionPortBuiltInSpeaker] || [sg_portType isEqual:AVAudioSessionPortBuiltInReceiver]) {
+        if (!SGFlag(SGRKeyPlayerDeviceSpeakerIcon, NO) || SGRConnectIsPlayingRemotely()) return kConnectSymbol;
+        return [sg_portType isEqual:AVAudioSessionPortBuiltInSpeaker] &&
+            UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad ? @"ipad" : @"iphone";
+    }
+    return sg_portSymbol ?: restingSymbol();
+}
+
 static void drawConnect(UIImageView *drawn) {
     if (!routeActive()) {
         sg_connectDrawDeferred = YES;
@@ -71,8 +82,7 @@ static void drawConnect(UIImageView *drawn) {
     SGRGlyphView *glyph = shownStandIn(drawn);
     NSNumber *lit = objc_getAssociatedObject(drawn, &kConnectLitKey);
     if (!glyph || !lit) return;
-    NSString *target = SGEnabled(SGRKeyPlayerDeviceSymbols)
-        ? ((lit.boolValue ? sg_remoteSymbol : nil) ?: sg_portSymbol ?: restingSymbol()) : kConnectSymbol;
+    NSString *target = connectSymbol(lit.boolValue);
     UIImage *image = SGSymbolImage(target);
     if (!image) {
         target = kConnectSymbol;

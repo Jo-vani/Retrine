@@ -77,12 +77,21 @@ static void fixtureAsync(dispatch_queue_t queue, dispatch_block_t block) {
 }
 #define dispatch_async fixtureAsync
 static BOOL runningRedesign = YES;
+static UIUserInterfaceIdiom fixtureIdiom = UIUserInterfaceIdiomPhone;
+@interface FixtureDevice : NSObject
+@end
+@implementation FixtureDevice
++ (instancetype)currentDevice { return [self new]; }
+- (UIUserInterfaceIdiom)userInterfaceIdiom { return fixtureIdiom; }
+@end
 static BOOL fixtureMode(void) { return runningRedesign; }
+#define UIDevice FixtureDevice
 #define SGRedesignedUI fixtureMode
 #define AVAudioSession FixtureSession
 #define NSClassFromString fixtureClass
 #define SGSymbolImage fixtureImage
 #import "PlayerFooter.gen.m"
+#undef UIDevice
 #undef SGRedesignedUI
 #undef dispatch_async
 #undef SGSymbolImage
@@ -95,6 +104,32 @@ static BOOL fixtureMode(void) { return runningRedesign; }
 BOOL SGRPlayerVolumeOn(void) { return YES; }
 
 static char kRouteImageObserverKey;
+static void checkSpeakerToggle(SGRGlyphView *footer, NSString *enabled, NSString *disabled) {
+    SGRGlyphView *landscape = [[SGRGlyphView alloc] initWithSymbol:@"speaker.fill" pointSize:18 weight:UIImageSymbolWeightRegular];
+    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+    id observer = [center addObserverForName:SGRPlayerRouteDidChangeNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
+        SGRPlayerShowRoute(landscape);
+    }];
+    for (NSNumber *on in @[@YES, @NO]) {
+        speakerIcon = on;
+        SGRPlayerRefreshConnect();
+        NSString *expected = on.boolValue ? enabled : disabled;
+        HARNESS_CHECK([footer.symbol isEqual:expected] && footer.image && [landscape.symbol isEqual:expected]);
+        if ([disabled isEqual:@"airplayaudio"]) {
+            HARNESS_CHECK(!SGRPlayerLocalProductSymbol());
+            if (on.boolValue) {
+                sg_deviceSymbols = NO;
+                SGRPlayerRefreshConnect();
+                HARNESS_CHECK([footer.symbol isEqual:@"airplayaudio"] && [landscape.symbol isEqual:@"airplayaudio"]);
+                sg_deviceSymbols = YES;
+                SGRPlayerRefreshConnect();
+                HARNESS_CHECK([footer.symbol isEqual:enabled]);
+            }
+        }
+    }
+    speakerIcon = nil;
+    [center removeObserver:observer];
+}
 static NSUInteger imageInkReads;
 static UIColor *imageInkOverride;
 static void (*origSetImage)(UIImageView *, SEL, UIImage *);
@@ -951,6 +986,8 @@ static void productChecks(UIWindow *window, UIView *footer, FixtureService *serv
     HARNESS_CHECK([SGRAppleProductSymbolForUID(outputUID) isEqual:@"airpods.gen4"]);
     answer(replies.count - 1, [FixtureRoute new]);
     HARNESS_CHECK([button.symbol isEqual:@"airpods.gen4"] && [SGRPlayerLocalProductSymbol() isEqual:@"airpods.gen4"] && glyph.mask);
+    checkSpeakerToggle(button, @"airpods.gen4", @"airpods.gen4");
+    HARNESS_CHECK([SGRPlayerLocalProductSymbol() isEqual:@"airpods.gen4"]);
     contextOutput = nil;
     stableLocalChecks(service, button, glyph);
     configurationHandoffChecks(button);
@@ -1393,6 +1430,23 @@ static void runChecks(UIWindow *window) {
         service.remote = YES;
         changed(SGPlayerPlaybackLocationDidChangeNotification);
         HARNESS_CHECK([glyph.symbol isEqual:@"laptopcomputer"] && glyph.image.renderingMode == UIImageRenderingModeAlwaysOriginal);
+        checkSpeakerToggle(glyph, @"laptopcomputer", @"laptopcomputer");
+        port = AVAudioSessionPortBuiltInSpeaker;
+        service.missingRemoteEntity = YES;
+        changed(AVAudioSessionRouteChangeNotification);
+        checkSpeakerToggle(glyph, @"airplayaudio", @"airplayaudio");
+        port = AVAudioSessionPortBuiltInReceiver;
+        service.missingRemoteEntity = NO;
+        changed(AVAudioSessionRouteChangeNotification);
+        source.tintColor = UIColor.whiteColor;
+        speakerIcon = @YES;
+        SGRPlayerRefreshConnect();
+        HARNESS_CHECK([glyph.symbol isEqual:@"airplayaudio"]);
+        source.tintColor = UIColor.greenColor;
+        HARNESS_CHECK([glyph.symbol isEqual:@"laptopcomputer"]);
+        speakerIcon = nil;
+        port = AVAudioSessionPortAirPlay;
+        changed(AVAudioSessionRouteChangeNotification);
         service.deviceType = 3;
         [events aggregator:service didUpdateActiveConnectEntity:service];
         HARNESS_CHECK([glyph.symbol isEqual:@"iphone"]);
@@ -1462,9 +1516,14 @@ static void runChecks(UIWindow *window) {
         [window addSubview:routeHost];
         drain();
         HARNESS_CHECK([glyph.symbol isEqual:@"airplayaudio"] && glyph.image);
+        checkSpeakerToggle(glyph, @"iphone", @"airplayaudio");
+        fixtureIdiom = UIUserInterfaceIdiomPad;
+        checkSpeakerToggle(glyph, @"ipad", @"airplayaudio");
         port = AVAudioSessionPortBuiltInReceiver;
         changed(AVAudioSessionRouteChangeNotification);
         HARNESS_CHECK([glyph.symbol isEqual:@"airplayaudio"] && !SGRPlayerLocalProductSymbol());
+        checkSpeakerToggle(glyph, @"iphone", @"airplayaudio");
+        fixtureIdiom = UIUserInterfaceIdiomPhone;
         checkGeometry();
         port = AVAudioSessionPortHeadphones;
         changed(UIApplicationDidBecomeActiveNotification);
@@ -1483,6 +1542,7 @@ static void runChecks(UIWindow *window) {
         changed(AVAudioSessionRouteChangeNotification);
         answer(replies.count - 1, @"fixture.private.device");
         HARNESS_CHECK([glyph.symbol isEqual:@"fixture.private.device"] && glyph.image);
+        checkSpeakerToggle(glyph, @"fixture.private.device", @"fixture.private.device");
         // Inactive drawing, route config changes and Connect updates must make zero currentRoute queries; activation resolves once.
         port = AVAudioSessionPortBluetoothA2DP;
         outputUID = @"AA:BB:CC:DD:EE:01-tacl";

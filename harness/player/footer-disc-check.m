@@ -50,7 +50,10 @@ BOOL SGEnabled(NSString *key) {
     if ([key isEqual:SGRKeyPlayerDeviceSymbols]) return sg_deviceSymbols;
     return [key isEqualToString:SGRKeyPlayerMusicIcons] ? sg_musicIcons : [key isEqual:SGRKeyPlayerLitDevice] && sg_litDevice;
 }
-BOOL SGFlag(NSString *key, BOOL fallback) { return fallback; }
+static NSNumber *speakerIcon;
+BOOL SGFlag(NSString *key, BOOL fallback) {
+    return [key isEqual:SGRKeyPlayerDeviceSpeakerIcon] && speakerIcon ? speakerIcon.boolValue : fallback;
+}
 NSInteger SGInt(NSString *key, NSInteger fallback) { return fallback; }
 void SGRequireClasses(NSArray<NSString *> *names) {}
 #endif

@@ -4123,6 +4123,9 @@
 "settings.player.cover_cd.subtitle" = "Spinning CD beside the album cover";
 "settings.player.cover_cd.title" = "With CD";
 "settings.player.customize" = "Customize Player";
+"settings.player.device_speaker_icon.keywords" = "AirPlay iPhone iPad receiver audio output";
+"settings.player.device_speaker_icon.subtitle" = "Show an iPhone or iPad instead of AirPlay when using the built-in speaker or earpiece.";
+"settings.player.device_speaker_icon.title" = "Built-in speaker icon";
 "settings.player.device_symbols.keywords" = "AirPods Beats Bluetooth Connect headphones speaker";
 "settings.player.device_symbols.subtitle" = "Show the connected device instead of the AirPlay icon.";
 "settings.player.device_symbols.title" = "Audio output icons";

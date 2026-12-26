@@ -4116,6 +4116,9 @@
 "settings.player.device_symbols.keywords" = "AirPods Beats Bluetooth Connetti cuffie altoparlante";
 "settings.player.device_symbols.subtitle" = "Mostra il dispositivo connesso invece dell'icona AirPlay.";
 "settings.player.device_symbols.title" = "Icone uscita audio";
+"settings.player.device_speaker_icon.title" = "Icona dell’altoparlante integrato";
+"settings.player.device_speaker_icon.subtitle" = "Mostra un iPhone o un iPad al posto di AirPlay quando usi l’altoparlante integrato o la capsula auricolare.";
+"settings.player.device_speaker_icon.keywords" = "AirPlay iPhone iPad auricolare uscita audio";
 "settings.player.disable_canvas.title" = "Disattiva Canvas";
 "settings.player.dislike_button" = "Pulsante Non mi piace";
 "settings.player.elements.header" = "Elementi lettore";

@@ -3962,6 +3962,9 @@
 "settings.player.hide_context.title" = "Откуда воспроизводится";
 "settings.player.hide_dislike.keywords" = "X минус скрыть трек не воспроизводить";
 "settings.player.device_symbols.title" = "Значки устройств вывода звука";
+"settings.player.device_speaker_icon.title" = "Значок встроенного динамика";
+"settings.player.device_speaker_icon.subtitle" = "Показывать значок iPhone или iPad вместо AirPlay при воспроизведении через встроенный или разговорный динамик.";
+"settings.player.device_speaker_icon.keywords" = "AirPlay iPhone iPad телефон вывод звука";
 "settings.player.device_symbols.subtitle" = "Вместо значка AirPlay показывать значок подключённого устройства.";
 "settings.player.device_symbols.keywords" = "AirPods Beats Bluetooth Connect наушники колонка";
 "settings.player.hide_video_switch.subtitle" = "Кнопка над названием песни, у которой есть клип";

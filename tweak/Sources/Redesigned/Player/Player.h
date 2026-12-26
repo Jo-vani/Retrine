@@ -400,6 +400,7 @@ void SGRPlayerPaintCover(UIView *stack);
 // once (SGRPlayerLookChanged).
 #define SGRKeyPlayerMusicIcons @"spotifyglass.redesign.player.musicIcons"
 #define SGRKeyPlayerDeviceSymbols @"spotifyglass.redesign.player.deviceSymbols"
+#define SGRKeyPlayerDeviceSpeakerIcon @"spotifyglass.redesign.player.deviceSpeakerIcon"
 #define SGRKeyPlayerLitDevice @"spotifyglass.redesign.player.litDevice"
 // Not a setting: each Bluetooth output's Apple product ID read over Bluetooth LE, by port UID (PlayerRouteModel.m). Left
 // out of exported settings, since it describes this phone's accessories.

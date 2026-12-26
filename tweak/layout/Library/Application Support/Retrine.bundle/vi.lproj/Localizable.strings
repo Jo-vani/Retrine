@@ -3880,6 +3880,9 @@
 "settings.player.hide_context.title" = "Nguồn đang phát";
 "settings.player.hide_dislike.keywords" = "X dấu trừ ẩn bài hát không phát";
 "settings.player.device_symbols.title" = "Biểu tượng thiết bị đầu ra âm thanh";
+"settings.player.device_speaker_icon.title" = "Biểu tượng loa tích hợp";
+"settings.player.device_speaker_icon.subtitle" = "Hiển thị biểu tượng iPhone hoặc iPad thay cho AirPlay khi nghe qua loa ngoài hoặc loa thoại của thiết bị.";
+"settings.player.device_speaker_icon.keywords" = "AirPlay iPhone iPad loa thoại đầu ra âm thanh";
 "settings.player.device_symbols.subtitle" = "Hiện biểu tượng thiết bị đang kết nối thay cho biểu tượng AirPlay.";
 "settings.player.device_symbols.keywords" = "AirPods Beats Bluetooth Connect tai nghe loa";
 "settings.player.hide_video_switch.subtitle" = "Thẻ nhỏ phía trên tên bài hát có video nhạc";

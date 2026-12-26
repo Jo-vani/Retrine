@@ -3958,6 +3958,9 @@ Portado de él, en la página Premium, anuncios y privacidad: Ocultar anuncios (
 "settings.player.hide_context.title" = "Desde dónde se reproduce";
 "settings.player.hide_dislike.keywords" = "X menos ocultar canción no reproducir";
 "settings.player.device_symbols.title" = "Iconos de salida de audio";
+"settings.player.device_speaker_icon.title" = "Icono del altavoz integrado";
+"settings.player.device_speaker_icon.subtitle" = "Mostrar un iPhone o iPad en lugar de AirPlay al usar el altavoz integrado o el auricular del teléfono.";
+"settings.player.device_speaker_icon.keywords" = "AirPlay iPhone iPad auricular salida de audio";
 "settings.player.device_symbols.subtitle" = "Muestra el dispositivo conectado en lugar del icono de AirPlay.";
 "settings.player.device_symbols.keywords" = "AirPods Beats Bluetooth Connect auriculares altavoz";
 "settings.player.hide_video_switch.subtitle" = "La etiqueta sobre el título de una canción con vídeo musical";

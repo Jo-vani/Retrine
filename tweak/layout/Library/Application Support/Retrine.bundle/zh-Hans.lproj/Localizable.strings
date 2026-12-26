@@ -3958,6 +3958,9 @@
 "settings.player.hide_context.title" = "播放来源";
 "settings.player.hide_dislike.keywords" = "X 减号 隐藏歌曲 不再播放";
 "settings.player.device_symbols.title" = "音频输出设备图标";
+"settings.player.device_speaker_icon.title" = "内置扬声器图标";
+"settings.player.device_speaker_icon.subtitle" = "使用内置扬声器或听筒播放时，显示 iPhone 或 iPad 图标，而非 AirPlay 图标。";
+"settings.player.device_speaker_icon.keywords" = "AirPlay iPhone iPad 听筒 外放 音频输出";
 "settings.player.device_symbols.subtitle" = "用已连接设备的图标替代 AirPlay 图标。";
 "settings.player.device_symbols.keywords" = "AirPods Beats 蓝牙 Bluetooth Connect 耳机 扬声器 音箱";
 "settings.player.hide_video_switch.subtitle" = "带音乐视频的歌曲标题上方显示的切换标签";
