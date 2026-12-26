@@ -358,7 +358,6 @@ static UIViewController *modSettingsPage(void) {
                                         SGL(@"settings.audioeffects.ambient.sound", @"Sound"), [SGDSPAmbientSoundNames() componentsJoinedByString:@" "]]
                                          componentsJoinedByString:@" "]);
     audioEffects.value = ^NSString *{ return SGDSPSummary(); };
-    // AutoMix sets Spotify's own Automix and Crossfade, which its player does under either look.
     SGModRow *autoMix = foundBy(pageRow(SGL(@"settings.main.automix.title", @"AutoMix"), @"arrow.triangle.merge", SGColorRGB(0xF05D6C), ^UIViewController *{ return SGAutoMixSettingsPage(); }),
                                 namedFor(@"automix"),
                                 SGL(@"settings.search.automix.keywords", @"automix crossfade gapless transition mix"));

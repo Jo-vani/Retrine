@@ -6,7 +6,7 @@
 // the mixer's pull, so the engine can pull the mixer ahead of what plays. It takes Spotify's sound as Spotify
 // hands it to the music's output, whose format this file reads each time Shared/Player says that output changed,
 // started again or changed format (SGPlayerWatchMusicOutput; voice search's unit or a second chain's is not the
-// music's): Sing needs a supported client rate, float, a buffer per channel, two channels, and otherwise passes
+// music's): Sing needs a supported client rate and float stereo, planar or packed, and otherwise passes
 // it as it is. A new output or a new format drops the sound held ahead, which was in the old one.
 //
 // The lead is sound Spotify's decoder has handed over and the speaker has not played yet, and Spotify's clock
@@ -74,6 +74,7 @@
 #import "SGSingEngine.h"
 #import "SGSingCommands.h"
 #import "SGSingLoader.h"
+#import "SGSingStems.h"
 #import "SGSingSeparator.h"
 #import "SingParts.h"
 
@@ -160,10 +161,36 @@ static os_unfair_lock sg_commandAdmission = OS_UNFAIR_LOCK_INIT;
 typedef struct {
     SGPlayerPull pull;
     void *context;
+    bool packed;
 } ChainPull;
+
+static atomic_bool sg_interleaved;
+// The stage gate admits one render. Read-ahead takes up to twice its slice.
+static float sg_split[2][kSGSingMaxSlice], sg_packed[4 * kSGSingMaxSlice];
+static bool sg_inSingRender;
+static void (*sg_finishMix)(uint64_t);
+
+void SGSingAfterMixPull(void (*finish)(uint64_t)) {
+    if (sg_inSingRender) sg_finishMix = finish;
+    else finish(0);
+}
 
 static OSStatus pullChain(void *context, UInt32 frames, float *left, float *right, UInt32 *sounding) {
     ChainPull *chain = context;
+    if (chain->packed) {
+        if (frames > 2 * kSGSingMaxSlice) return kAudio_ParamError;
+        AudioBufferList packed = {1, {{2, frames * 2 * (UInt32)sizeof(float), sg_packed}}};
+        OSStatus status = chain->pull(chain->context, frames, &packed, sounding);
+        if (status) return status;
+        const float *samples = packed.mBuffers[0].mData;
+        UInt32 count = sounding ? *sounding : frames;
+        if (!samples || count > frames || packed.mBuffers[0].mDataByteSize < count * 2 * sizeof(float)) return kAudio_ParamError;
+        for (UInt32 i = 0; i < count; ++i) {
+            left[i] = samples[2 * i];
+            right[i] = samples[2 * i + 1];
+        }
+        return noErr;
+    }
     struct { AudioBufferList list; AudioBuffer second; } buffers = {{2, {{1, frames * 4, left}}}, {1, frames * 4, right}};
     return chain->pull(chain->context, frames, &buffers.list, sounding);
 }
@@ -182,21 +209,43 @@ static OSStatus stage(UInt32 frames, AudioBufferList *data, SGPlayerPull pull, v
     if (gap) SGSingEngineFlush(engine);
     atomic_store_explicit(&sg_staged, true, memory_order_relaxed);
     atomic_store_explicit(&sg_rendered, true, memory_order_relaxed);
-    BOOL takes = atomic_load_explicit(&sg_formatTaken, memory_order_relaxed) && data->mNumberBuffers == 2;
-    for (UInt32 b = 0; takes && b < 2; b++) {
-        takes = data->mBuffers[b].mData && data->mBuffers[b].mNumberChannels == 1 && data->mBuffers[b].mDataByteSize == frames * sizeof(float);
+    bool packed = atomic_load_explicit(&sg_interleaved, memory_order_relaxed);
+    unsigned channels = packed ? 2 : 1;
+    if (!frames || frames > kSGSingMaxSlice) return pull(context, frames, data, NULL);
+    BOOL takes = atomic_load_explicit(&sg_formatTaken, memory_order_relaxed) && data->mNumberBuffers == (packed ? 1 : 2);
+    for (UInt32 b = 0; takes && b < data->mNumberBuffers; b++) {
+        takes = data->mBuffers[b].mData && data->mBuffers[b].mNumberChannels == channels && data->mBuffers[b].mDataByteSize >= frames * channels * sizeof(float);
     }
+    takes = takes && (packed || data->mBuffers[0].mData != data->mBuffers[1].mData);
+    atomic_store_explicit(&sg_formatRefused, !takes, memory_order_relaxed);
     if (!takes) {
-        atomic_store_explicit(&sg_formatRefused, true, memory_order_relaxed);
+        SGSingEngineFlush(engine);
         return pull(context, frames, data, NULL);
     }
     #if SG_DRIVER
     atomic_store(&sg_anchorStageActive, true);
     #endif
-    ChainPull chain = {pull, context};
+    ChainPull chain = {pull, context, packed};
+    float *left = packed ? sg_split[0] : data->mBuffers[0].mData;
+    float *right = packed ? sg_split[1] : data->mBuffers[1].mData;
     SGSingStageSetDownstreamLimiter(SGSingEngineStage(engine), context && SGPlayerStageHasOutputLimiter(context));
     atomic_fetch_add(&sg_engineRenderSequence, 1);
-    OSStatus status = SGSingEngineRender(engine, frames, data->mBuffers[0].mData, data->mBuffers[1].mData, pullChain, &chain);
+    sg_inSingRender = true;
+    OSStatus status = SGSingEngineRender(engine, frames, left, right, pullChain, &chain);
+    sg_inSingRender = false;
+    if (sg_finishMix) {
+        sg_finishMix(SGSingEngineBufferedFrames(engine));
+        sg_finishMix = NULL;
+    }
+    if (status == noErr && packed) {
+        float *samples = data->mBuffers[0].mData;
+        for (UInt32 i = 0; i < frames; ++i) {
+            samples[2 * i] = left[i];
+            samples[2 * i + 1] = right[i];
+        }
+    }
+    if (status == noErr)
+        for (UInt32 b = 0; b < data->mNumberBuffers; b++) data->mBuffers[b].mDataByteSize = frames * channels * sizeof(float);
     atomic_fetch_add(&sg_engineRenderSequence, 1);
     return status;
 }
@@ -216,10 +265,12 @@ static void musicOutputChanged(AudioUnit output) {
     AudioStreamBasicDescription format = {0};
     BOOL known = output && SGPlayerStageFormat(&format);
     atomic_store_explicit(&sg_outputStarted, output != NULL, memory_order_relaxed);
+    BOOL packed = !(format.mFormatFlags & kAudioFormatFlagIsNonInterleaved);
     BOOL takes = known && format.mFormatID == kAudioFormatLinearPCM && SGSingEngineSupportsRate(format.mSampleRate)
                  && (format.mFormatFlags & kAudioFormatFlagIsBigEndian) == kAudioFormatFlagsNativeEndian
                  && format.mChannelsPerFrame == 2 && format.mBitsPerChannel == 32 && (format.mFormatFlags & kAudioFormatFlagIsFloat)
-                 && (format.mFormatFlags & kAudioFormatFlagIsNonInterleaved);
+                 && (!format.mBytesPerFrame || format.mBytesPerFrame == (packed ? 2 : 1) * sizeof(float));
+    atomic_store(&sg_interleaved, packed);
     BOOL changed = output != last || memcmp(&format, &lastFormat, sizeof format) != 0;
     BOOL takesChanged = takes != atomic_exchange(&sg_formatTaken, takes);
     last = output;
@@ -305,6 +356,21 @@ static NSInteger runsOn(void) {
     return SGInt(SGKeySingComputeUnits, 0);
 }
 
+static BOOL gpuStems(void) {
+    return SGSingDevicePolicy() == SGSingForegroundGPU && runsOn() != 1 && !SGSingOn() &&
+           SGStageOn() && SGSingChosenModel() == SGSingModelStems && !sg_neuralFailed;
+}
+
+static SGStageSource stageSource(void) {
+    if (!SGStageOn()) return SGStageDry;
+    return SGStageStemRoute(SGHidden(SGKeyStageBands), gpuStems(), sg_active && !sg_leaving,
+                            sg_hot, NSProcessInfo.processInfo.lowPowerModeEnabled);
+}
+
+static BOOL stageWithoutModel(void) {
+    return SGStageOn() && stageSource() != SGStageStems && (!SGSingOn() || SGSingMissing());
+}
+
 static NSString *runsOnName(void) {
     return SGSingComputeUnitNames()[runsOn() == 1];
 }
@@ -325,7 +391,7 @@ static BOOL hasNeuralEngine(void) {
 // Runs on is Automatic, the iPhone has a Neural Engine, its copy has not failed in this launch, and the model is not the
 // old one, which the Neural Engine does not run.
 static BOOL neuralWanted(void) {
-    return runsOn() != 1 && hasNeuralEngine() && !sg_neuralFailed && !SGSingModelUpdateAvailable();
+    return SGSingDevicePolicy() == SGSingStandard && runsOn() != 1 && hasNeuralEngine() && !sg_neuralFailed && !SGSingModelUpdateAvailable();
 }
 
 // What Core ML keeps the compiled model for: this iOS, this install and the model's folder, or both of Combined's.
@@ -334,7 +400,7 @@ static NSString *neuralCompiled(void) {
 }
 
 static void wantModel(void) {
-    SGSingLoaderWant(SGSingModelURLs(), neuralWanted());
+    SGSingLoaderWant(SGSingModelURLs(), neuralWanted() || (gpuStems() && stageSource() == SGStageStems));
 }
 
 // The Neural Engine copy given up on for the rest of the launch: the CPU's carries on alone.
@@ -367,9 +433,11 @@ static void holdBudget(SGSingEngine *engine) {
 // alone from then on).
 static void loaderChanged(void) {
     SGSingEngine *engine = atomic_load(&sg_engine);
-    if (engine) SGSingEngineSetSeparator(engine, separatorNow());
+    if (engine) SGSingEngineSetSeparator(engine, stageWithoutModel() ? nil : separatorNow());
     switch (SGSingLoaderFastState()) {
-        case SGSingFastReady: [NSUserDefaults.standardUserDefaults setObject:neuralCompiled() forKey:kNeuralReadyOn]; break;
+        case SGSingFastReady:
+            if (SGSingDevicePolicy() == SGSingStandard) [NSUserDefaults.standardUserDefaults setObject:neuralCompiled() forKey:kNeuralReadyOn];
+            break;
         case SGSingFastFailed: neuralFailed(SGL(@"settings.karaoke.note.neural_reason.not_loaded", @"did not load")); break;
         case SGSingFastTimedOut: neuralFailed([NSString stringWithFormat:SGL(@"settings.karaoke.note.neural_reason.timed_out", @"did not load in %.0f minutes"), SGSingLoaderNeuralDeadline / 60]); break;
         default: break;
@@ -482,7 +550,7 @@ BOOL SGStageSystemSpatial(void) {
 static void updateHead(void) {
     SPTPlayerState *player = SGPlayerState();
     BOOL follows = SGStageOn() && atomic_load(&sg_formatTaken) && !sg_refused && !sg_stopKind && !sg_interrupted
-                   && (!sg_hot || SGHidden(SGKeySingIgnoreHeat) || standIn()) && !SGSingMissing() && SGStageHead();
+                   && stageSource() != SGStageDry && (stageWithoutModel() || !SGSingMissing()) && SGStageHead();
     BOOL wanted = follows && player.isPlaying && !player.isPaused;
     BOOL listen = wanted && !SGStageSystemSpatial();
     // A pause stops the listening and keeps the rest, so the song plays on with the stage as it was.
@@ -513,6 +581,7 @@ static double storedNumber(NSString *key, double fallback, double low, double hi
 }
 
 double SGStageNumber(NSString *key) {
+    if ([key isEqualToString:SGKeyStageReverb]) return storedNumber(key, SGStageNumber(SGKeyStageRoom), 0, 100);
     if ([key isEqualToString:SGKeyStageFront]) return storedNumber(key, 5, 5, 60);
     if ([key isEqualToString:SGKeyStageWidth]) return storedNumber(key, 100, 0, 200);
     return storedNumber(key, 50, 0, 100);
@@ -543,9 +612,10 @@ BOOL SGStagePartsApart(void) {
 // Whether the stage changes anything: something is off its home, a venue or a width is in play, or a head turns it.
 static BOOL stageActs(void) {
     if (!SGStageOn()) return NO;
-    if (sg_headTurns || SGStageNumber(SGKeyStageWidth) != 100 || (SGStageVenueNow() && SGStageNumber(SGKeyStageRoom) > 0)) return YES;
+    if (sg_headTurns || SGStageNumber(SGKeyStageWidth) != 100 ||
+        (SGStageVenueNow() && (SGStageNumber(SGKeyStageRoom) > 0 || SGStageNumber(SGKeyStageReverb) > 0))) return YES;
     for (int place = 0; place < SGStagePlaces; place++) {
-        BOOL shown = place == SGStageVoice || (place == SGStageBand) != SGStagePartsApart();
+        BOOL shown = place == SGStageVoice || (place == SGStageBand) != (stageSource() == SGStageBands || SGStagePartsApart());
         SGStageSpot spot = SGStageSpotOf(place), home = SGStageHome(place);
         if (shown && (spot.degrees != home.degrees || spot.meters != home.meters)) return YES;
     }
@@ -556,7 +626,9 @@ static BOOL stageActs(void) {
 static void applyStage(SGSingEngine *engine) {
     if (!engine) return;
     SGSingStage *stage = SGSingEngineStage(engine);
-    BOOL on = SGStageOn(), apart = SGStagePartsApart();
+    SGStageSource source = stageSource();
+    BOOL on = source != SGStageDry, apart = source == SGStageBands || SGStagePartsApart();
+    SGSingStageSetBands(stage, source == SGStageBands);
     for (int part = 0; part < SGStageParts; part++) {
         SGStagePlace place = apart || part != SGStageOther ? (SGStagePlace)part : SGStageBand;
         // A model that gives the voice alone gives no drums and no bass to place.
@@ -565,6 +637,7 @@ static void applyStage(SGSingEngine *engine) {
     }
     SGSingStageSetWidth(stage, on ? (float)SGStageNumber(SGKeyStageWidth) / 100 : 1);
     SGSingStageSetVenue(stage, on ? SGStageVenueNow() : SGStageVenueOff, (float)SGStageNumber(SGKeyStageRoom) / 100);
+    SGSingStageSetReverb(stage, (float)SGStageNumber(SGKeyStageReverb) / 100);
 }
 
 float SGSingInstrument(NSString *key) {
@@ -638,7 +711,8 @@ static BOOL sg_resting;
 // Whether nothing but the vocals' level needs the model: nothing on the stage, no level for an instrument, no page
 // reading the lines or showing the stage.
 static BOOL needsInstruments(void) {
-    return stageActs() || (sg_stagesShown && SGStageOn()) || instrumentNow(SGKeySingDrums) != 1 || instrumentNow(SGKeySingBass) != 1 || instrumentNow(SGKeySingOther) != 1;
+    return (stageSource() == SGStageStems && (stageActs() || sg_stagesShown)) ||
+        instrumentNow(SGKeySingDrums) != 1 || instrumentNow(SGKeySingBass) != 1 || instrumentNow(SGKeySingOther) != 1;
 }
 
 static BOOL onlyTheVocals(void) {
@@ -748,7 +822,10 @@ static void updateSongs(void);
 static BOOL modelNeeded(void);
 
 static void apply(void) {
-    BOOL on = SGSingRuns() && !SGSingMissing();
+    BOOL standalone = stageWithoutModel();
+    BOOL on = standalone ? stageSource() == SGStageBands : SGSingRuns() && !SGSingMissing();
+    if (SGSingDevicePolicy() == SGSingForegroundGPU && (!gpuStems() || stageSource() != SGStageStems) &&
+        SGSingLoaderFastState() != SGSingFastNone) SGSingLoaderDropFast(@"foreground stems ended");
     SGSingEngine *engine = atomic_load(&sg_engine);
     if (on && !engine) {
         engine = SGSingEngineCreate();
@@ -789,9 +866,9 @@ static void apply(void) {
     }
     released = unneeded;
     if (!engine) return;
-    SGSingEngineSetSeparator(engine, separatorNow());
+    SGSingEngineSetSeparator(engine, standalone ? nil : separatorNow());
     holdBudget(engine);
-    SGSingEngineSetPaused(engine, held || rest || sg_interrupted);
+    SGSingEngineSetPaused(engine, standalone || held || rest || sg_interrupted);
     SGSingEngineSetPlaybackPaused(engine, SGPlayerState().isPaused);
     os_unfair_lock_lock(&sg_commandAdmission);
     if (sg_stopKind || sg_refused) on = NO;
@@ -833,7 +910,7 @@ BOOL SGSingRuns(void) {
 }
 
 BOOL SGSingChangesSound(void) {
-    return SGSingOn() || (SGStageOn() && !sg_resting);
+    return SGSingOn() || (stageSource() == SGStageBands ? stageActs() : SGStageOn() && !sg_resting);
 }
 
 // Karaoke or the stage switched on or off: a fresh try, whatever stopped it before.
@@ -894,6 +971,10 @@ BOOL SGSingReadLevels(float *vocals, float *rest, int count) {
 BOOL SGStageReadLoudness(float loudness[SGStageParts]) {
     _Static_assert(SGStageVoice == 0 && SGStageDrums == 1 && SGStageBass == 2 && SGStageOther == 3 && SGStageParts == 4, "the engine's order");
     SGSingEngine *engine = atomic_load(&sg_engine);
+    if (engine && stageSource() == SGStageBands && SGStageCurrentState() == SGSingStateSinging) {
+        SGSingStageBandLevels(SGSingEngineStage(engine), loudness);
+        return YES;
+    }
     if (!engine || SGStageCurrentState() != SGSingStateSinging || !SGSingEngineReadParts(engine, loudness)) return NO;
     float level = levelNow(), restGain = level <= 1 ? 1 : 2 - level;
     for (int part = 0; part < SGStageParts; part++) loudness[part] *= part == SGStageVoice ? fminf(level, 1) : restGain;
@@ -982,6 +1063,12 @@ SGSingState SGSingCurrentState(void) {
 }
 
 SGSingState SGStageCurrentState(void) {
+    if (SGStageOn() && stageSource() == SGStageBands) {
+        SGSingEngine *engine = atomic_load(&sg_engine);
+        if (sg_refused || sg_stopKind || !engine || !SGSingEngineOn(engine) || atomic_load(&sg_formatRefused)) return SGSingStateFailed;
+        return atomic_load(&sg_staged) && atomic_load(&sg_formatTaken) && !sg_interrupted ? SGSingStateSinging : SGSingStateWaiting;
+    }
+    if (SGStageOn() && stageSource() == SGStageDry) return sg_hot ? SGSingStateHot : SGSingStateWaiting;
     SGSingState state = stateNow();
     return SGStageOn() ? state : MIN(state, SGSingStateOff);
 }
@@ -1024,6 +1111,10 @@ static NSString *textOf(SGSingState state) {
 
 // Where the model runs now, for the details of a working Sing.
 static NSString *runsOnNote(BOOL stage) {
+    if (SGSingDevicePolicy() != SGSingStandard) {
+        if (stage && gpuStems() && SGSingLoaderFastState() == SGSingFastReady) return SGL(@"settings.stage.gpu", @"Stage uses the CPU and GPU.");
+        return stage ? SGL(@"settings.stage.note.no_neural", @"The Neural Engine is unavailable. Stage uses the CPU.") : SGL(@"settings.karaoke.note.no_neural_engine", @"This iPhone has no Neural Engine Karaoke can use, so it runs on the CPU.");
+    }
     if (SGSingModelUpdateAvailable()) {
         if (stage) return [NSString stringWithFormat:SGL(@"settings.stage.note.update", @"Stage uses the CPU. Update the voice model (%@) to use the Neural Engine."), SGSingModelSizeText()];
         return [NSString stringWithFormat:SGL(@"settings.karaoke.note.cpu_model_update", @"Karaoke runs on the CPU with the voice model it had before. Its update (%@, on the Voice model row) runs "
@@ -1057,7 +1148,9 @@ NSString *SGSingStatusText(void) {
 }
 
 NSString *SGStageStatusText(void) {
-    return textOf(SGStageCurrentState());
+    SGSingState state = SGStageCurrentState();
+    if (stageSource() == SGStageBands && state == SGSingStateSinging) return SGL(@"settings.stage.bands", @"Frequency bands");
+    return textOf(state);
 }
 
 static NSString *detailOf(SGSingState state, BOOL stage) {
@@ -1152,7 +1245,10 @@ BOOL SGSingCanRetry(void) {
 }
 
 NSString *SGStageStatusDetail(void) {
-    return detailOf(SGStageCurrentState(), YES);
+    SGSingState state = SGStageCurrentState();
+    if (stageSource() == SGStageBands && (state == SGSingStateSinging || state == SGSingStateWaiting))
+        return SGL(@"settings.stage.subtitle", @"Places the voice and the instruments around you");
+    return detailOf(state, YES);
 }
 
 NSString *SGSingSummary(void) {
@@ -1206,7 +1302,7 @@ static ClockLine sg_lines[kLines];
 static unsigned sg_lineCount;
 static os_unfair_lock sg_linesLock = OS_UNFAIR_LOCK_INIT;
 
-static double rawAsOf(SPTPlayerState *state) {
+double SGSingSourceAsOf(SPTPlayerState *state) {
     BOOL was = sg_rawPosition;
     sg_rawPosition = YES;
     double position = state.positionAsOfTimestamp;
@@ -1222,7 +1318,7 @@ static double leadForState(SPTPlayerState *state, BOOL remember) {
     SGSingEngine *engine = atomic_load_explicit(&sg_engine, memory_order_acquire);
     if (!engine || !state) return 0;
     NSDate *stamp = [state respondsToSelector:@selector(timestamp)] ? state.timestamp : nil;
-    double asOf = rawAsOf(state);
+    double asOf = SGSingSourceAsOf(state);
     if (![stamp isKindOfClass:NSDate.class] || asOf < 0) return SGSingEngineLead(engine);
     CFAbsoluteTime at = stamp.timeIntervalSinceReferenceDate;
     double speed = speedOf(state);
@@ -1304,7 +1400,7 @@ static void logClock(SGSingEngine *engine) {
         double raw = rawPosition(state), correction = SGSingLeadOf(state);
         NSDate *at = [state respondsToSelector:@selector(timestamp)] ? state.timestamp : nil;
         [line appendFormat:@"; %@ state: Spotify's position %.2f s (as of %.2f s, stamped %.2f s ago%@), %.2f s taken off", i ? @"the lyrics'" : @"the reported",
-                           raw, rawAsOf(state), at ? now - at.timeIntervalSinceReferenceDate : -1, state.isPaused ? @", paused" : @"", correction];
+                           raw, SGSingSourceAsOf(state), at ? now - at.timeIntervalSinceReferenceDate : -1, state.isPaused ? @", paused" : @"", correction];
         if (i == 0 && rawBefore >= 0 && elapsed > 0) [line appendFormat:@", moved %.2f s", raw - rawBefore];
         if (i == 0) rawBefore = raw;
         if (i == 0 && anchor.target >= 0) {
@@ -1385,6 +1481,21 @@ static NSString *nextTrack(SPTPlayerState *state) {
     return [next isKindOfClass:objc_getClass("SPTPlayerTrack")] ? SGURIString([(SPTPlayerTrack *)next URI]) : nil;
 }
 
+static _Thread_local BOOL sg_mixCommand;
+static NSString *sg_mixDestination;
+
+void SGSingPerformMixCommand(NSString *destination, dispatch_block_t command) {
+    sg_mixDestination = destination;
+    BOOL previous = sg_mixCommand;
+    sg_mixCommand = YES;
+    @try { command(); }
+    @finally { sg_mixCommand = previous; }
+}
+
+void SGSingEndMix(void) {
+    sg_mixDestination = nil;
+}
+
 static void commanded(NSString *why, double target) {
     SGSingEngine *engine = atomic_load(&sg_engine);
     if (!engine) return;
@@ -1424,7 +1535,7 @@ static void checkLanding(SPTPlayerState *state) {
     if (!command.at) return;
     NSString *track = SGURIString(state.track.URI);
     NSDate *stamp = [state respondsToSelector:@selector(timestamp)] ? state.timestamp : nil;
-    double at = state ? rawAsOf(state) : -1;
+    double at = state ? SGSingSourceAsOf(state) : -1;
     CFAbsoluteTime reported = [stamp isKindOfClass:NSDate.class] ? stamp.timeIntervalSinceReferenceDate : NAN;
     BOOL landed = state && SGSingCommandLanded(command, track, reported, at);
     double waited = CFAbsoluteTimeGetCurrent() - command.at;
@@ -1484,7 +1595,7 @@ static void updateSongs(void) {
     if (!engine) return;
     SPTPlayerState *state = SGPlayerState();
     NSString *track = SGURIString(state.track.URI);
-    BOOL keeps = SGSingRuns() && !sg_resting && !sg_refused && !sg_stopKind && !standIn();
+    BOOL keeps = SGSingRuns() && !stageWithoutModel() && !sg_resting && !sg_refused && !sg_stopKind && !standIn();
     NSString *model = keeps ? SGSingModelIdentity(SGSingModelURLs()) : nil;
     double heard = model && track && !SGSingCommandRead().at ? heardOf(state) : NAN;
     if (!isfinite(heard)) {
@@ -1538,6 +1649,7 @@ static double keptAhead(void) {
 }
 
 static BOOL modelNeeded(void) {
+    if (stageWithoutModel()) return sg_modelNeeded = NO;
     SGSingEngine *engine = atomic_load(&sg_engine);
     if (!engine || !sg_songsModel) return sg_modelNeeded = YES;
     if (SGSingCommandRead().at) return sg_modelNeeded;
@@ -1727,7 +1839,7 @@ static BOOL watchNeeded(void) {
         || (sg_interrupted && playing && !player.isLoading && engine)
         || (playing && draining)
         || SGSingLoaderPreparingSeconds() >= 0
-        || (SGSingRuns() && !SGSingMissing() &&
+        || (SGSingRuns() && (stageSource() == SGStageBands || !SGSingMissing()) &&
             (playback || sg_elsewhere || SGSingLoaderCurrentState() == SGSingLoaderLoading
              || SGSingLoaderFastState() == SGSingFastLoading || (!sg_resting && canRest())));
 }
@@ -1789,7 +1901,7 @@ static void reconcileWatch(void) {
     // The queue's next track, up to a crossfade early, is reached: its lead is kept.
     static NSString *expected;
     double slack = kEndSlack + kWatchEvery + (another && [track isEqualToString:expected] ? kCrossfadeMost : 0);
-    if (another && sg_lastRaw >= 0 && sg_lastDuration > 0 && sg_lastDuration - sg_lastRaw > slack && CFAbsoluteTimeGetCurrent() - sg_lastFlush > 1) {
+    if (another && ![track isEqual:sg_mixDestination] && sg_lastRaw >= 0 && sg_lastDuration > 0 && sg_lastDuration - sg_lastRaw > slack && CFAbsoluteTimeGetCurrent() - sg_lastFlush > 1) {
         flush(@"another track was played");
     }
     if (track) sg_lastTrack = track;
@@ -1877,6 +1989,7 @@ static void readHeat(void) {
 // and seekTo:relative: into seekTo:relative:options:, that into the last, which sends the position times 1000 as
 // milliseconds). Flush only there, with read-ahead already held, and anchor absolute seeks (relative 0).
 - (id)seekTo:(double)position relative:(long long)relative options:(id)options creatorTimestampPositionMs:(double)creator {
+    if (sg_mixCommand) return %orig;
     commanded(@"Spotify seeks", relative == 0 ? position : -1);
     if (relative == 0) {
         SGSingEngine *engine = atomic_load(&sg_engine);
@@ -1886,7 +1999,7 @@ static void readHeat(void) {
 }
 // Every skip of Spotify's ends up in one of these two; a skip back early in a track starts it again, at 0.
 - (id)skipToNextTrackWithOptions:(id)options track:(id)track loggingParams:(id)params {
-    commanded(@"Spotify skips", 0);
+    if (!sg_mixCommand) commanded(@"Spotify skips", 0);
     return %orig;
 }
 - (id)skipToPreviousTrackWithOptions:(id)options track:(id)track loggingParams:(id)params {
@@ -1931,7 +2044,10 @@ static void readHeat(void) {
         }];
         // Low Power Mode going off may let the Neural Engine copy be prepared ahead.
         [center addObserverForName:NSProcessInfoPowerStateDidChangeNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
-            dispatch_async(dispatch_get_main_queue(), ^{ prepareAheadSoon(); });
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (SGStageOn()) { apply(); announce(); }
+                prepareAheadSoon();
+            });
         }];
         // Headphones in or out, or iOS's own spatial audio switched.
         for (NSNotificationName name in @[AVAudioSessionRouteChangeNotification, AVAudioSessionSpatialPlaybackCapabilitiesChangedNotification]) {

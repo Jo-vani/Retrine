@@ -96,6 +96,8 @@ void SGPlayerStylePanel(UIView *content);
 typedef OSStatus (*SGPlayerPull)(void *context, UInt32 frames, AudioBufferList *data, UInt32 *sounding);
 typedef OSStatus (*SGPlayerStage)(UInt32 frames, AudioBufferList *data, SGPlayerPull pull, void *context, bool gap);
 void SGPlayerSetStage(SGPlayerStage stage);
+typedef OSStatus (*SGPlayerMixStage)(UInt32 frames, AudioBufferList *data, UInt32 *sounding, SGPlayerPull pull, void *context);
+void SGPlayerSetMixStage(SGPlayerMixStage stage);
 // From the stage callback only: whether the final output limits peaks in this buffer.
 bool SGPlayerStageHasOutputLimiter(void *context);
 @class SPTPlayerState;

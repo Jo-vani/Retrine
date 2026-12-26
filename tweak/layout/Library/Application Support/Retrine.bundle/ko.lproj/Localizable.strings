@@ -1362,6 +1362,19 @@
 "settings.automix.style.choice.crossfade" = "크로스페이드";
 "settings.automix.style.title" = "스타일";
 "settings.automix.title" = "AutoMix";
+"menu.automix_transition" = "AutoMix 전환";
+"settings.automix.local" = "기기에서 믹싱";
+"settings.automix.edit_note" = "‘기기에서 믹싱’을 선택하고 대기열에 두 곡을 넣은 뒤 1배속으로 재생하면 전환을 편집할 수 있어요.";
+"settings.automix.time" = "%ld:%02ld.%ld";
+"settings.automix.pair" = "%@ → %@";
+"settings.automix.exit" = "페이드아웃 시작";
+"settings.automix.entry" = "다음 곡 시작";
+"settings.automix.play" = "전환 미리 듣기";
+"settings.automix.saved_pair" = "두 곡이 이 순서로 재생될 때마다 저장한 전환이 적용돼요.";
+"settings.stage.gpu" = "무대에서 CPU와 GPU를 사용해요.";
+"settings.stage.stems" = "AI 음원 분리";
+"settings.stage.bands" = "주파수 대역";
+"settings.stage.source" = "분리 방식";
 
 "settings.background.blur.subtitle" = "흐린 앨범 커버에만 적용됩니다.";
 "settings.background.blur.title" = "흐림 효과 강도";

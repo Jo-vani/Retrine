@@ -80,6 +80,8 @@ static inline BOOL SGSingFollowsLyrics(void) {
 // How much of the venue is heard (percent, 50 until set), how long a head that stays turned takes to bring the stage back
 // in front (seconds, 5 until set), and how wide all but the voice spreads (percent, 100 until set).
 #define SGKeyStageRoom @"spotifyglass.sing.spatial.room"
+#define SGKeyStageReverb @"spotifyglass.sing.stage.reverb"
+#define SGKeyStageBands @"spotifyglass.sing.stage.bands"
 #define SGKeyStageFront @"spotifyglass.sing.spatial.front"
 #define SGKeyStageWidth @"spotifyglass.sing.spatial.width"
 // An SGStageVenue, and whether the stage keeps its place as the head turns. A part's place is at
@@ -134,6 +136,8 @@ void SGSetSingIgnoresHeat(BOOL ignores);
 void SGSingPartChanged(void);
 // Seconds of Spotify's sound Sing holds ahead of what plays now, as the render thread left it; 0 when none.
 double SGSingHeldLead(void);
+// Render thread. Coalesce pulls in one Sing render; without Sing, finish immediately.
+void SGSingAfterMixPull(void (*finish)(uint64_t bufferedFrames));
 // The seconds to take off `state`'s position for what is heard: the lead held when the clock's line `state` is on
 // began (its first state seen), less what Sing dropped since (SGSingEngineLeadAt). Every correction for the lead reads
 // this; 0 while Sing never ran.
@@ -259,6 +263,10 @@ BOOL SGSingOSSupported(void);
 
 // Spotify's position before Sing's lead correction, for discontinuity observation. Off render.
 double SGSingSourcePosition(SPTPlayerState *state);
+double SGSingSourceAsOf(SPTPlayerState *state);
+// A deck handoff changes the decoder, not the stream that Sing is holding.
+void SGSingPerformMixCommand(NSString *destination, dispatch_block_t command);
+void SGSingEndMix(void);
 #if SG_DRIVER
 // Whether the most recent stage call entered Sing's engine, rather than passing straight through.
 BOOL SGSingAnchorStageActive(void);

@@ -37,6 +37,7 @@ NSNotificationName const SGAutoMixTransitionDidChangeNotification = @"SGAutoMixT
 @end
 
 static SGTransitionFacts *sg_transition;
+static SGTransitionFacts *sg_localPlan;
 static NSDictionary *sg_from, *sg_to;
 static NSArray *sg_identity;
 static SGTransitionSettings sg_settings;
@@ -141,6 +142,19 @@ static BOOL sameFacts(SGTransitionFacts *a, SGTransitionFacts *b) {
            a.inStart == b.inStart && a.inEnd == b.inEnd;
 }
 
+void SGAutoMixSetLocalPlan(SPTPlayerState *state, double exit, double entry, double seconds) {
+    SPTPlayerTrack *track = state.track, *next = state.future.firstObject;
+    SGTransitionFacts *plan = nil;
+    if (seconds > 0 && track && next) {
+        NSArray *identity = @[SGURIString(track.URI), uid(track) ?: NSNull.null, SGURIString(next.URI), uid(next) ?: NSNull.null];
+        plan = [[SGTransitionFacts alloc] initWithIdentity:identity kind:SGTransitionKindCrossfade timesKnown:YES
+            outStart:exit outEnd:exit + seconds inStart:entry inEnd:entry + seconds];
+    }
+    if (sameFacts(plan, sg_localPlan)) return;
+    sg_localPlan = plan;
+    SGAutoMixRefreshTransition();
+}
+
 void SGAutoMixRefreshTransition(void) {
     SPTPlayerState *state = SGPlayerState();
     id first = [state.future isKindOfClass:NSArray.class] ? state.future.firstObject : nil;
@@ -164,6 +178,9 @@ void SGAutoMixRefreshTransition(void) {
         facts = derive(sg_identity, from, to, settings);
     } else {
         sg_identity = nil; sg_from = nil; sg_to = nil;
+        if (settingsKnown && !settings.automix && !settings.crossfade && sg_localPlan && SGPlayerPlaybackIsLocal() &&
+            !state.options.repeatingTrack && same(sg_localPlan.fromURI, fromURI) && same(sg_localPlan.toURI, toURI) &&
+            same(sg_localPlan.fromUID, uid(track)) && same(sg_localPlan.toUID, uid(next))) facts = sg_localPlan;
     }
     if (sameFacts(sg_transition, facts)) return;
     sg_transition = facts;

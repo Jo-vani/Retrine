@@ -27,6 +27,7 @@
 #import "Shared/Player/TrackReleasesSheet.h"
 #import "Shared/ContextMenu/MenuLayout.h"
 #import "Shared/Player/SpeedPitch.h"
+#import "Shared/AutoMix/AutoMix.h"
 #import "Shared/Lyrics/Lyrics.h"
 #import "Shared/LyricsSources/LyricsSources.h"
 #import "Settings/SGPageStyle.h"
@@ -303,6 +304,12 @@ UIMenu *SGRPlayerLyricsHoldMenu(UIView *glyph) {
 
 static NSArray<UIMenuElement *> *playerItems(__weak UIButton *button) {
     NSMutableArray<UIMenuElement *> *items = [NSMutableArray arrayWithObjects:soundMenu(button), audioEffectsItem(button), nil];
+    if (SGAutoMixEditorAvailable()) {
+        UIAction *edit = [UIAction actionWithTitle:SGL(@"menu.automix_transition", @"AutoMix transition") image:SGAutoMixMark()
+            identifier:@"automix" handler:^(UIAction *action) { SGAutoMixShowEditor(); }];
+        edit.subtitle = SGAutoMixEditorSubtitle();
+        [items addObject:edit];
+    }
     UIAction *device = SGRPlayerSkinDeviceItem();
     if (device) [items addObject:device];
     SPTPlayerTrack *track = SGPlayerState().track;

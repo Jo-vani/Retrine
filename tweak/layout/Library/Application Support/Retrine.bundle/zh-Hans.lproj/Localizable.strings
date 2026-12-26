@@ -1347,6 +1347,19 @@
 "settings.automix.style.choice.crossfade" = "交叉淡入淡出";
 "settings.automix.style.title" = "风格";
 "settings.automix.title" = "AutoMix";
+"menu.automix_transition" = "AutoMix 过渡";
+"settings.automix.local" = "设备端混音";
+"settings.automix.edit_note" = "选择“设备端混音”，将两首歌曲加入队列并设为 1× 播放，即可编辑过渡。";
+"settings.automix.time" = "%ld:%02ld.%ld";
+"settings.automix.pair" = "%@ → %@";
+"settings.automix.exit" = "开始淡出";
+"settings.automix.entry" = "下一首的起点";
+"settings.automix.play" = "试听过渡";
+"settings.automix.saved_pair" = "每次按此顺序播放这两首歌曲时，都会应用已保存的过渡。";
+"settings.stage.gpu" = "舞台使用 CPU 和 GPU。";
+"settings.stage.stems" = "AI 分轨";
+"settings.stage.bands" = "频段";
+"settings.stage.source" = "分离方式";
 
 "settings.background.blur.subtitle" = "仅适用于模糊的专辑封面。";
 "settings.background.blur.title" = "模糊强度";

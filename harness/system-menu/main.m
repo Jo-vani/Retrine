@@ -12,6 +12,7 @@
 // submenu is opened the way a finger on the menu does it, through the menu view's own selection
 // (_UIContextMenuView's _handleSelectionForElement:, the harness's only private call).
 #import <UIKit/UIKit.h>
+#import "../automix/editor-stubs.h"
 #import <objc/message.h>
 #import <objc/runtime.h>
 #import "Redesigned/ContextMenu/ContextMenu.h"

@@ -18,6 +18,8 @@ typedef NS_ENUM(NSInteger, SGTransitionPhase) {
 FOUNDATION_EXPORT NSNotificationName const SGAutoMixActivityDidChangeNotification;
 SGTransitionActivity *SGAutoMixCurrentActivity(void);
 void SGAutoMixStartActivity(void);
+@class SGTransitionFacts;
+void SGAutoMixSetLocalActivity(SGTransitionFacts *plan, double (*progress)(void));
 
 #if SG_DRIVER
 void SGAutoMixAddActivityDiagnostics(NSMutableDictionary *activity);

@@ -35,6 +35,8 @@
 @class SGSingSeparator;
 
 enum {
+    kSGSingMaxRate = 96000,
+    kSGSingMaxSlice = kSGSingMaxRate / 4,
     kSGSingTicksPerSecond = 14112000,
     kSGSingEngineHop = 77175,   // 1.75 s between windows, so neighbors share a quarter (0.04 dB worse than 1.5 s, harness/sing/README.md)
 };
@@ -119,6 +121,8 @@ double SGSingEngineLead(SGSingEngine *engine);
 double SGSingEngineLeadAt(SGSingEngine *engine, CFAbsoluteTime when);
 
 OSStatus SGSingEngineRender(SGSingEngine *engine, UInt32 frames, float *left, float *right, SGSingPull pull, void *context);
+// Serialized render thread only, after Render has committed both cursors.
+uint64_t SGSingEngineBufferedFrames(SGSingEngine *engine);
 
 typedef struct {
     double lead, targetLead;   // seconds

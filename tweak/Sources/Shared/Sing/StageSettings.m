@@ -34,7 +34,10 @@ static NSString *percent(double value) {
 
 static SGModRow *numberRow(NSString *title, NSString *key, double low, double high, double step, NSString *(^format)(double)) {
     SGModRow *row = SGSliderRow(title, nil, low, high, step, ^double { return SGStageNumber(key); }, ^(double value) {
-        [NSUserDefaults.standardUserDefaults setDouble:value forKey:key];
+        NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+        if ([key isEqual:SGKeyStageRoom] && ![defaults objectForKey:SGKeyStageReverb])
+            [defaults setDouble:SGStageNumber(SGKeyStageRoom) forKey:SGKeyStageReverb];
+        [defaults setDouble:value forKey:key];
         SGStageChanged();
     }, format);
     row.waitsOn = SGKeyStage;
@@ -49,6 +52,16 @@ UIViewController *SGStageSettingsPage(BOOL linksToKaraoke) {
         SGSetStageOn(value);
         [page.stage refresh];
     };
+    NSArray *sources = @[SGL(@"settings.stage.stems", @"AI stems"), SGL(@"settings.stage.bands", @"Frequency bands")];
+    SGModRow *source = SGMenuRow(SGL(@"settings.stage.source", @"Separation"), sources, ^NSString *{
+        return sources[SGHidden(SGKeyStageBands) ? 1 : 0];
+    }, ^(NSInteger index) {
+        SGSetEnabled(SGKeyStageBands, index == 1);
+        SGSetStageOn(SGStageOn());
+        [page.stage refresh];
+        [page refreshVisibility];
+    });
+    source.searchIdentifier = SGKeyStageBands;
     // What is wrong, or what it waits for: a stage that plays needs no words.
     SGModRow *status = SGStatActionRow(SGL(@"settings.stage.status", @"Status"), nil, ^NSString *{ return SGStageStatusText(); }, ^{
         SGPresentInformation(page, SGL(@"settings.stage.title", @"Stage"), SGStageStatusDetail() ?: SGStageStatusText());
@@ -82,12 +95,15 @@ UIViewController *SGStageSettingsPage(BOOL linksToKaraoke) {
         [page.stage refresh];
     });
     model.searchExcluded = YES;
+    model.visible = ^BOOL { return !SGHidden(SGKeyStageBands); };
     SGModRow *width = numberRow(SGL(@"settings.stage.width", @"Stereo width"), SGKeyStageWidth, 0, 200, 5, ^NSString *(double value) { return percent(value); });
     width.neutral = @100;
     SGModRow *echo = numberRow(SGL(@"settings.stage.echo", @"Echo"), SGKeyStageRoom, 0, 100, 5, ^NSString *(double value) { return percent(value); });
     echo.neutral = @50;
+    SGModRow *reverb = numberRow(SGL(@"settings.audioeffects.reverb.title", @"Reverb"), SGKeyStageReverb, 0, 100, 5, ^NSString *(double value) { return percent(value); });
+    reverb.neutral = @50;
     NSMutableArray<SGModSection *> *sections = [NSMutableArray arrayWithObjects:
-        SGNotedSection(nil, @[on, status, venue, echo, width], SGL(@"settings.stage.battery", @"Best with headphones. Uses more battery and can warm the iPhone.")),
+        SGNotedSection(nil, @[on, status, source, venue, echo, reverb, width], SGL(@"settings.stage.battery", @"Best with headphones. Uses more battery and can warm the iPhone.")),
         SGNotedSection(nil, @[head, front],
                        SGL(@"settings.stage.headphones", @"Needs AirPods Pro, AirPods Max, or AirPods 3 or later. If you stay turned away this long, the stage moves in front of you again.")),
         SGNotedSection(model.title, @[model], SGL(@"settings.stage.shared", @"Karaoke uses this model too.")),

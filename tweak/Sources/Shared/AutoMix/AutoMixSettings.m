@@ -7,9 +7,10 @@
 #import "Settings/SGModPage.h"
 #import "AutoMix.h"
 #import "AutoMixPreview.h"
+#import "SGAutoMixPlan.h"
 
 // Spotify's own crossfade slider (Settings > Playback) runs from 0, which is off and is the switch here, to 12 s.
-static const double kShortest = 1, kLongest = 12, kUnread = 5;
+static const double kShortest = 1, kLongest = SGAutoMixMaxSeconds, kUnread = 5;
 
 // The blend length as the slider shows it.
 static double blendSeconds(void) {
@@ -68,13 +69,18 @@ UIViewController *SGAutoMixSettingsPage(void) {
         [weakPreview reload];
     };
 
-    NSArray<NSString *> *styles = @[SGL(@"settings.automix.style.choice.beatmatched", @"Beat-matched"), SGL(@"settings.automix.style.choice.crossfade", @"Crossfade")];
+    NSArray<NSString *> *styles = @[SGL(@"settings.automix.style.choice.beatmatched", @"Beat-matched"), SGL(@"settings.automix.style.choice.crossfade", @"Crossfade"), SGL(@"settings.automix.local", @"On-device")];
     SGModRow *style = SGMenuRow(SGL(@"settings.automix.style.title", @"Style"), styles, ^NSString *{ return styles[(NSUInteger)SGAutoMixCurrentStyle()]; },
                                 ^(NSInteger index) {
                                     SGAutoMixSetStyle(index);
                                     [weakPreview reload];
                                 });
     style.waitsOn = SGKeyAutoMix;
+    SGModRow *editor = SGActionRow(SGL(@"menu.automix_transition", @"AutoMix transition"),
+        SGL(@"settings.automix.edit_note", @"Choose On-device and queue two songs at 1× to edit their transition."), ^{
+            SGAutoMixShowEditor();
+        });
+    editor.visible = ^BOOL { return SGFlag(SGKeyAutoMix, NO); };
 
     SGModRow *blend = SGSliderRow(SGL(@"settings.automix.blendlength.title", @"Blend length"), nil, kShortest, kLongest, 1,
         ^double { return blendSeconds(); },
@@ -98,6 +104,7 @@ UIViewController *SGAutoMixSettingsPage(void) {
     SGAutoMixPage *page = [[SGAutoMixPage alloc] initWithTitle:SGL(@"settings.automix.title", @"AutoMix") intro:nil sections:@[
         SGNotedSection(nil, @[toggle, style, blend], note),
         SGNotedSection(nil, player, SGL(@"settings.automix.player.footer", @"In both players, the bar glows and shows the transition type as songs blend. The redesigned player also marks transitions in the queue and previews crossfades on the bar and cover.")),
+        SGSection(nil, @[editor]),
     ] footer:nil];
     page.preview = preview;
     return page;

@@ -1,7 +1,5 @@
-// AutoMix (Mod Settings > AutoMix), under either look: Spotify's own Automix and Crossfade, which its player core
-// does by itself, set from one page. Every write goes through Spotify's preferences object, so Settings >
-// Playback reads the same values. The mod keeps only what Spotify has no setting for: the switch, the style to
-// apply while it is off, and the settings it found when it was turned on.
+// The two native styles use Spotify's mixer. The local style disables both of its fades while the
+// on-device decks own the overlap. All three write through the same Spotify preferences object.
 //
 // Turning the switch off puts Spotify's three settings back as they were when it was turned on. While it is on,
 // both pages write the same object, so a change made in Spotify's Playback page counts as AutoMix's and goes too.
@@ -20,7 +18,7 @@
 #define SGKeyAutoMixSaved @"spotifyglass.automix.saved"
 #define SGKeyAutoMixImported SGKeyAutoMixSaved @".imported"
 
-typedef NS_ENUM(NSInteger, SGAutoMixStyle) { SGAutoMixBeatMatched, SGAutoMixCrossfade };
+typedef NS_ENUM(NSInteger, SGAutoMixStyle) { SGAutoMixBeatMatched, SGAutoMixCrossfade, SGAutoMixLocal };
 
 // Spotify's own playback settings, read and written through its preferences object.
 typedef struct {
@@ -39,7 +37,7 @@ FOUNDATION_EXPORT NSNotificationName const SGTransitionSettingsDidChangeNotifica
 void SGAutoMixApply(BOOL on);
 // Main thread, once Spotify's settings are read: SGAutoMixApply for a switch flipped before they were.
 void SGAutoMixReconcile(void);
-// The style in effect: Spotify's Automix while the switch is on, the stored one while it is off.
+// Native settings win while either is enabled; a stored local style requires both off.
 SGAutoMixStyle SGAutoMixCurrentStyle(void);
 void SGAutoMixSetStyle(SGAutoMixStyle style);
 void SGAutoMixSetSeconds(NSInteger seconds);
@@ -47,4 +45,10 @@ void SGAutoMixSetSeconds(NSInteger seconds);
 BOOL SGAutoMixAccountAllows(void);
 
 UIViewController *SGAutoMixSettingsPage(void);
+BOOL SGAutoMixEditorAvailable(void);
+NSString *SGAutoMixEditorSubtitle(void);
+void SGAutoMixShowEditor(void);
+@class UIImage;
+UIImage *SGAutoMixMark(void);
+void SGAutoMixStartDriver(void);
 NSString *SGAutoMixSummary(void);   // On or Off, beside the root page's row

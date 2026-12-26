@@ -7,6 +7,7 @@
 //   already-built open UIAction fire NOTHING, and the next menu omits Chapters.
 // - Verified English and Korean localized labels in Retrine.bundle en.lproj / ko.lproj.
 #import <UIKit/UIKit.h>
+#import "../automix/editor-stubs.h"
 #import <objc/message.h>
 #import <objc/runtime.h>
 #import "Core/SGCore.h"

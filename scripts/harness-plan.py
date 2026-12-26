@@ -95,7 +95,7 @@ HARNESSES = [
      "run": "bash harness/data-migration/clip-unavailable.sh"},
     {"name": "Page zoom", "dir": "page-zoom", "theos": True, "weight": 8, "simulator": True,
      "run": "python3 harness/page-zoom/check.py"},
-    {"name": "AutoMix facts", "dir": "automix",
+    {"name": "AutoMix facts", "dir": "automix", "theos": True,
      "run": "sh harness/automix/check.sh"},
     {"name": "AutoMix activity", "dir": "automix", "theos": True,
      "run": "sh harness/automix/activity-check.sh"},

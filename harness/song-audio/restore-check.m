@@ -65,6 +65,9 @@ static NSDate *trackStamp;
 static AudioUnit sourceUnit, outputUnit;
 static NSUInteger decoded;
 static double sampleRate = 48000;
+static BOOL packed;
+void installPackedSing(void);
+void finishPackedSing(void);
 
 OSStatus RestoreCreate(AudioComponent c, AudioComponentInstance *instance) {
     if (creating) {
@@ -114,8 +117,12 @@ OSStatus RestoreReset(AudioUnit unit, AudioUnitScope scope, AudioUnitElement ele
 
 static OSStatus samples(void *ref, AudioUnitRenderActionFlags *flags, const AudioTimeStamp *time, UInt32 bus,
                         UInt32 frames, AudioBufferList *buffers) {
-    for (UInt32 i = 0; i < frames; i++)
-        ((float *)buffers->mBuffers[0].mData)[i] = marker ?: .1 * sin(2*M_PI*tone*(decoded+i)/sampleRate);
+    for (UInt32 i = 0; i < frames; i++) {
+        float value = marker ?: .1 * sin(2*M_PI*tone*(decoded+i)/sampleRate);
+        float *lane = buffers->mBuffers[0].mData;
+        if (packed) lane[2*i] = lane[2*i+1] = value;
+        else lane[i] = value;
+    }
     decoded += frames;
     return noErr;
 }
@@ -138,6 +145,7 @@ static void prepareSource(void) {
     HARNESS_CHECK(!AudioComponentInstanceNew(component, &sourceUnit));
     AudioStreamBasicDescription format = {sampleRate,kAudioFormatLinearPCM,kAudioFormatFlagsNativeFloatPacked | kAudioFormatFlagIsNonInterleaved,
                                           4,1,4,1,32,0};
+    if (packed) format = (AudioStreamBasicDescription){48000,kAudioFormatLinearPCM,kAudioFormatFlagsNativeFloatPacked,8,1,8,2,32,0};
     AURenderCallbackStruct input = {samples, NULL};
     HARNESS_CHECK(!AudioUnitSetProperty(sourceUnit,kAudioUnitProperty_StreamFormat,kAudioUnitScope_Input,0,&format,sizeof format));
     HARNESS_CHECK(!AudioUnitSetProperty(sourceUnit,kAudioUnitProperty_StreamFormat,kAudioUnitScope_Output,0,&format,sizeof format));
@@ -224,7 +232,8 @@ static void waitSignal(dispatch_semaphore_t signal) {
 }
 static void renderFrames(void *lane, UInt32 frames) {
     static double frame;
-    AudioBufferList buffers = {1, {{1,frames*sizeof(float),lane}}};
+    UInt32 channels = packed ? 2 : 1;
+    AudioBufferList buffers = {1, {{channels,frames*channels*sizeof(float),lane}}};
     AudioTimeStamp time = {.mSampleTime = frame, .mFlags = kAudioTimeStampSampleTimeValid};
     frame += frames;
     AudioUnitRenderActionFlags flags = 0;
@@ -232,15 +241,16 @@ static void renderFrames(void *lane, UInt32 frames) {
 }
 static void render(void *lane) { renderFrames(lane,1024); }
 static void measure(double rate, double frequency) {
-    float lane[1024], previous = 0;
+    float lane[2048], previous = 0;
     for (int i=0; i<24; ++i) render(lane);
     NSUInteger start = decoded, crossings = 0;
     const int frames = 96*1024;
     for (int i=0; i<frames; i+=1024) {
         render(lane);
         for (int j=0; j<1024; ++j) {
-            if (previous <= 0 && lane[j] > 0) ++crossings;
-            previous = lane[j];
+            float sample = lane[packed ? 2*j : j];
+            if (previous <= 0 && sample > 0) ++crossings;
+            previous = sample;
         }
     }
     HARNESS_CHECK(fabs((double)(decoded-start) - frames*rate) < kSGTimePitchMaxFrames);
@@ -551,6 +561,24 @@ static void anchorCases(void) {
 }
 
 static OSStatus deviceOK(AudioUnit unit) { return noErr; }
+
+static void packedCase(NSUserDefaults *d, BOOL sing) {
+    remoteComponent = AudioComponentInstanceGetComponent(outputUnit);
+    sg_startOutput = sg_stopOutput = deviceOK;
+    HARNESS_CHECK(!startOutput(outputUnit));
+    drainMain();
+    AudioStreamBasicDescription format;
+    HARNESS_CHECK(SGPlayerStageFormat(&format) && format.mSampleRate == 48000 && format.mBytesPerFrame == 8);
+    if (sing) installPackedSing();
+    SGPlayerEditPitch(12);
+    measure(1,750);
+    [d setObject:@{@"spotify:track:kept":@{@"speed":@1,@"pitch":@(-12),@"reverb":@0,@"follows":@YES,@"timestamp":@1}}
+          forKey:SGKeySpeedPitchSongs];
+    sg_songs = [[SGSpeedPitchSongs alloc] initWithDefaults:d];
+    play(@"kept");
+    measure(1,187.5);
+    if (sing) finishPackedSing();
+}
 
 static void continuityCases(void) {
     remoteComponent = AudioComponentInstanceGetComponent(outputUnit);
@@ -960,6 +988,7 @@ int main(int argc, char **argv) {
         NSUserDefaults *d = [[NSUserDefaults alloc] initWithSuiteName:suite];
         [d removePersistentDomainForName:suite];
         NSString *scenario = @(argv[2]);
+        packed = [scenario isEqual:@"packed"] || [scenario isEqual:@"packed-sing"];
         if ([scenario isEqual:@"mixer"]) mixerClockCase();
         if (![@[@"report",@"mixer"] containsObject:scenario]) {
             sg_songs = [[SGSpeedPitchSongs alloc] initWithDefaults:d];
@@ -968,7 +997,8 @@ int main(int argc, char **argv) {
                 play(@"ordinary");
                 prepareSource();
                 mixer(YES);
-                if ([scenario isEqual:@"dj-mute"]) djMuteCase();
+                if (packed) packedCase(d, [scenario isEqual:@"packed-sing"]);
+                else if ([scenario isEqual:@"dj-mute"]) djMuteCase();
                 else if ([scenario isEqual:@"race"]) raceCases();
                 else if ([scenario isEqual:@"rollback"]) rollbackCases(d);
                 else if ([scenario isEqual:@"seek"]) seekCases();

@@ -1,4 +1,5 @@
 #import "tests.h"
+#import "../automix/editor-stubs.h"
 #import "../../tweak/Sources/Redesigned/Player/PlayerMenu.m"
 UIAction *SGRPlayerSkinDeviceItem(void) { return nil; }
 BOOL SGRIsLandscapePlayer(UIWindow *window) { return NO; }

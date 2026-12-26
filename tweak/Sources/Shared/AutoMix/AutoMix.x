@@ -65,10 +65,10 @@ static NSString *describe(SGTransitionSettings s) {
 // crossfade off and keeps the time), but another client or an older version might.
 static const NSInteger kDefaultMilliseconds = 5000;
 
-// Both styles keep crossfade on: Beat-matched falls back to the blend length on a song with no computed transition.
+// A local blend must never hear a second fade from the decoder.
 // Called only once the settings have been read, so the write cannot fail.
 static void applyStyle(SGAutoMixStyle style, NSInteger milliseconds) {
-    SGTransitionSettings s = {style == SGAutoMixBeatMatched, YES, milliseconds > 0 ? milliseconds : kDefaultMilliseconds};
+    SGTransitionSettings s = {style == SGAutoMixBeatMatched, style != SGAutoMixLocal, milliseconds > 0 ? milliseconds : kDefaultMilliseconds};
     SGTransitionSettingsWrite(s);
     SGLog(@"automix: Spotify set to %@", describe(s));
 }
@@ -89,7 +89,8 @@ static NSString *savedKey(void) {
 }
 
 static SGAutoMixStyle storedStyle(void) {
-    return SGInt(SGKeyAutoMixStyle, SGAutoMixBeatMatched) == SGAutoMixCrossfade ? SGAutoMixCrossfade : SGAutoMixBeatMatched;
+    NSInteger style = SGInt(SGKeyAutoMixStyle, SGAutoMixBeatMatched);
+    return style == SGAutoMixLocal || style == SGAutoMixCrossfade ? style : SGAutoMixBeatMatched;
 }
 
 void SGAutoMixApply(BOOL on) {
@@ -157,7 +158,10 @@ void SGAutoMixReconcile(void) {
 
 SGAutoMixStyle SGAutoMixCurrentStyle(void) {
     SGTransitionSettings s;
-    if (SGFlag(SGKeyAutoMix, NO) && SGTransitionSettingsRead(&s)) return s.automix ? SGAutoMixBeatMatched : SGAutoMixCrossfade;
+    if (SGFlag(SGKeyAutoMix, NO) && SGTransitionSettingsRead(&s)) {
+        if (!s.automix && !s.crossfade && storedStyle() == SGAutoMixLocal) return SGAutoMixLocal;
+        return s.automix ? SGAutoMixBeatMatched : SGAutoMixCrossfade;
+    }
     return storedStyle();
 }
 
@@ -174,7 +178,7 @@ void SGAutoMixSetSeconds(NSInteger seconds) {
         return;
     }
     s.milliseconds = seconds * 1000;
-    if (SGFlag(SGKeyAutoMix, NO)) s.crossfade = YES;
+    if (SGFlag(SGKeyAutoMix, NO)) s.crossfade = SGAutoMixCurrentStyle() != SGAutoMixLocal;
     SGTransitionSettingsWrite(s);
 }
 
@@ -390,5 +394,6 @@ NSDictionary *SGAutoMixProbeCommand(NSDictionary *p, NSString **error) {
     dispatch_async(dispatch_get_main_queue(), ^{
         SGAutoMixStartTransitionObserver();
         SGAutoMixStartActivity();
+        SGAutoMixStartDriver();
     });
 }

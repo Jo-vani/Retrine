@@ -11,3 +11,4 @@ xcrun --sdk macosx clang -fobjc-arc -fblocks -Wno-objc-property-implementation \
     "$HERE/activity-check.m" "$SRC/Shared/AutoMix/SGTransitionFacts.m" "$OUT/commands.m" \
     -framework QuartzCore -framework Foundation -o "$OUT/automix-activity-check"
 "$OUT/automix-activity-check"
+sh "$HERE/preference-compat.sh"

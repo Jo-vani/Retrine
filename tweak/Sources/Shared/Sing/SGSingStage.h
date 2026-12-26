@@ -57,6 +57,11 @@ void SGSingStageSetHead(SGSingStage *stage, float radians);
 void SGSingStageSetWidth(SGSingStage *stage, float width);
 // `room`, 0 to 1: how much of the venue is heard.
 void SGSingStageSetVenue(SGSingStage *stage, SGStageVenue venue, float room);
+void SGSingStageSetReverb(SGSingStage *stage, float amount);
+void SGSingStageSetBands(SGSingStage *stage, bool bands);
+bool SGSingStageBands(SGSingStage *stage);
+void SGSingStageRunBands(SGSingStage *stage, float rate, float *left, float *right, unsigned frames);
+void SGSingStageBandLevels(SGSingStage *stage, float levels[SGStageParts]);
 
 // Whether there is anything to do: something is off its neutral place, on its way there, or still ringing.
 bool SGSingStageActs(SGSingStage *stage);

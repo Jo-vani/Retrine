@@ -5,6 +5,7 @@
 #import "Core/SGLog.h"
 #import "SGSingLoader.h"
 #import "SGSingSeparator.h"
+#import "SGSingComputePolicy.h"
 
 // The CPU copy loaded in 0.9-5 s on an M4. The Neural Engine's first load compiles the model, which Core ML then
 // keeps: 24-63 s on an M4 and 32-46 s on an iPhone 15 Pro, then 0.4-0.7 s; it has ten minutes.
@@ -132,7 +133,8 @@ static void still(SGSingLoad *load, int seconds) {
 // Loads the model at `url` and warms it, with what came of it for the log; nil and `error` when either failed.
 static MLModel *loadModel(NSURL *url, BOOL neural, SGSingLoad *load, NSString **outcome, NSError **error) {
     MLModelConfiguration *configuration = [MLModelConfiguration new];
-    configuration.computeUnits = neural ? MLComputeUnitsCPUAndNeuralEngine : MLComputeUnitsCPUOnly;
+    configuration.computeUnits = !neural ? MLComputeUnitsCPUOnly :
+        SGSingDevicePolicy() == SGSingForegroundGPU ? MLComputeUnitsCPUAndGPU : MLComputeUnitsCPUAndNeuralEngine;
     CFAbsoluteTime began = CFAbsoluteTimeGetCurrent();
     MLModel *model = [MLModel modelWithContentsOfURL:url configuration:configuration error:error];
     double loaded = CFAbsoluteTimeGetCurrent() - began;
@@ -219,7 +221,7 @@ static void runLoad(SGSingLoad *load, double deadline, void (^done)(NSArray<MLMo
 static SGSingLoad *startLoad(NSArray<NSURL *> *urls, BOOL neural, double deadline, void (^done)(NSArray<MLModel *> *models, NSError *error), void (^late)(void)) {
     SGSingLoad *load = [SGSingLoad new];
     load.number = ++sg_attempts;
-    load.name = neural ? @"Neural Engine" : @"CPU";
+    load.name = !neural ? @"CPU" : SGSingDevicePolicy() == SGSingForegroundGPU ? @"GPU" : @"Neural Engine";
     load.urls = urls;
     load.neural = neural;
     load.began = CFAbsoluteTimeGetCurrent();
@@ -236,7 +238,7 @@ static SGSingLoad *sg_prepareLoad;   // SGSingLoaderPrepareNeural's, until it co
 static void fastLoaded(NSArray<MLModel *> *models) {
     sg_fastLoad = nil;
     sg_fastState = models ? SGSingFastReady : SGSingFastFailed;
-    if (models) [sg_separator setFastModels:models named:@"Neural Engine"];
+    if (models) [sg_separator setFastModels:models named:SGSingDevicePolicy() == SGSingForegroundGPU ? @"GPU" : @"Neural Engine"];
     changed();
 }
 
@@ -274,6 +276,7 @@ static void startFast(void) {
 }
 
 BOOL SGSingLoaderPrepareNeural(NSArray<NSURL *> *urls, void (^done)(BOOL loaded)) {
+    if (SGSingDevicePolicy() != SGSingStandard) return NO;
     if (!urls || sg_outstanding || sg_state != SGSingLoaderIdle || !sg_foreground || !roomFor(neuralRoom(urls))) return NO;
     __block SGSingLoad *load = startLoad(urls, YES, SGSingLoaderNeuralDeadline, ^(NSArray<MLModel *> *models, NSError *error) {
         BOOL taken = sg_fastLoad == load;
@@ -354,6 +357,7 @@ void SGSingLoaderDropFast(NSString *why) {
 static void purge(NSString *why, BOOL dropIndependentPrepare);
 
 void SGSingLoaderWant(NSArray<NSURL *> *urls, BOOL neural) {
+    if (SGSingDevicePolicy() == SGSingCPUOnly) neural = NO;
     // Another model (its update in): the copies of the one before go, a failure with them, and this one loads.
     if (sg_urls && urls && ![urls isEqual:sg_urls]) {
         purge([NSString stringWithFormat:@"the model is now %@", namesOf(urls)], ![sg_prepareLoad.urls isEqual:urls]);

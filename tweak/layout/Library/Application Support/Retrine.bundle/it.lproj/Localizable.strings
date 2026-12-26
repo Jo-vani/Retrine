@@ -1297,6 +1297,19 @@
 "settings.automix.style.choice.crossfade" = "Crossfade";
 "settings.automix.style.title" = "Stile";
 "settings.automix.title" = "AutoMix";
+"menu.automix_transition" = "Transizione AutoMix";
+"settings.automix.local" = "Sul dispositivo";
+"settings.automix.edit_note" = "Scegli Sul dispositivo e metti in coda due brani a velocità 1× per modificare la transizione.";
+"settings.automix.time" = "%ld:%02ld,%ld";
+"settings.automix.pair" = "%@ → %@";
+"settings.automix.exit" = "Inizio dissolvenza";
+"settings.automix.entry" = "Inizio brano successivo";
+"settings.automix.play" = "Ascolta transizione";
+"settings.automix.saved_pair" = "La transizione salvata viene usata ogni volta che questi brani si susseguono in questo ordine.";
+"settings.stage.gpu" = "Il palco usa CPU e GPU.";
+"settings.stage.stems" = "Tracce separate con IA";
+"settings.stage.bands" = "Bande di frequenza";
+"settings.stage.source" = "Separazione";
 
 "settings.background.blur.subtitle" = "Si applica solo alla copertina dell'album sfocata.";
 "settings.background.blur.title" = "Intensità sfocatura";

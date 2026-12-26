@@ -45,7 +45,8 @@ static BOOL usablePlan(SGTransitionFacts *plan) {
 @interface SGTransitionMonitor : NSObject <SGPlayerStateObserver> {
     BOOL _enabled, _inactive;
     SPTPlayerState *_report;
-    SGTransitionFacts *_upcoming, *_incoming, *_active;
+    SGTransitionFacts *_upcoming, *_incoming, *_active, *_local, *_published;
+    double (*_localProgress)(void);
     NSUInteger _generation;
     double _progress, _incomingOffset, _mixDeadline;
     NSTimer *_boundary;
@@ -53,6 +54,7 @@ static BOOL usablePlan(SGTransitionFacts *plan) {
     SPTPlayerTrack *_interrupted;
 }
 - (SGTransitionActivity *)snapshot;
+- (void)setLocalMix:(SGTransitionFacts *)plan progress:(double (*)(void))progress;
 @end
 
 @implementation SGTransitionMonitor
@@ -66,8 +68,11 @@ static BOOL usablePlan(SGTransitionFacts *plan) {
 }
 
 - (SGTransitionActivity *)snapshot {
+    if (_published && _published == _local) {
+        return [[SGTransitionActivity alloc] initWithPlan:_local generation:_generation progress:_localProgress()];
+    }
     _progress = [self progressFor:_active position:_report.position];
-    return [[SGTransitionActivity alloc] initWithPlan:_active generation:_generation progress:_progress];
+    return [[SGTransitionActivity alloc] initWithPlan:_published generation:_generation progress:_progress];
 }
 
 #if SG_DRIVER
@@ -83,12 +88,24 @@ static BOOL usablePlan(SGTransitionFacts *plan) {
 }
 #endif
 
-- (void)publish:(SGTransitionFacts *)plan {
-    _progress = [self progressFor:plan position:_report.position];
-    if (plan == _active) return;
-    _active = plan;
+- (void)updatePresentation {
+    SGTransitionFacts *plan = _enabled && !_inactive ? (_local ?: _active) : nil;
+    if (plan == _published) return;
+    _published = plan;
     ++_generation;
     [NSNotificationCenter.defaultCenter postNotificationName:SGAutoMixActivityDidChangeNotification object:nil];
+}
+
+- (void)setLocalMix:(SGTransitionFacts *)plan progress:(double (*)(void))progress {
+    _local = plan;
+    _localProgress = progress;
+    [self updatePresentation];
+}
+
+- (void)publish:(SGTransitionFacts *)plan {
+    _progress = [self progressFor:plan position:_report.position];
+    _active = plan;
+    [self updatePresentation];
 }
 
 - (void)cancel {
@@ -171,6 +188,8 @@ static BOOL usablePlan(SGTransitionFacts *plan) {
     // Either observer can run first for a publication. Only a report may prove handoff.
     if (!_report || _report != SGPlayerState()) return;
     SGTransitionFacts *plan = SGAutoMixCurrentTransition();
+    SGTransitionSettings settings;
+    if (plan && SGTransitionSettingsRead(&settings) && !settings.automix && !settings.crossfade) plan = nil;
     _upcoming = usablePlan(plan) && matches(_report.track, plan.fromURI, plan.fromUID) && [_report.future isKindOfClass:NSArray.class] &&
         matches(_report.future.firstObject, plan.toURI, plan.toUID) ? plan : nil;
     [self evaluate];
@@ -196,7 +215,8 @@ static BOOL usablePlan(SGTransitionFacts *plan) {
             SGAutoMixRefreshTransition();
             if (!_enabled || _inactive || !_interrupted || state != SGPlayerState() || !canPlay(state)) return;
             SGTransitionFacts *plan = SGAutoMixCurrentTransition();
-            if (!usablePlan(plan) || !SGTransitionCommandConfirmed(command, state, plan.timesKnown ? plan.outStart : INFINITY)) return;
+            if (!usablePlan(plan) || !SGTransitionCommandConfirmed(command, state, state.positionAsOfTimestamp,
+                                                                   plan.timesKnown ? plan.outStart : INFINITY)) return;
         }
         _interrupted = nil;
     }
@@ -221,12 +241,14 @@ static BOOL usablePlan(SGTransitionFacts *plan) {
         SGTransitionWatchCommands(nil);
         [self cancel];
     }
+    [self updatePresentation];
 }
 
 - (void)lifecycle:(NSNotification *)note {
     _inactive = ![note.name isEqual:UIApplicationDidBecomeActiveNotification];
     if (_inactive) [self cancel];
     else [self playerStateDidReport:SGPlayerState()];
+    [self updatePresentation];
 }
 
 - (void)start {
@@ -245,6 +267,10 @@ static BOOL usablePlan(SGTransitionFacts *plan) {
 @end
 
 static SGTransitionMonitor *sg_monitor;
+
+void SGAutoMixSetLocalActivity(SGTransitionFacts *plan, double (*progress)(void)) {
+    [sg_monitor setLocalMix:plan progress:progress];
+}
 
 void SGAutoMixStartActivity(void) {
     sg_monitor = [SGTransitionMonitor new];

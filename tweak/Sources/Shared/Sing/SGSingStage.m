@@ -66,6 +66,7 @@ typedef struct {
 } Part;
 
 typedef struct { int venue; float room; } VenueSetting;
+typedef struct { float low[2], body[2], quick, slow; } BandFilter;
 
 struct SGSingStage {
     Part parts[SGStageParts];
@@ -77,7 +78,10 @@ struct SGSingStage {
 
     // The venue. `room` is what is heard of it, faded out before another takes its place.
     int venue;
-    float room, rate;
+    float room, reverb, rate;
+    _Atomic float reverbWanted, meter[SGStageParts];
+    atomic_bool bands;
+    BandFilter filter;
     uint64_t rings;                 // frames it still rings after the last sound sent to it
     const Venue *made;
     int taps[kTaps], before, lines[kLines], spreads[kSpreads];
@@ -158,6 +162,18 @@ void SGSingStageSetVenue(SGSingStage *stage, SGStageVenue venue, float room) {
     atomic_store(&stage->venueWanted, setting);
 }
 
+void SGSingStageSetReverb(SGSingStage *stage, float amount) {
+    atomic_store(&stage->reverbWanted, between(amount, 0, 1, 0));
+}
+
+void SGSingStageSetBands(SGSingStage *stage, bool bands) {
+    atomic_store(&stage->bands, bands);
+}
+
+bool SGSingStageBands(SGSingStage *stage) {
+    return atomic_load(&stage->bands);
+}
+
 SGSingStage *SGSingStageCreate(void) {
     // The venue's lines are pages never touched until one is chosen.
     SGSingStage *stage = calloc(1, sizeof *stage);
@@ -169,6 +185,7 @@ SGSingStage *SGSingStageCreate(void) {
         stage->parts[p].kept = 1;
     }
     SGSingStageSetWidth(stage, 1);
+    atomic_store(&stage->reverbWanted, -1);
     stage->width = 1;
     stage->limit = 1;
     return stage;
@@ -190,9 +207,9 @@ static bool plain(const float *values) {
 
 bool SGSingStageActs(SGSingStage *stage) {
     if (stage->head != 0 || atomic_load(&stage->headWanted) != 0 || stage->width != 1 || atomic_load(&stage->widthWanted) != 1) return true;
-    if (stage->room > 0 || stage->rings || stage->limit < 1) return true;
+    if (stage->room > 0 || stage->reverb > 0 || stage->rings || stage->limit < 1) return true;
     VenueSetting setting = atomic_load(&stage->venueWanted);
-    if (setting.venue && setting.room > 0) return true;
+    if (setting.venue && (setting.room > 0 || atomic_load(&stage->reverbWanted) > 0)) return true;
     for (int p = 0; p < SGStageParts; p++) {
         Part *part = &stage->parts[p];
         readSpot(part, p);
@@ -211,6 +228,8 @@ static void silence(SGSingStage *stage) {
 }
 
 void SGSingStageReset(SGSingStage *stage) {
+    stage->filter = (BandFilter){0};
+    for (int p = 0; p < SGStageParts; ++p) atomic_store(&stage->meter[p], 0);
     stage->limit = 1;
     for (int p = 0; p < SGStageParts; p++) stage->parts[p].moved = false;
     if (stage->rings) silence(stage);
@@ -324,7 +343,7 @@ static void makeVenue(SGSingStage *stage, int venue) {
     stage->dull = 1 - expf(-2 * (float)M_PI * made->dull / stage->rate);
 }
 
-static void runVenue(SGSingStage *stage, int frames) {
+static void runVenue(SGSingStage *stage, int frames, float roomFrom, float reverbFrom) {
     const Venue *venue = stage->made;
     float cut = 1 - expf(-2 * (float)M_PI * kLowHz / stage->rate);
     for (int i = 0; i < frames; i++) {
@@ -363,8 +382,10 @@ static void runVenue(SGSingStage *stage, int frames) {
             }
         }
         for (int l = 0; l < kLines; l++) stage->line[l][at % kLine] = out[l] + in * 0.5f;
-        stage->wet[0][i] = venue->early * left + venue->tail * tailLeft;
-        stage->wet[1][i] = venue->early * right + venue->tail * tailRight;
+        float echo = venue->early * (roomFrom + (stage->room - roomFrom) * (i + 1) / frames);
+        float reverb = venue->tail * (reverbFrom + (stage->reverb - reverbFrom) * (i + 1) / frames);
+        stage->wet[0][i] = echo * left + reverb * tailLeft;
+        stage->wet[1][i] = echo * right + reverb * tailRight;
     }
 }
 
@@ -384,8 +405,11 @@ void SGSingStageRun(SGSingStage *stage, float rate, float *left, float *right, c
     // The venue: another is heard only once this one has faded.
     VenueSetting setting = atomic_load(&stage->venueWanted);
     int venueTo = setting.venue;
-    if (stage->room == 0 && venueTo != stage->venue) makeVenue(stage, venueTo);
+    if (stage->room == 0 && stage->reverb == 0 && venueTo != stage->venue) makeVenue(stage, venueTo);
     float roomFrom = stage->room, roomTo = stage->room = glide(roomFrom, venueTo == stage->venue && venueTo ? setting.room : 0, step);
+    float reverbFrom = stage->reverb, reverb = atomic_load(&stage->reverbWanted);
+    if (reverb < 0) reverb = setting.room;
+    stage->reverb = glide(reverbFrom, venueTo == stage->venue && venueTo ? reverb : 0, step);
 
     float headFrom = stage->head, headTo = stage->head = turn(headFrom, atomic_load(&stage->headWanted), step);
     float widthFrom = stage->width, widthTo = stage->width = glide(widthFrom, atomic_load(&stage->widthWanted), step);
@@ -399,14 +423,13 @@ void SGSingStageRun(SGSingStage *stage, float rate, float *left, float *right, c
 
     float sent = 0;
     for (int i = 0; i < frames; i++) sent = fmaxf(sent, fabsf(stage->send[i]));
-    if (stage->made && (roomFrom > 0 || roomTo > 0)) {
+    if (stage->made && (roomFrom > 0 || roomTo > 0 || reverbFrom > 0 || stage->reverb > 0)) {
         if (sent > 1e-6f) stage->rings = (uint64_t)((stage->made->seconds + 0.5f) * rate);
         if (stage->rings) {
-            runVenue(stage, frames);
+            runVenue(stage, frames, roomFrom, reverbFrom);
             for (int i = 0; i < frames; i++) {
-                float room = roomFrom + (roomTo - roomFrom) * (i + 1) / frames;
-                left[i] += room * stage->wet[0][i];
-                right[i] += room * stage->wet[1][i];
+                left[i] += stage->wet[0][i];
+                right[i] += stage->wet[1][i];
             }
             if (sent <= 1e-6f) stage->rings = stage->rings > (uint64_t)frames ? stage->rings - frames : 0;
             if (!stage->rings) silence(stage);
@@ -433,4 +456,48 @@ void SGSingStageRun(SGSingStage *stage, float rate, float *left, float *right, c
             right[first + i] = fmaxf(-1, fminf(right[first + i] * g, 1));
         }
     }
+}
+
+void SGSingStageRunBands(SGSingStage *stage, float rate, float *left, float *right, unsigned frames) {
+    if (!frames || !left || !right || left == right || !(rate > 0)) return;
+    BandFilter *filter = &stage->filter;
+    float low = 1 - expf(-2 * M_PI * 145 / rate), body = 1 - expf(-2 * M_PI * 3100 / rate);
+    float attack = 1 - expf(-1 / (.002f * rate)), decay = 1 - expf(-1 / (.050f * rate));
+    float power[SGStageParts] = {0}, amount[kSGStageFrames];
+    for (unsigned base = 0; base < frames; base += kSGStageFrames) {
+        unsigned count = MIN(kSGStageFrames, frames - base);
+        for (unsigned i = 0; i < count; ++i) {
+            unsigned at = base + i;
+            if (!isfinite(left[at]) || !isfinite(right[at])) left[at] = right[at] = 0;
+            float input[] = {left[at], right[at]}, high[2], core[2], energy = 0;
+            for (int c = 0; c < 2; ++c) {
+                filter->low[c] += low * (input[c] - filter->low[c]);
+                filter->body[c] += body * (input[c] - filter->body[c]);
+                high[c] = input[c] - filter->body[c];
+                core[c] = filter->body[c] - filter->low[c];
+                energy += .5f * (fabsf(high[c]) + .35f * fabsf(core[c]));
+            }
+            // One transient detector for both channels keeps panned hits in place.
+            filter->quick += attack * (energy - filter->quick);
+            filter->slow += decay * (energy - filter->slow);
+            float hit = between((filter->quick - filter->slow) / (.002f + filter->quick), 0, .88f, 0);
+            for (int c = 0; c < 2; ++c) {
+                stage->input[SGStageBass][c][i] = filter->low[c];
+                stage->input[SGStageDrums][c][i] = (high[c] + core[c]) * hit;
+                stage->input[SGStageVoice][c][i] = core[c] * (1 - hit);
+                stage->input[SGStageOther][c][i] = high[c] * (1 - hit);
+                for (int p = 0; p < SGStageParts; ++p) {
+                    float sample = stage->input[p][c][i];
+                    power[p] += sample * sample;
+                }
+            }
+            amount[i] = 1;
+        }
+        if (SGSingStageActs(stage)) SGSingStageRun(stage, rate, left + base, right + base, amount, count);
+    }
+    for (int p = 0; p < SGStageParts; ++p) atomic_store(&stage->meter[p], sqrtf(power[p] / (2 * frames)));
+}
+
+void SGSingStageBandLevels(SGSingStage *stage, float levels[SGStageParts]) {
+    for (int p = 0; p < SGStageParts; ++p) levels[p] = atomic_load(&stage->meter[p]);
 }

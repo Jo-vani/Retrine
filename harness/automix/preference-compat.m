@@ -1,6 +1,8 @@
 // Real capture and quality guards. Register each Spotify-shaped owner before Logos runs.
 #import "../harness-wait.h"
 #import "Shared/AutoMix/AutoMix.h"
+#import "Shared/Account/SGAccountScope.h"
+#import "Shared/Player/PlayerState.h"
 #import "Shared/SpotifyPrefs/SpotifyPrefs.h"
 #import "Shared/Lossless/LosslessQuality.h"
 #import "Shared/VitrineDJ/VitrineDJ.h"
@@ -9,10 +11,28 @@
 static NSInteger cellular = 3, wifi = 4;
 static BOOL mode(const char *name) { return !strcmp(getenv("PREFS_CASE"), name); }
 BOOL SGHidden(NSString *key) { return [key isEqualToString:SGKeyVitrineDJ] && mode("supported"); }
-NSNotificationName const SGTransitionSettingsDidChangeNotification = @"fixture.transitions";
+NSNotificationName const SGAccountDidChange = @"fixture.account";
+@implementation SGAccountScope
++ (instancetype)current {
+    static SGAccountScope *account;
+    if (!account) account = [SGAccountScope new];
+    return account;
+}
+- (NSString *)key { return @"fixture"; }
+@end
 static SGTransitionSettings settings = {YES, NO, 5000};
-BOOL SGTransitionSettingsRead(SGTransitionSettings *out) { *out = settings; return YES; }
-void SGAutoMixReconcile(void) {}
+static NSInteger style;
+static BOOL enabled;
+BOOL SGFlag(NSString *key, BOOL fallback) { return [key isEqual:SGKeyAutoMix] ? enabled : fallback; }
+NSInteger SGInt(NSString *key, NSInteger fallback) { return [key isEqual:SGKeyAutoMixStyle] ? style : fallback; }
+void SGSetInt(NSString *key, NSInteger value) { if ([key isEqual:SGKeyAutoMixStyle]) style = value; }
+NSString *SGL(NSString *key, NSString *fallback) { return fallback; }
+NSString *SGURIString(id uri) { return uri; }
+void SGAddPlayerStateObserver(id<SGPlayerStateObserver> value) {}
+void SGAutoMixRefreshTransition(void) {}
+void SGAutoMixStartTransitionObserver(void) {}
+void SGAutoMixStartActivity(void) {}
+void SGAutoMixStartDriver(void) {}
 void SGRequireClasses(NSArray *names) {}
 
 @interface FixtureInstaller : NSObject
@@ -24,6 +44,12 @@ void SGRequireClasses(NSArray *names) {}
     if (!mode("missing-speed"))
         class_addMethod(cls, @selector(playbackSpeed), imp_implementationWithBlock(^NSInteger(id obj) { return 100; }), "q@:");
     class_addMethod(cls, @selector(audioPlayBitrate), imp_implementationWithBlock(^NSInteger(id obj) { return cellular; }), "q@:");
+    class_addMethod(cls, @selector(audioAutomix), imp_implementationWithBlock(^BOOL(id obj) { return settings.automix; }), "B@:");
+    class_addMethod(cls, @selector(audioCrossfade), imp_implementationWithBlock(^BOOL(id obj) { return settings.crossfade; }), "B@:");
+    class_addMethod(cls, @selector(audioCrossfadeTime), imp_implementationWithBlock(^NSInteger(id obj) { return settings.milliseconds; }), "q@:");
+    class_addMethod(cls, @selector(setAudioAutomix:), imp_implementationWithBlock(^(id obj, BOOL on) { settings.automix = on; }), "v@:B");
+    class_addMethod(cls, @selector(setAudioCrossfade:), imp_implementationWithBlock(^(id obj, BOOL on) { settings.crossfade = on; }), "v@:B");
+    class_addMethod(cls, @selector(setAudioCrossfadeTime:), imp_implementationWithBlock(^(id obj, NSInteger ms) { settings.milliseconds = ms; }), "v@:q");
     class_addMethod(cls, @selector(audioPlayBitrateNonMetered), imp_implementationWithBlock(^NSInteger(id obj) { return wifi; }), "q@:");
     class_addMethod(cls, @selector(setAudioPlayBitrate:), imp_implementationWithBlock(^(id obj, NSInteger level) { cellular = level; }), "v@:q");
     if (mode("wrong-setter"))
@@ -62,11 +88,19 @@ int main(void) {
             HARNESS_AWAIT(SGSpotifyKeptBlends().known);
             SGSpotifyBlends blends = SGSpotifyKeptBlends();
             HARNESS_CHECK(blends.automix && !blends.crossfade && blends.milliseconds == 5000);
-            settings = (SGTransitionSettings){NO, YES, 3000};
-            [NSNotificationCenter.defaultCenter postNotificationName:SGTransitionSettingsDidChangeNotification object:nil];
+            HARNESS_CHECK(SGTransitionSettingsWrite((SGTransitionSettings){NO, YES, 3000}));
             HARNESS_AWAIT(SGSpotifyKeptBlends().crossfade);
             blends = SGSpotifyKeptBlends();
             HARNESS_CHECK(blends.known && !blends.automix && blends.milliseconds == 3000);
+            SGAutoMixSetStyle(SGAutoMixLocal);
+            enabled = YES;
+            SGAutoMixApply(YES);
+            SGAutoMixSetSeconds(7);
+            HARNESS_CHECK(!settings.automix && !settings.crossfade && settings.milliseconds == 7000);
+            HARNESS_CHECK(SGAutoMixCurrentStyle() == SGAutoMixLocal);
+            enabled = NO;
+            SGAutoMixApply(NO);
+            HARNESS_CHECK(!settings.automix && settings.crossfade && settings.milliseconds == 3000);
         }
         printf("[harness] PASS %s\n", getenv("PREFS_CASE"));
     }

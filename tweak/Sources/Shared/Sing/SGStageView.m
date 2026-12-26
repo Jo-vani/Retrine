@@ -770,7 +770,7 @@ static void setPath(CAShapeLayer *shape, UIBezierPath *path, CAMediaTimingFuncti
 
 - (void)refresh {
     CMAuthorizationStatus allowed = CMHeadphoneMotionManager.authorizationStatus;
-    BOOL on = SGStageOn(), follows = on && SGStageHead(), apart = SGStagePartsApart(), held = follows && SGStageSystemSpatial();
+    BOOL on = SGStageOn(), follows = on && SGStageHead(), apart = SGHidden(SGKeyStageBands) || SGStagePartsApart(), held = follows && SGStageSystemSpatial();
     UIApplicationState state = UIApplication.sharedApplication.applicationState;
     BOOL refused = follows && (allowed == CMAuthorizationStatusDenied || allowed == CMAuthorizationStatusRestricted);
     BOOL seen = self.window && on && state != UIApplicationStateBackground;

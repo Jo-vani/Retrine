@@ -1347,6 +1347,19 @@
 "settings.automix.style.choice.crossfade" = "Кроссфейд";
 "settings.automix.style.title" = "Стиль";
 "settings.automix.title" = "AutoMix";
+"menu.automix_transition" = "Переход AutoMix";
+"settings.automix.local" = "На устройстве";
+"settings.automix.edit_note" = "Выберите «На устройстве», добавьте две песни в очередь и установите скорость 1×, чтобы изменить переход.";
+"settings.automix.time" = "%ld:%02ld,%ld";
+"settings.automix.pair" = "%@ → %@";
+"settings.automix.exit" = "Начало затухания";
+"settings.automix.entry" = "Начало следующей песни";
+"settings.automix.play" = "Прослушать переход";
+"settings.automix.saved_pair" = "Сохранённый переход применяется каждый раз, когда эти песни звучат в таком порядке.";
+"settings.stage.gpu" = "Сцена использует ЦП и графический процессор.";
+"settings.stage.stems" = "Разделение дорожек с ИИ";
+"settings.stage.bands" = "Частотные полосы";
+"settings.stage.source" = "Разделение";
 
 "settings.background.blur.subtitle" = "Применяется только к размытой обложке альбома.";
 "settings.background.blur.title" = "Сила размытия";

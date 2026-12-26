@@ -5,7 +5,7 @@
 #import "SGSingStage.h"
 #import "Shared/Player/SGOutputControl.h"
 
-enum { kMaxRate = 96000, kRing = 10 * kMaxRate, kFilterHz = 400, kPadding = kMaxRate / kFilterHz };
+enum { kMaxRate = kSGSingMaxRate, kRing = 10 * kMaxRate, kFilterHz = 400, kPadding = kMaxRate / kFilterHz };
 static const unsigned rates[] = {kSGSingRate, 48000, 88200, kMaxRate};
 enum { kRates = sizeof rates / sizeof rates[0] };
 
@@ -115,6 +115,7 @@ struct SGSingEngine {
     atomic_uint levelBits, targetLead;
     atomic_uint instrumentsVersion, instrumentBits[kInstruments];
     SGSingStage *stage;           // where the parts are placed, and the venue
+    bool wasBands;
     _Atomic double leadCap;
 
     // The render thread's own.
@@ -356,7 +357,12 @@ OSStatus SGSingEngineRender(SGSingEngine *engine, UInt32 frames, float *left, fl
     float rate = cfg->rate, fade = 1.0f / (kFadeSeconds * rate), amountTo = on && mixing ? 1 : 0;
 
     // Everything home and no venue, the stage is left out.
-    bool staged = SGSingStageActs(engine->stage);
+    bool bands = SGSingStageBands(engine->stage);
+    if (bands != engine->wasBands) {
+        SGSingStageReset(engine->stage);
+        engine->wasBands = bands;
+    }
+    bool staged = !bands && SGSingStageActs(engine->stage);
     float *in[SGStageParts][2];
     for (int p = 0; p < SGStageParts; p++) in[p][0] = SGSingStageInput(engine->stage, p, 0), in[p][1] = SGSingStageInput(engine->stage, p, 1);
     uint64_t dry = 0;
@@ -421,6 +427,7 @@ OSStatus SGSingEngineRender(SGSingEngine *engine, UInt32 frames, float *left, fl
             right[i] = y * engine->startGain;
         }
     }
+    if (bands) SGSingStageRunBands(engine->stage, rate, left, right, frames);
     engine->vocalsGain = vocalsTo;
     engine->otherGain = otherTo;
     for (int k = 0; k < kInstruments; k++) engine->instrumentGain[k] = instrumentTo[k];
@@ -443,6 +450,11 @@ OSStatus SGSingEngineRender(SGSingEngine *engine, UInt32 frames, float *left, fl
     atomic_fetch_add(&engine->sequence, 1);
     if (atomic_load(&engine->sleeping) && audioDue(engine)) wakeAudio(engine);
     return noErr;
+}
+
+uint64_t SGSingEngineBufferedFrames(SGSingEngine *engine) {
+    return atomic_load_explicit(&engine->written, memory_order_relaxed) -
+        atomic_load_explicit(&engine->played, memory_order_relaxed);
 }
 
 #pragma mark - the worker
@@ -524,6 +536,8 @@ static BOOL separateWindow(SGSingEngine *engine, const ClientRate *cfg, SGSingSe
                 v[kSGSingWindowFrames - 1 + i] = v[kSGSingWindowFrames - 1 - i];
             }
             convertWindow(&cfg->up, v, engine->stems[s][c], cfg->window);
+            for (unsigned i = 0; i < cfg->window; ++i)
+                if (!isfinite(engine->stems[s][c][i])) engine->stems[s][c][i] = 0, *keep = false;
         }
         if (*keep) SGSingMasksAdd(engine->masks, s, output[0], output[1]);
     }

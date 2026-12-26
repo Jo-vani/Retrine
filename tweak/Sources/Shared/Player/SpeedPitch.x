@@ -94,7 +94,7 @@ static const double kSilentFor = 1;
 // How often the outputs are checked for that while two or more run.
 static const double kCheckEvery = 0.5;
 
-enum { kMaxOutputs = 8, kMaxWatchers = 5 }; // Effects, Haptics, Sing, sleep timer and Fluid
+enum { kMaxOutputs = 8, kMaxWatchers = 6 }; // Effects, Haptics, Sing, sleep timer, Fluid and AutoMix
 
 #pragma mark - shared between the threads
 
@@ -227,9 +227,10 @@ enum {
     kWorkDJMute         = 1u << 9,
     kWorkMetering       = 1u << 10,
     kWorkTrim           = 1u << 11,
+    kWorkMixStage       = 1u << 12,
 };
 enum {
-    kWorkFeedGateMask = kWorkFeedPitch | kWorkStage | kWorkSourceSelector | kWorkTrim,
+    kWorkFeedGateMask = kWorkFeedPitch | kWorkStage | kWorkMixStage | kWorkSourceSelector | kWorkTrim,
     kWorkFeedMask     = kWorkFeedGateMask | kWorkSourceObserve | kWorkClock,
     kWorkPostGateMask = kWorkPostPitch | kWorkEffects | kWorkReader,
     kWorkTiming       = kWorkClock | kWorkTrim,
@@ -466,6 +467,13 @@ void SGPlayerSetStage(SGPlayerStage stage) {
     os_unfair_lock_unlock(&sg_stageLock);
 }
 
+static _Atomic(SGPlayerMixStage) sg_mixStage;
+
+void SGPlayerSetMixStage(SGPlayerMixStage stage) {
+    atomic_store_explicit(&sg_mixStage, stage, memory_order_release);
+    setWorkBit(kWorkMixStage, stage != NULL);
+}
+
 #import "Shared/Player/SpeedPitchRender.inc"
 
 #import "Shared/Player/SpeedPitchOutputs.inc"
@@ -500,6 +508,11 @@ static BOOL storeFormat(Format *into, const AudioStreamBasicDescription *format,
     return YES;
 }
 
+// A packed client can feed Sing, but the pitch unit's pull input is planar only.
+static BOOL pitchPull(BOOL taken, UInt32 clientFlags) {
+    return taken && (clientFlags & kAudioFormatFlagIsNonInterleaved);
+}
+
 static PitchRoute pitchRoute(Output *output, BOOL pull, double rate, UInt32 channels, UInt32 bytes, UInt32 flags) {
     return (PitchRoute){output, atomic_load(&output->unit), atomic_load(&output->source), rate, channels,
         bytes, flags, output->sourceBus, pull};
@@ -532,17 +545,21 @@ static NSString *formatText(const AudioStreamBasicDescription *format) {
 
 // Why the callback cannot stand in for the connection to the client format `client`, nil when it can.
 static NSString *refusal(Output *output, const AudioStreamBasicDescription *client) {
+    BOOL split = (client->mFormatFlags & kAudioFormatFlagIsNonInterleaved) != 0;
     BOOL canonical = client->mFormatID == kAudioFormatLinearPCM && (client->mFormatFlags & kAudioFormatFlagIsFloat)
-                     && (client->mFormatFlags & kAudioFormatFlagIsNonInterleaved) && client->mBitsPerChannel == 32
+                     && (split || (client->mChannelsPerFrame == 2 && client->mBytesPerFrame == 2 * sizeof(float)
+                                   && !(client->mFormatFlags & kAudioFormatFlagIsBigEndian))) && client->mBitsPerChannel == 32
                      && client->mChannelsPerFrame >= 1 && client->mChannelsPerFrame <= kSGTimePitchMaxChannels;
-    if (!canonical) return [NSString stringWithFormat:@"Spotify's side is %@, not float split 1 or 2 ch", formatText(client)];
+    if (!canonical) return [NSString stringWithFormat:@"Spotify's side is %@, not float mono or stereo", formatText(client)];
     AudioStreamBasicDescription mixer = {0};
     UInt32 size = sizeof mixer;
     AudioUnit source = atomic_load(&output->source);
     if (AudioUnitGetProperty(source, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, output->sourceBus, &mixer, &size) != noErr)
         return @"its mixer format is unknown";
     UInt32 layout = kAudioFormatFlagIsFloat | kAudioFormatFlagIsNonInterleaved;
-    if (mixer.mSampleRate != client->mSampleRate || (mixer.mFormatFlags & layout) != (client->mFormatFlags & layout)
+    if ((!split && (mixer.mFormatID != kAudioFormatLinearPCM || mixer.mBytesPerFrame != client->mBytesPerFrame ||
+                    (mixer.mFormatFlags & kAudioFormatFlagIsBigEndian))) ||
+        mixer.mSampleRate != client->mSampleRate || (mixer.mFormatFlags & layout) != (client->mFormatFlags & layout)
         || mixer.mChannelsPerFrame != client->mChannelsPerFrame || mixer.mBitsPerChannel != client->mBitsPerChannel) {
         return [NSString stringWithFormat:@"its mixer gives %@ for %@", formatText(&mixer), formatText(client)];
     }
@@ -570,8 +587,9 @@ static NSString *settle(Output *output, AudioStreamBasicDescription *client, Aud
         return @"render in progress";
     }
     BOOL take = !why;
-    const AudioStreamBasicDescription *active = take ? client : hardware;
-    PitchRoute proposed = pitchRoute(output, take, active->mSampleRate, active->mChannelsPerFrame,
+    BOOL pull = pitchPull(take, client->mFormatFlags);
+    const AudioStreamBasicDescription *active = pull ? client : hardware;
+    PitchRoute proposed = pitchRoute(output, pull, active->mSampleRate, active->mChannelsPerFrame,
                                      active->mBitsPerChannel / 8, active->mFormatFlags);
     BOOL changing = sg_dspUnit && sg_bound.output == output &&
         (!sameRoute(sg_bound, proposed) || (connectionStatus && !take) || output->needsConnection);
@@ -622,7 +640,7 @@ static NSString *settle(Output *output, AudioStreamBasicDescription *client, Aud
 static PitchRoute currentRouteLocked(void) {
     Output *output = music();
     if (!output) return (PitchRoute){0};
-    BOOL pull = atomic_load(&output->taken);
+    BOOL pull = pitchPull(atomic_load(&output->taken), atomic_load(&output->client.flags));
     Format *format = pull ? &output->client : &output->hardware;
     return pitchRoute(output, pull, rateOf(format), atomic_load(&format->channels), atomic_load(&format->bytes), atomic_load(&format->flags));
 }

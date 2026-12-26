@@ -1269,6 +1269,19 @@
 "settings.automix.style.choice.crossfade" = "Crossfade";
 "settings.automix.style.title" = "Kiểu";
 "settings.automix.title" = "AutoMix";
+"menu.automix_transition" = "Chuyển bài AutoMix";
+"settings.automix.local" = "Trên thiết bị";
+"settings.automix.edit_note" = "Chọn Trên thiết bị rồi thêm hai bài hát vào hàng đợi ở tốc độ 1× để chỉnh cách chuyển bài.";
+"settings.automix.time" = "%ld:%02ld,%ld";
+"settings.automix.pair" = "%@ → %@";
+"settings.automix.exit" = "Bắt đầu giảm âm";
+"settings.automix.entry" = "Bắt đầu bài tiếp theo";
+"settings.automix.play" = "Nghe thử chuyển bài";
+"settings.automix.saved_pair" = "Cách chuyển bài đã lưu sẽ áp dụng mỗi khi hai bài hát này phát theo thứ tự này.";
+"settings.stage.gpu" = "Sân khấu sử dụng CPU và GPU.";
+"settings.stage.stems" = "Tách âm bằng AI";
+"settings.stage.bands" = "Dải tần";
+"settings.stage.source" = "Cách tách âm";
 
 "settings.background.blur.subtitle" = "Chỉ áp dụng cho nền ảnh bìa album làm mờ.";
 "settings.background.blur.title" = "Độ mờ";

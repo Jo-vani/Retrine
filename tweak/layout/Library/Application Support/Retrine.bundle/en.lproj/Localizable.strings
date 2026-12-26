@@ -331,6 +331,8 @@
 
 "menu.album_discover_hint" = "Open the ⋯ menu on an album to list its Spotify options here.";
 
+"menu.automix_transition" = "AutoMix transition";
+
 "menu.chapters" = "Chapters";
 
 "menu.custom" = "Custom";
@@ -1273,8 +1275,14 @@
 "settings.automix.artwork.title" = "Artwork moves with the mix";
 "settings.automix.blendlength.format" = "%ld s";
 "settings.automix.blendlength.title" = "Blend length";
+"settings.automix.edit_note" = "Choose On-device and queue two songs at 1× to edit their transition.";
+"settings.automix.entry" = "Start next song";
+"settings.automix.exit" = "Start fading out";
 "settings.automix.footer.note" = "AutoMix needs Premium, or Spoof Premium under Premium, ads & privacy.";
 "settings.automix.footer.style" = "Beat-matched works only on some playlists Spotify made. For your own playlists, also turn on Mix in Spotify's queue or the playlist's ⋯ menu.";
+"settings.automix.local" = "On-device";
+"settings.automix.pair" = "%@ → %@";
+"settings.automix.play" = "Play transition";
 "settings.automix.player.footer" = "In both players, the bar glows and shows the transition type as songs blend. The redesigned player also marks transitions in the queue and previews crossfades on the bar and cover.";
 "settings.automix.preview.accessibility" = "AutoMix, %@, %@";
 "settings.automix.preview.beatmatched.subtitle" = "%ld s blend, on the beat";
@@ -1283,11 +1291,13 @@
 "settings.automix.preview.crossfade.title" = "%ld s crossfade";
 "settings.automix.preview.off.subtitle" = "AutoMix is off";
 "settings.automix.preview.off.title" = "Every song plays to its end";
+"settings.automix.saved_pair" = "Saved transitions apply whenever these songs play in this order.";
 "settings.automix.showprogress.title" = "Transitions in the progress bar";
 "settings.automix.showqueue.title" = "Transitions in the queue";
 "settings.automix.style.choice.beatmatched" = "Beat-matched";
 "settings.automix.style.choice.crossfade" = "Crossfade";
 "settings.automix.style.title" = "Style";
+"settings.automix.time" = "%ld:%02ld.%ld";
 "settings.automix.title" = "AutoMix";
 
 "settings.background.blur.subtitle" = "Only applies to the blurred album cover.";
@@ -4625,6 +4635,7 @@
 "settings.stage.ahead" = "Straight ahead";
 "settings.stage.as_recorded" = "As recorded";
 "settings.stage.band" = "Band";
+"settings.stage.bands" = "Frequency bands";
 "settings.stage.battery" = "Best with headphones. Uses more battery and can warm the iPhone.";
 "settings.stage.club" = "Club";
 "settings.stage.drag" = "Drag a part to where you want to hear it.";
@@ -4632,6 +4643,7 @@
 "settings.stage.echo" = "Echo";
 "settings.stage.enable" = "Turn Stage on to place the parts of the song around you.";
 "settings.stage.farther" = "Farther";
+"settings.stage.gpu" = "Stage uses the CPU and GPU.";
 "settings.stage.hall" = "Concert hall";
 "settings.stage.headphones" = "Needs AirPods Pro, AirPods Max, or AirPods 3 or later. If you stay turned away this long, the stage moves in front of you again.";
 "settings.stage.home" = "In its own place, as recorded";
@@ -4677,7 +4689,9 @@
 "settings.stage.reset_part" = "Put back";
 "settings.stage.right" = "%ld° right";
 "settings.stage.shared" = "Karaoke uses this model too.";
+"settings.stage.source" = "Separation";
 "settings.stage.status" = "Status";
+"settings.stage.stems" = "AI stems";
 "settings.stage.studio" = "Studio";
 "settings.stage.subtitle" = "Places the voice and the instruments around you";
 "settings.stage.swipe" = "Swipe up or down to move it right or left.";

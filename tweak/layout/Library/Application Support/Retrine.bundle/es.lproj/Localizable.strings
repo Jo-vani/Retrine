@@ -1347,6 +1347,19 @@
 "settings.automix.style.choice.crossfade" = "Fundido cruzado";
 "settings.automix.style.title" = "Estilo";
 "settings.automix.title" = "AutoMix";
+"menu.automix_transition" = "Transición de AutoMix";
+"settings.automix.local" = "En el dispositivo";
+"settings.automix.edit_note" = "Elige En el dispositivo y pon dos canciones en la cola a velocidad 1× para editar su transición.";
+"settings.automix.time" = "%ld:%02ld,%ld";
+"settings.automix.pair" = "%@ → %@";
+"settings.automix.exit" = "Inicio del fundido";
+"settings.automix.entry" = "Inicio de la siguiente canción";
+"settings.automix.play" = "Escuchar transición";
+"settings.automix.saved_pair" = "La transición guardada se aplica siempre que estas canciones suenan en este orden.";
+"settings.stage.gpu" = "El escenario usa la CPU y la GPU.";
+"settings.stage.stems" = "Pistas separadas con IA";
+"settings.stage.bands" = "Bandas de frecuencia";
+"settings.stage.source" = "Separación";
 
 "settings.background.blur.subtitle" = "Solo se aplica a la portada del álbum desenfocada.";
 "settings.background.blur.title" = "Intensidad de desenfoque";

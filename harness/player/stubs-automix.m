@@ -3,6 +3,7 @@
 // facts are made by the scenario and posted the way the real cache posts them, on main, only when they change.
 #import <UIKit/UIKit.h>
 #import "Shared/AutoMix/AutoMix.h"
+#import "Shared/AutoMix/SGAutoMixPairs.h"
 #import "Shared/AutoMix/SGTransitionFactsInternal.h"
 #import "Shared/Player/PlayerState.h"
 #import "Core/SGPrefs.h"
@@ -64,7 +65,10 @@ BOOL SGTransitionSettingsRead(SGTransitionSettings *settings) {
     return YES;
 }
 void SGAutoMixApply(BOOL on) { sg_settingWrites++; }
+BOOL SGAutoMixPlayTransition(NSString *key, SGAutoMixPair pair) { return NO; }
+void SGSpotifyJSON(NSString *path, void (^done)(id, NSInteger)) { done(nil, 404); }
 SGAutoMixStyle SGAutoMixCurrentStyle(void) {
+    if (!sg_settings.automix && !sg_settings.crossfade && SGInt(SGKeyAutoMixStyle, 0) == SGAutoMixLocal) return SGAutoMixLocal;
     if (SGFlag(SGKeyAutoMix, NO)) return sg_settings.automix ? SGAutoMixBeatMatched : SGAutoMixCrossfade;
     return SGInt(SGKeyAutoMixStyle, SGAutoMixBeatMatched);
 }

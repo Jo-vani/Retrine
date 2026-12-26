@@ -6,6 +6,7 @@
 #import <AVFoundation/AVFoundation.h>
 #import <Foundation/Foundation.h>
 #import "Shared/Sing/SGSingStage.h"
+#import "Shared/Sing/SGSingStems.h"
 #import "Shared/Player/SGOutputControl.h"
 
 static int sg_failures;
@@ -382,12 +383,48 @@ static void writeExamples(NSString *dir) {
     });
 }
 
+static void checkBands(void) {
+    CHECK(SGSingRouteForMachine("iPhone15,2") == SGSingForegroundGPU &&
+          SGSingRouteForMachine(NULL) == SGSingCPUOnly && SGSingRouteForMachine("iPhone16,1") == SGSingStandard,
+          "device compute policy");
+    CHECK(SGStageStemRoute(false, true, false, false, false) == SGStageBands &&
+          SGStageStemRoute(false, false, true, false, true) == SGStageDry &&
+          SGStageStemRoute(false, false, true, true, false) == SGStageDry &&
+          SGStageStemRoute(false, true, true, false, false) == SGStageStems, "power, thermal and foreground policy");
+    SGSingStage *stage = SGSingStageCreate();
+    float left[1024] = {0}, right[1024] = {0}, levels[SGStageParts];
+    for (int i = 0; i < 1024; ++i) right[i] = .5f * sinf(2 * M_PI * 50 * i / 48000);
+    SGSingStageRunBands(stage, 48000, left, right, 1024);
+    SGSingStageBandLevels(stage, levels);
+    CHECK(levels[SGStageBass] > .15 && levels[SGStageBass] > levels[SGStageOther] && left[511] == 0, "panned bass, neutral left");
+    SGSingStageSetVenue(stage, SGStageVenueHall, 0);
+    SGSingStageSetReverb(stage, 1);
+    double late = 0;
+    for (int i = 0; i < 24; ++i) {
+        memset(left, 0, sizeof left);
+        memset(right, 0, sizeof right);
+        if (i == 2) left[0] = .5f;
+        SGSingStageRunBands(stage, 48000, left, right, 1024);
+        if (i > 12) for (int j = 0; j < 1024; j++) late += fabs(right[j]);
+    }
+    CHECK(late > .001, "late return independent of early echo");
+    SGSingStageReset(stage);
+    memset(left, 0, sizeof left);
+    memset(right, 0, sizeof right);
+    SGSingStageRunBands(stage, 48000, left, right, 1024);
+    double peak = 0;
+    for (int i = 0; i < 1024; ++i) peak = fmax(peak, fabs(left[i]) + fabs(right[i]));
+    CHECK(peak == 0, "no frozen band tail after a seek");
+    SGSingStageFree(stage);
+}
+
 int main(int argc, char **argv) {
     @autoreleasepool {
         if (argc == 3 && !strcmp(argv[1], "listen")) {
             writeExamples(@(argv[2]));
             return sg_failures ? 1 : 0;
         }
+        checkBands();
         for (int r = 0; r < 2; r++) {
             double rate = r ? 48000 : 44100;
             checkPlaces(rate);

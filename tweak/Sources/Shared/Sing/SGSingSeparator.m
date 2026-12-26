@@ -336,7 +336,7 @@ static BOOL predict(MLModel *model, const Format *format, MLDictionaryFeaturePro
     double ms = took * 1000;
     _stats.averageMS[copy] = n == 1 ? ms : _stats.averageMS[copy] * 0.8 + ms * 0.2;
     _stats.fast = copy == 1;
-    BOOL proven = fast && n == kProofWindows && _model;
+    BOOL proven = fast && n == kProofWindows && _model && ![name isEqualToString:@"GPU"];
     if (proven) _model = nil;
     os_unfair_lock_unlock(&_lock);
     if (proven) SGLog(@"sing: Neural Engine proved on %llu windows; released CPU fallback", n);

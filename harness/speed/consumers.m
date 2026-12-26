@@ -159,6 +159,13 @@ int main(void) {
 
 #elif defined(TEST_SING)
 
+#import "Shared/AutoMix/AutoMix.h"
+#import "Shared/AutoMix/AutoMixPreview.h"
+#import "Shared/AutoMix/SGAutoMixPairs.h"
+#import "Shared/AutoMix/SGAutoMixEngine.h"
+#import "Shared/AutoMix/SGTransitionFactsInternal.h"
+#import "Shared/AutoMix/SGTransitionActivity.h"
+#import "Shared/GlassNotice/SGGlassNotice.h"
 #import "Shared/Player/PlayerState.h"
 #import "Shared/Sing/Sing.h"
 #import "Shared/Sing/SGSingEngine.h"
@@ -170,6 +177,7 @@ int main(void) {
 
 @interface SPTPlayerTrack ()
 @property (nonatomic, readwrite, strong) id URI;
+@property (nonatomic, readwrite, copy) NSString *trackTitle;
 @end
 @implementation SPTPlayerTrack
 @end
@@ -177,13 +185,28 @@ int main(void) {
 @property (nonatomic, readwrite, strong) SPTPlayerTrack *track;
 @property (nonatomic, readwrite) double position, positionAsOfTimestamp, duration, playbackSpeed;
 @property (nonatomic, readwrite, strong) NSDate *timestamp;
-@property (nonatomic, readwrite) BOOL isPaused, isPlaying;
+@property (nonatomic, readwrite) BOOL isPaused, isPlaying, isLoading;
+@property (nonatomic, readwrite, strong) SPTPlayerOptions *options;
+@property (nonatomic, readwrite, copy) NSArray *future;
 @end
 @implementation SPTPlayerState
+- (id)contextURI { return @"spotify:playlist:test"; }
 @end
+static SPTPlayerState *sg_state;
+static BOOL skipped;
+static double entry;
 @interface SPTEsperantoPlayer : NSObject
 @end
 @implementation SPTEsperantoPlayer
+- (SPTPlayerState *)state { return sg_state; }
+- (id)seekTo:(double)position relative:(long long)relative options:(id)options creatorTimestampPositionMs:(double)creator {
+    entry = position;
+    return nil;
+}
+- (void)seekTo:(double)seconds { [self seekTo:seconds relative:0 options:nil creatorTimestampPositionMs:0]; }
+- (id)skipToNextTrackWithOptions:(id)options track:(id)track loggingParams:(id)params { skipped = YES; return nil; }
+- (id)skipToNextTrackWithOptions:(id)options { return [self skipToNextTrackWithOptions:options track:nil loggingParams:nil]; }
+- (id)skipToPreviousTrackWithOptions:(id)options track:(id)track loggingParams:(id)params { return nil; }
 @end
 
 @interface TestSeparator : SGSingSeparator
@@ -212,22 +235,59 @@ int main(void) {
 static SGPlayerOutputWatcher sg_singWatcher;
 static SGPlayerStage sg_installedStage;
 static int sg_setStageCalls;
-static SPTPlayerState *sg_state;
+static SPTEsperantoPlayer *player;
+static NSMutableArray<id<SGPlayerStateObserver>> *mixObservers;
+static SGPlayerMixStage mix;
 static TestSeparator *sg_testSep;
 static BOOL sg_formatReady;
 static double sg_formatRate = 44100;
+static BOOL packedStereo;
 static BOOL sg_speedAllowed = YES;
 
-static BOOL sg_testSingSwitch;
+static BOOL sg_testSingSwitch, stageSwitch, bands, missing;
 NSString *SGL(NSString *key, NSString *fallback) { return fallback; }
 BOOL SGEnabled(NSString *key) { return [key isEqualToString:SGKeySing] ? sg_testSingSwitch : NO; }
-BOOL SGHidden(NSString *key) { return [key isEqualToString:SGKeySing] ? sg_testSingSwitch : NO; }
-BOOL SGFlag(NSString *key, BOOL fallback) { return fallback; }
+BOOL SGHidden(NSString *key) {
+    if ([key isEqual:SGKeyStage]) return stageSwitch;
+    if ([key isEqual:SGKeyStageBands]) return bands;
+    return [key isEqual:SGKeySing] && sg_testSingSwitch;
+}
+BOOL SGFlag(NSString *key, BOOL fallback) {
+    return [key isEqual:SGKeyAutoMix] || [key isEqual:SGKeyAutoMixShowProgress] ? player != nil : fallback;
+}
 NSInteger SGInt(NSString *key, NSInteger fallback) { return fallback; }
-void SGSetEnabled(NSString *key, BOOL on) { if ([key isEqualToString:SGKeySing]) sg_testSingSwitch = on; }
+void SGSetEnabled(NSString *key, BOOL on) {
+    if ([key isEqual:SGKeySing]) sg_testSingSwitch = on;
+    if ([key isEqual:SGKeyStage]) stageSwitch = on;
+}
 NSString *SGURIString(id uri) { return uri; }
 SPTPlayerState *SGPlayerState(void) { return sg_state; }
-void SGAddPlayerStateObserver(id<SGPlayerStateObserver> o) {}
+void SGAddPlayerStateObserver(id<SGPlayerStateObserver> o) { [mixObservers addObject:o]; }
+double fixtureTime(void) { return 1000; }
+SGAutoMixStyle SGAutoMixCurrentStyle(void) { return SGAutoMixLocal; }
+BOOL SGTransitionSettingsRead(SGTransitionSettings *settings) {
+    *settings = (SGTransitionSettings){NO, NO, 1000};
+    return YES;
+}
+void SGAutoMixAskStructure(NSString *from, NSString *to) {}
+NSString *SGAutoMixPairKey(SPTPlayerState *state) { return state.future.count ? @"a>b" : nil; }
+BOOL SGAutoMixPlanCurrent(SPTPlayerState *state, const SGAutoMixPair *draft, SGAutoMixPlan *plan) {
+    *plan = (SGAutoMixPlan){{100, 12}, 1};
+    return YES;
+}
+NSNotificationName const SGAutoMixPlayerOptionsDidChangeNotification = @"mix.options";
+NSNotificationName const SGTransitionSettingsDidChangeNotification = @"mix.settings";
+NSNotificationName const SGPlayerPlaybackLocationDidChangeNotification = @"location";
+UIViewController *SGTopController(void) { return nil; }
+@implementation SGGlassNotice
++ (void)showIn:(UIWindow *)window title:(NSString *)title detail:(NSString *)detail symbol:(NSString *)symbol {}
+@end
+BOOL SGPlayerPlaybackIsLocal(void) { return YES; }
+id<SPTPlayer> SGPublishedPlayer(void) { return (id)player; }
+SPTPlayerTrack *SGPlayerUpNextIn(SPTPlayerState *state) { return state.future.firstObject; }
+void SGPlayerSetMixStage(SGPlayerMixStage value) { mix = value; }
+BOOL SGPlayerMusicOutputRunning(void) { return YES; }
+AudioUnit SGPlayerMusicOutput(void) { return (AudioUnit)(uintptr_t)0xBBBB; }
 void SGRequireClasses(NSArray<NSString *> *c) {}
 BOOL SGPlayerWatchMusicOutput(SGPlayerOutputWatcher w) { sg_singWatcher = w; return YES; }
 void SGPlayerSetLeadReaders(SGPlayerHeldLead h, SGPlayerLeadOf o) {}
@@ -237,6 +297,10 @@ BOOL SGPlayerStageFormat(AudioStreamBasicDescription *f) {
     if (!sg_formatReady || !sg_speedAllowed) return NO;
     *f = (AudioStreamBasicDescription){sg_formatRate, kAudioFormatLinearPCM,
         kAudioFormatFlagsNativeFloatPacked | kAudioFormatFlagIsNonInterleaved, 4, 1, 4, 2, 32, 0};
+    if (packedStereo) {
+        f->mFormatFlags = kAudioFormatFlagsNativeFloatPacked;
+        f->mBytesPerFrame = f->mBytesPerPacket = 8;
+    }
     return YES;
 }
 double SGPlayerSpeed(void) { return 1; }
@@ -265,7 +329,7 @@ BOOL SGSingOSSupported(void) { return YES; }
 const char *SGSingThermalName(void) { return "nominal"; }
 NSString *SGSingMemoryText(void) { return @"0 MB"; }
 NSArray<NSString *> *SGSingComputeUnitNames(void) { return @[@"CPU"]; }
-SGSingModelState SGSingModelCurrentState(void) { return SGSingModelReady; }
+SGSingModelState SGSingModelCurrentState(void) { return missing ? SGSingModelMissing : SGSingModelReady; }
 double SGSingModelProgress(void) { return 1; }
 BOOL SGSingModelWaitingForNetwork(void) { return NO; }
 BOOL SGSingModelOverCellular(void) { return NO; }
@@ -321,6 +385,17 @@ static void renderBlock(UInt32 frames) {
     HARNESS_CHECK(sg_installedStage(frames, &buf.list, fakePull, NULL, false) == noErr);
 }
 
+static OSStatus packedPull(void *context, UInt32 frames, AudioBufferList *data, UInt32 *sounding) {
+    HARNESS_CHECK(data->mNumberBuffers == 1 && data->mBuffers[0].mNumberChannels == 2);
+    float *samples = data->mBuffers[0].mData;
+    for (UInt32 i = 0; i < frames; ++i) {
+        samples[2 * i] = .125f;
+        samples[2 * i + 1] = -.25f;
+    }
+    if (sounding) *sounding = frames;
+    return noErr;
+}
+
 static void checkReentryAndDrain(SGSingEngine *engine) {
     sg_formatRate = 48000;
     AudioUnit output = (AudioUnit)(uintptr_t)0xBBBB;
@@ -329,6 +404,15 @@ static void checkReentryAndDrain(SGSingEngine *engine) {
     reconcileWatch();
     SGSingEngineSetLeadCap(engine, INFINITY);
     SGSingEngineSetLevel(engine, 1);
+    packedStereo = YES;
+    sg_singWatcher(output);
+    float samples[258];
+    AudioBufferList stereo = {1, {{2, sizeof samples, samples}}};
+    HARNESS_CHECK(!sg_installedStage(128, &stereo, packedPull, NULL, false));
+    HARNESS_CHECK(samples[0] == .125f && samples[255] == -.25f && stereo.mBuffers[0].mDataByteSize == 1024);
+    HARNESS_CHECK(SGSingHeldLead() == 128.0 / 48000);
+    packedStereo = NO;
+    sg_singWatcher(output);
     sourceCursor = 0;
     float left[128], right[128];
     struct { AudioBufferList list; AudioBuffer second; } data =
@@ -366,6 +450,166 @@ static void checkReentryAndDrain(SGSingEngine *engine) {
     stats = SGSingEngineReadStats(engine);
     HARNESS_CHECK(!stats.running && !stats.lead && !stats.flushPending && !sg_installedStage && !sg_watch);
     puts("PASS concurrent final-drain flush releases stage and timer");
+}
+
+static OSStatus sidePull(void *context, UInt32 frames, AudioBufferList *data, UInt32 *sounding) {
+    for (UInt32 i = 0; i < frames; ++i) {
+        ((float *)data->mBuffers[0].mData)[i] = .25f;
+        ((float *)data->mBuffers[1].mData)[i] = -.25f;
+    }
+    if (sounding) *sounding = frames;
+    return noErr;
+}
+
+static void checkModelFreeBands(void) {
+    missing = bands = YES;
+    [NSUserDefaults.standardUserDefaults setDouble:0 forKey:SGKeyStageWidth];
+    SGSetStageOn(YES);
+    for (int karaoke = 0; karaoke <= 1; ++karaoke) {
+        if (karaoke) SGSetSingOn(YES);
+        float l[480], r[480];
+        struct { AudioBufferList list; AudioBuffer more; } b = {{2, {{1, sizeof l, l}}}, {1, sizeof r, r}};
+        HARNESS_CHECK(sg_installedStage);
+        for (int i = 0; i < 50; ++i) HARNESS_CHECK(!sg_installedStage(480, &b.list, sidePull, NULL, false));
+        HARNESS_CHECK(fabs(l[479]) < .001 && fabs(r[479]) < .001);
+        HARNESS_CHECK(SGStageSounds() && [SGStageStatusText() isEqual:@"Frequency bands"]);
+        HARNESS_CHECK([SGStageStatusDetail() isEqual:@"Places the voice and the instruments around you"]);
+        if (karaoke) HARNESS_CHECK(SGSingCurrentState() == SGSingStateNoModel && SGSingMissing());
+    }
+    SGSetSingOn(NO);
+    SGSetStageOn(NO);
+    missing = bands = NO;
+    [NSUserDefaults.standardUserDefaults removeObjectForKey:SGKeyStageWidth];
+    puts("PASS model-free Bands remains audible with missing Karaoke model");
+}
+
+static OSStatus numbered(void *context, UInt32 frames, AudioBufferList *data, UInt32 *sounding) {
+    for (UInt32 i = 0; i < frames; ++i) {
+        float sample = skipped ? -.5f : (float)(sourceCursor + i + 1) / 1048576;
+        for (int c = 0; c < 2; ++c) ((float *)data->mBuffers[c].mData)[i] = sample;
+    }
+    sourceCursor += frames;
+    if (sounding) *sounding = frames;
+    return noErr;
+}
+
+static OSStatus mixPull(void *context, UInt32 frames, AudioBufferList *data, UInt32 *sounding) {
+    return mix ? mix(frames, data, sounding, numbered, context) : numbered(context, frames, data, sounding);
+}
+
+static void mixReport(void) {
+    for (id<SGPlayerStateObserver> observer in mixObservers) [observer playerStateDidReport:sg_state];
+}
+
+static void serviceMixSignals(void) {
+    __block BOOL serviced = NO;
+    dispatch_async(dispatch_get_main_queue(), ^{ serviced = YES; });
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:2];
+    while (!serviced && deadline.timeIntervalSinceNow > 0)
+        [NSRunLoop.mainRunLoop runMode:NSDefaultRunLoopMode beforeDate:deadline];
+    HARNESS_CHECK(serviced);
+}
+
+static void checkMixHandoff(SGSingEngine *engine) {
+    SGSingEngineFlush(engine);
+    player = [SPTEsperantoPlayer new];
+    SPTPlayerTrack *next = [SPTPlayerTrack new];
+    next.URI = @"spotify:track:b";
+    sg_state.future = @[next];
+    sg_state.timestamp = nil;
+    sg_state.position = sg_state.positionAsOfTimestamp = 89;
+    mixObservers = [NSMutableArray array];
+    SGAutoMixStartTransitionObserver();
+    SGAutoMixStartActivity();
+    SGAutoMixStartDriver();
+    HARNESS_CHECK(!SGSingHeldLead() && mix && SGAutoMixEnginePhase() == SGAutoMixScheduled);
+    SGSetSingLevel(.2f);
+    SGSetSingOn(YES);
+    SGSingEngineSetLeadCap(engine, 3);
+    SGSingEngineSetPlaybackPaused(engine, true);
+    sourceCursor = 0;
+    float l[480], r[480];
+    struct { AudioBufferList list; AudioBuffer more; } b = {{2, {{1, sizeof l, l}}}, {1, sizeof r, r}};
+    for (int i = 0; i < 700; ++i) HARNESS_CHECK(!sg_installedStage(480, &b.list, mixPull, NULL, false));
+    HARNESS_CHECK(SGSingHeldLead() == 3 && sourceCursor == 10 * 48000);
+    sg_lastTrack = sg_state.track.URI;
+    sg_lastRaw = 99;
+    sg_lastDuration = 180;
+    sg_lastFlush = 0;
+    __block NSUInteger changes = 0;
+    id observer = [NSNotificationCenter.defaultCenter addObserverForName:SGAutoMixActivityDidChangeNotification
+        object:nil queue:nil usingBlock:^(NSNotification *note) { ++changes; }];
+    for (int block = 0; block < 500; ++block) {
+        if (block == 100) {
+            HARNESS_CHECK(sourceCursor == 12 * 48000);
+            serviceMixSignals();
+            HARNESS_CHECK(skipped && !changes);
+            sg_state.position = sg_state.positionAsOfTimestamp = 99;
+            HARNESS_CHECK(sg_state.position == 96);
+            sg_state.track = next;
+            sg_state.future = @[];
+            sg_state.position = sg_state.positionAsOfTimestamp = 0;
+            [SGSingTrackWatcher.new playerStateDidChange:sg_state];
+            SGSingEngineSetPlaybackPaused(engine, true);
+            SGSingEngineSetLeadCap(engine, 3);
+            mixReport();
+            HARNESS_CHECK(entry == 12 && !SGSingCommandRead().at && SGSingHeldLead() == 3);
+            sg_state.timestamp = [NSDate dateWithTimeIntervalSinceReferenceDate:1000.05];
+            sg_state.position = sg_state.positionAsOfTimestamp = 12.05;
+            mixReport();
+            HARNESS_CHECK(SGAutoMixEnginePhase() == SGAutoMixMixing);
+        }
+        HARNESS_CHECK(!sg_installedStage(480, &b.list, mixPull, NULL, false));
+        if (block < 400) for (unsigned i = 0; i < 480; ++i) {
+            float expected = (float)(7 * 48000 + block * 480 + i + 1) / 1048576;
+            HARNESS_CHECK(l[i] == expected && r[i] == expected);
+        }
+        if (block == 199 || block == 399 || block == 400 || block == 499) serviceMixSignals();
+        SGTransitionActivity *activity = SGAutoMixCurrentActivity();
+        if (block < 400) HARNESS_CHECK(!changes && activity.phase == SGTransitionIdle);
+        else {
+            for (unsigned i = 0; i < 480; ++i) {
+                unsigned frame = (block - 400) * 480 + i + 1;
+                double old = (11 * 48000 + frame) / 1048576.;
+                double angle = M_PI_2 * frame / 48000;
+                double expected = old * cos(angle) - .5 * sin(angle);
+                HARNESS_CHECK(fabs(l[i] - expected) < 1e-6 && r[i] == l[i]);
+            }
+            if (block < 499) {
+                HARNESS_CHECK(changes == 1 && activity.phase == SGTransitionCrossfading && activity.hasProgress);
+                HARNESS_CHECK(fabs(activity.progress - (block - 399) / 100.) < 1e-9);
+            } else HARNESS_CHECK(changes == 2 && activity.phase == SGTransitionIdle && !mix);
+        }
+    }
+    HARNESS_CHECK(fabs(l[479] + .5f) < .0001f && SGSingHeldLead() == 3);
+    [NSNotificationCenter.defaultCenter removeObserver:observer];
+    puts("PASS AutoMix scheduled at 89 s before Sing grows 0→3 s: numbered PCM to 100 s, 48000 overlap frames and audible activity");
+
+    SGSetSingOn(NO);
+    SGSingEngineFlush(engine);
+    skipped = NO;
+    next = [SPTPlayerTrack new];
+    next.URI = @"spotify:track:c";
+    sg_state.future = @[next];
+    sg_state.timestamp = nil;
+    sg_state.position = sg_state.positionAsOfTimestamp = 99;
+    mixReport();
+    HARNESS_CHECK(!SGSingHeldLead() && sg_state.position == 99 && mix);
+    for (int i = 0; i < 100; ++i) HARNESS_CHECK(!mixPull(NULL, 480, &b.list, NULL));
+    serviceMixSignals();
+    HARNESS_CHECK(skipped);
+    sg_state.track = next;
+    sg_state.future = @[];
+    sg_state.position = sg_state.positionAsOfTimestamp = 0;
+    mixReport();
+    sg_state.timestamp = [NSDate dateWithTimeIntervalSinceReferenceDate:1000.05];
+    sg_state.position = sg_state.positionAsOfTimestamp = 12.05;
+    mixReport();
+    HARNESS_CHECK(SGAutoMixCurrentActivity().phase == SGTransitionCrossfading);
+    HARNESS_CHECK(!mixPull(NULL, 480, &b.list, NULL) && SGAutoMixCurrentActivity().progress == .01);
+    [player seekTo:20];
+    HARNESS_CHECK(!mix && SGAutoMixCurrentActivity().phase == SGTransitionIdle);
+    puts("PASS zero-lead activity starts on confirmation and a user seek clears it without another report");
 }
 
 int main(void) {
@@ -484,6 +728,8 @@ int main(void) {
         reconcileWatch();
         HARNESS_CHECK(sg_installedStage == NULL && sg_watch == nil);
 
+        checkModelFreeBands();
+        checkMixHandoff(eng);
         SGSingEngineDestroy(eng);
         atomic_store(&sg_engine, NULL);
         puts("PASS Check 2b: Sing launch-idle, held-lead drain before bypass, retained-engine idle & heartbeat");

@@ -1197,6 +1197,19 @@
 "settings.automix.style.choice.crossfade" = "Prolínání";
 "settings.automix.style.title" = "Styl";
 "settings.automix.title" = "AutoMix";
+"menu.automix_transition" = "Přechod AutoMix";
+"settings.automix.local" = "V zařízení";
+"settings.automix.edit_note" = "Vyberte V zařízení, zařaďte do fronty dvě skladby a přehrávejte je rychlostí 1×. Pak můžete upravit přechod.";
+"settings.automix.time" = "%ld:%02ld,%ld";
+"settings.automix.pair" = "%@ → %@";
+"settings.automix.exit" = "Začátek zeslabování";
+"settings.automix.entry" = "Začátek další skladby";
+"settings.automix.play" = "Přehrát přechod";
+"settings.automix.saved_pair" = "Uložený přechod se použije vždy, když se skladby přehrají v tomto pořadí.";
+"settings.stage.gpu" = "Pódium využívá CPU i GPU.";
+"settings.stage.stems" = "Stopy oddělené AI";
+"settings.stage.bands" = "Frekvenční pásma";
+"settings.stage.source" = "Oddělení zvuku";
 
 "settings.background.blur.subtitle" = "Platí jen pro rozostřený obal alba.";
 "settings.background.blur.title" = "Síla rozostření";

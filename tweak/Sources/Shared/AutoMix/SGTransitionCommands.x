@@ -4,12 +4,6 @@
 #import <os/lock.h>
 #import <stdatomic.h>
 
-#ifdef SG_WALL_CLOCK
-extern CFAbsoluteTime SG_WALL_CLOCK(void);
-#else
-#define SG_WALL_CLOCK CFAbsoluteTimeGetCurrent
-#endif
-
 typedef struct {
     uint64_t epoch, sequence;
     BOOL positionValid, durationValid;
@@ -30,15 +24,21 @@ static SGCommandIntent sg_latest;
 static dispatch_block_t sg_activity;
 static void (*sg_artwork)(uint64_t, uint64_t);
 static atomic_bool sg_enabled;
+static void (*sg_local)(void);
+
+void SGTransitionTrackLocalCommands(void (*handler)(void)) {
+    sg_local = handler;
+    atomic_store(&sg_enabled, sg_local || sg_activity || sg_artwork);
+}
 
 void SGTransitionWatchCommands(dispatch_block_t handler) {
     sg_activity = handler;
-    atomic_store(&sg_enabled, sg_activity || sg_artwork);
+    SGTransitionTrackLocalCommands(sg_local);
 }
 
 void SGTransitionWatchArtworkCommands(void (*handler)(uint64_t, uint64_t)) {
     sg_artwork = handler;
-    atomic_store(&sg_enabled, sg_activity || sg_artwork);
+    SGTransitionTrackLocalCommands(sg_local);
 }
 
 uint64_t SGTransitionLatestCommand(void) {
@@ -49,19 +49,17 @@ uint64_t SGTransitionLatestCommand(void) {
 }
 
 static BOOL confirmsTarget(SGCommandIntent intent, double position, double wall, double rate) {
-    // Spotify transports seek targets in milliseconds.
-    const double epsilon = 0.001;
     double allowance = rate > 0 && isfinite(intent.rate) ? MAX(0., wall - intent.issueWallTime) * intent.rate : 0;
-    return position >= intent.target - epsilon && position <= intent.target + allowance + epsilon;
+    return SGTransitionSeekMatches(intent.target, position, allowance);
 }
 
-BOOL SGTransitionCommandConfirmed(uint64_t serial, SPTPlayerState *state, double before) {
+BOOL SGTransitionCommandConfirmed(uint64_t serial, SPTPlayerState *state, double reportedPosition, double before) {
     os_unfair_lock_lock(&sg_clockLock);
     SGCommandIntent intent = sg_latest;
     os_unfair_lock_unlock(&sg_clockLock);
     double wall = state.timestamp.timeIntervalSinceReferenceDate;
-    return intent.serial == serial && intent.target < before && state.positionAsOfTimestamp < before &&
-        state.timestamp && wall > intent.issueWallTime && confirmsTarget(intent, state.positionAsOfTimestamp, wall, state.playbackSpeed);
+    return intent.serial == serial && intent.target < before && reportedPosition < before &&
+        state.timestamp && wall > intent.issueWallTime && confirmsTarget(intent, reportedPosition, wall, state.playbackSpeed);
 }
 
 void SGTransitionObserveActivityClock(SPTPlayerState *state) {
@@ -166,6 +164,7 @@ static void command(double position, long long relative) {
         os_unfair_lock_unlock(&sg_clockLock);
         if (deliverArtwork) sg_artwork(issued.epoch, issued.serial);
         if (current && sg_activity) sg_activity();
+        if (current && sg_local) sg_local();
     };
     if (NSThread.isMainThread) apply();
     else dispatch_async(dispatch_get_main_queue(), apply);

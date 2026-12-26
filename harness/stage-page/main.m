@@ -195,6 +195,22 @@ static double linear(double c) { return c <= 0.04045 ? c / 12.92 : pow((c + 0.05
                 NSMutableArray *marks = [NSMutableArray array];
                 findViews(sheet.view, NSClassFromString(@"SGStageMark"), marks);
                 HARNESS_CHECK([[marks filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"hidden == NO"]] count] == 4);
+                SGModRow *source = nil, *reverb = nil, *echo = nil;
+                for (SGModSection *section in ((SGModPage *)sheet.topViewController).sections) {
+                    for (SGModRow *row in section.rows) {
+                        if ([row.searchIdentifier isEqual:SGKeyStageBands]) source = row;
+                        if ([row.searchIdentifier isEqual:SGKeyStageReverb]) reverb = row;
+                        if ([row.searchIdentifier isEqual:SGKeyStageRoom]) echo = row;
+                    }
+                }
+                HARNESS_CHECK(source && source.menu.count == 2 && reverb && echo);
+                source.chosen(1);
+                HARNESS_CHECK(SGHidden(SGKeyStageBands));
+                reverb.setNumber(75);
+                echo.setNumber(25);
+                HARNESS_CHECK(reverb.number() == 75 && echo.number() == 25);
+                source.chosen(0);
+                HARNESS_CHECK(!SGHidden(SGKeyStageBands) && SGStageOn());
                 [self.nav dismissViewControllerAnimated:NO completion:^{
                     HARNESS_CHECK(!self.nav.presentedViewController);
                     puts("PASS Stage page navigation and Combined placement");
