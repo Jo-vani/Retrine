@@ -56,7 +56,9 @@ dispatch_block_t SAPCallReadOnlyServiceCancellable(NSString *service,NSString *m
   NSMutableData *d=NSMutableData.data;
   for(NSDictionary *field in f){assert([field[@"number"]unsignedIntValue]==1);NSString *u=[[NSString alloc]initWithData:field[@"value"] encoding:NSUTF8StringEncoding];
    if(mode==4)continue; // Missing responses must fail, never claim complete.
-   [d appendData:SAPProtoBytes(1,join(@[text(1,u),SAPProtoInteger(2,[u isEqual:uri(3,@"track")]?2:3)]))];
+   unsigned state=[u isEqual:uri(3,@"track")]?2:3;
+   if([u isEqual:uri(2,@"track")] && mode!=15)state=5;
+   [d appendData:SAPProtoBytes(1,join(@[text(1,u),SAPProtoInteger(2,state)]))];
   }response=d;
  }else{
   assert([service isEqual:@"spotify.metadata_esperanto.proto.ClassicMetadataService"] && [method isEqual:@"GetEntity"]);metadataCalls++;
@@ -88,7 +90,7 @@ int main(void){@autoreleasepool{
  __block NSArray *ids;SAPFetchDownloadedTrackURIs(^(NSArray *result,NSString *error){ids=result;});
  waitFor(^BOOL{return ids!=nil;});
  [NSNotificationCenter.defaultCenter removeObserver:observer];
- assert(([progress isEqual:@[@[@0,@2],@[@2,@2]]]));
+ assert(([progress isEqual:@[@[@0,@3],@[@3,@3]]]));
  assert(([ids isEqual:@[uri(1,@"track")]] && metadataCalls==0 && [SAPOfflineLibraryCachedTracks()[0][@"uri"] isEqual:uri(77,@"track")]));
  __block NSDictionary *named;SAPFetchDownloadedTrackMetadata(uri(1,@"track"),^(NSDictionary *row){named=row;});
  waitFor(^BOOL{return named!=nil;});assert([named[@"artist_name"]isEqual:@"Artist"] && [named[@"name"]isEqual:@"Track 1"]);
@@ -123,6 +125,12 @@ int main(void){@autoreleasepool{
  metadataCalls=contextCalls=batches=0;total=5;
  NSArray *added=fetch(&error);assert(!error && added.count==3 && contextCalls==1 && batches==1 && metadataCalls==3);
  assert([added.lastObject[@"uri"]isEqual:uri(5,@"track")]);
+ // Track 2 still appears pending in the playlist but has finished by GetItems.
+ mode=15;NSArray *refreshed=fetch(&error);
+ assert((!error && [[refreshed valueForKey:@"name"]isEqual:@[@"Track 1",@"Track 2",@"Track 4",@"Track 5"]]));
+ assert([SAPOfflineLibraryCachedTracks() isEqual:refreshed]);
+ puts("PASS: refresh includes newly verified downloads even when the context item was pending");
+ mode=0;
  metadataCalls=contextCalls=batches=0;total=1;
  NSArray *removed=fetch(&error);assert(!error && removed.count==1 && contextCalls==1 && batches==1 && metadataCalls==0);
  assert([removed.firstObject[@"uri"]isEqual:uri(1,@"track")]);

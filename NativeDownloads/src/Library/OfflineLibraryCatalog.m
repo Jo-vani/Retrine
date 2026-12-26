@@ -212,7 +212,8 @@ void SAPOfflineLibraryStoreFlushForTesting(void) {dispatch_sync(snapshotQueue(),
    if(validURI(contextURI,@"track"))[candidates addObject:contextURI];
    for(NSArray *item in items){itemCount++;NSString *uri=SAPProtoString(item,1);
     if(!uri.length || ([uri hasPrefix:@"spotify:track:"] && !validURI(uri,@"track"))){fail(SAPL(@"settings.pixie.library.invalid_item_identity",@"Malformed native offline item identity"));return;}
-    if(validURI(uri,@"track") && SAPProtoNumber(item,2,0)==3)[candidates addObject:uri];
+    // A download can finish between context enumeration and GetItems.
+    if(validURI(uri,@"track"))[candidates addObject:uri];
    }
   }
   NSUInteger count=contexts.count;
