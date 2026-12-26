@@ -197,8 +197,10 @@ void publicationChecks(void) {
     }
     // D1-1: seeking A -> B -> A while A's cold render is pending creates a new SGLockLine for the same
     // artwork ID; the second ordinary request coalesces by generation + artwork ID so ready resends once.
-    extern CFAbsoluteTime harnessExtrasNow;
-    harnessExtrasNow = CFAbsoluteTimeGetCurrent() + 60;
+    // The pressure preview completes before scheduling its trailing rest. Retire speculative demand
+    // and drain in-flight preview work before measuring ordinary requests alone.
+    [NSNotificationCenter.defaultCenter postNotificationName:UIApplicationDidReceiveMemoryWarningNotification object:nil];
+    harnessEvictPreviews();
     @synchronized (cacheRoot) {
         heldPublicationLine = @"First";
         holdPublicationRender = YES;
@@ -212,9 +214,12 @@ void publicationChecks(void) {
           @"ABA cold render for A reaches controlled worker gate");
     position = 24000;
     report();
+    MPMediaItemArtwork *abaSecond = harnessSystem()[MPMediaItemPropertyArtwork];
     position = 0;
     report();
     MPMediaItemArtwork *abaReturned = harnessSystem()[MPMediaItemPropertyArtwork];
+    check(abaSecond && abaSecond != abaFirst && abaReturned && abaReturned != abaSecond && abaReturned != abaFirst,
+          @"ABA seek replaces both ordinary artwork offers while the first render is pending");
     setsBefore = harnessSets();
     check([abaReturned imageWithSize:CGSizeMake(24, 32)] == nil,
           @"ABA second ordinary request after returning to A stays pending without a duplicate queue entry");
@@ -229,7 +234,6 @@ void publicationChecks(void) {
         check(publicationRenders == rendersBefore + 1, @"ABA return to pending line A renders once");
     }
     check(harnessSets() == setsBefore + 1, @"ABA return to pending line A republishes ready frame once");
-    harnessExtrasNow = 0;
     choose(SGLockArtworkOff);
     publicationFixture = NO;
     [NSFileManager.defaultManager removeItemAtURL:cacheRoot error:nil];

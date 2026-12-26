@@ -1,4 +1,5 @@
 #import "ReleaseCard.h"
+#import "Redesigned/Kit/SGRModeFinish.h"
 #import "Redesigned/Kit/SGRTokens.h"
 
 @implementation SGRReleaseCard {
@@ -12,6 +13,7 @@
     _art.layer.cornerCurve = kCACornerCurveContinuous;
     _art.layer.cornerRadius = SGRRadiusArtwork;
     _art.clipsToBounds = YES;
+    SGRModeFinishCover(_art);
     _art.contentMode = UIViewContentModeScaleAspectFill;
     _art.backgroundColor = [UIColor.whiteColor colorWithAlphaComponent:0.1];
     _title = [[UILabel alloc] initWithFrame:CGRectMake(0, SGRReleaseCoverSide + SGRGrid, SGRReleaseCoverSide, 19)];

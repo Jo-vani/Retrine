@@ -1814,12 +1814,23 @@ static void checkDisc(UIWindow *window, dispatch_block_t done) {
         checkMovieCapture(clip, disc, 0.86, @"animated disc", ^{
             setAlbumLaunchFlag(SGRKeyAlbumDiscVideo, NO, NO);
             layoutAlbumFixture(f);
-            checkMovieCapture(clip, hero, 0.5, @"animated full-width cover", ^{
-                HARNESS_CHECK(disc.hidden && hero.dissolves);
-                setAlbumLaunchFlag(SGRKeyAlbumDiscVideo, YES, NO);
-                layoutAlbumFixture(f);
-                checkViewer();
-            });
+            // Start this surface at green on the already attached output. The disc resumes at blue,
+            // and a loop replica can start playing before its video output has attached.
+            AVPlayer *player = [clip valueForKey:@"player"];
+            HARNESS_CHECK(player);
+            [clip updateVisible:YES active:YES mayPlay:NO];
+            [player seekToTime:kCMTimeZero toleranceBefore:kCMTimeZero toleranceAfter:kCMTimeZero completionHandler:^(BOOL finished) {
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    HARNESS_CHECK(finished);
+                    [clip updateVisible:YES active:YES mayPlay:YES];
+                    checkMovieCapture(clip, hero, 0.5, @"animated full-width cover", ^{
+                        HARNESS_CHECK(disc.hidden && hero.dissolves);
+                        setAlbumLaunchFlag(SGRKeyAlbumDiscVideo, YES, NO);
+                        layoutAlbumFixture(f);
+                        checkViewer();
+                    });
+                });
+            }];
         });
     });
 }

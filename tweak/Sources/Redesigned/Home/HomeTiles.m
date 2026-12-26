@@ -14,6 +14,7 @@
 // UIView 173x48 (the row) > UIView {0, 0} 48x48 bg=#000000@0.90 r=4 (the cover's square) > Encore.ImageView >
 // UIImageView 48x48 and the PlaceholderView; then the row's 8pt spacer and the title's stack at x 56.
 #import "Core/SGCore.h"
+#import "Redesigned/Kit/SGRModeFinish.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "Home.h"
 #import "HomeArtwork.h"
@@ -280,6 +281,7 @@ void SGRHomeUnstyleTile(UIView *button) {
     UIView *theirs = SGRFindByIdentifier(button, @"Shortcut.Card.Home.Content.title-internal", &kTitleKey);
     if (theirs.alpha == 0) theirs.alpha = 1;
     UIView *square = partsOf(button).square;
+    SGRModeRemoveReflection(square);
     if (objc_getAssociatedObject(button, &kPosterKey)) {
         [objc_getAssociatedObject(button, &kPosterKey) removeFromSuperview];
         objc_setAssociatedObject(button, &kPosterKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -325,6 +327,7 @@ static void refresh(UIView *tile) {
         CGFloat side = MIN(tile.bounds.size.width - 8, floor(tile.bounds.size.height * 2 / 3) - 6);
         art.frame = CGRectMake((tile.bounds.size.width - side) / 2, 4, side, side);
         art.image = image;
+        SGRModeFinishCover(art);
         square.alpha = 0;
     } else {
         if (art) {
@@ -337,6 +340,7 @@ static void refresh(UIView *tile) {
             }
         }
         inset(square);
+        SGRModeFinishCover(square);
     }
     if (SGRHomeShortcutGlass() || poster) retitle(tile, poster);
     setArtworkVisible(square, image != nil);

@@ -14,6 +14,7 @@ xcrun -sdk iphonesimulator clang -target $(uname -m)-apple-ios17.0-simulator -fo
     -I"$SRC" -I"$SRC/Redesigned/Player" -isysroot "$SDK" -Wno-deprecated-declarations \
     "$(dirname "$0")/main.m" "$OUT/gen/PlayerMorph.m" "$OUT/gen/PlayerCoverSlot.m" "$OUT/gen/fields.o" \
     "$SRC/Redesigned/Player/PlayerCoverCD.m" "$OUT/gen/BarTransition.m" -I"$SRC/Redesigned/NowPlayingBar" \
+    "$SRC/Core/SGVisualMode.m" \
     "$SRC"/Core/SG*Glass*.m "$SRC/Core/SGViewTree.m" "$SRC/Core/SGLog.m" \
     -L"$(dirname "$(xcrun --find swiftc)")/../lib/swift/iphonesimulator" -L"$SDK/usr/lib/swift" \
     -framework UIKit -framework QuartzCore -framework CoreGraphics -framework Foundation -framework AVFoundation \

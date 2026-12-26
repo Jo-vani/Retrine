@@ -95,7 +95,7 @@ static NSArray<NSString *> *choices(void) {
             if (index == SGBackgroundPhoto && !SGBackgroundPhotoImage()) [page choose];
             else SGBackgroundSelect(index);
         });
-        row.checked = ^BOOL{ return SGBackgroundEffectiveMode() == index; };
+        row.checked = ^BOOL{ return SGBackgroundSelection() == index; };
         [modes addObject:row];
     }];
     NSString *colorTitle = SGL(@"settings.background.color.title", @"Background color");
@@ -126,7 +126,7 @@ static NSArray<NSString *> *choices(void) {
 
 SGModRow *SGAppBackgroundRow(void) {
     SGModRow *row = SGPageRow(title(), ^UIViewController *{ return [SGBackgroundPage new]; });
-    row.value = ^NSString *{ return choices()[SGBackgroundEffectiveMode()]; };
+    row.value = ^NSString *{ return choices()[SGBackgroundSelection()]; };
     return SGSearchIdentified(SGSearchKeywords(SGWithSymbol(row, @"photo.on.rectangle"),
         SGL(@"settings.appbackground.keywords", @"wallpaper background photo artwork solid colour color")),
         @"appearance.background");

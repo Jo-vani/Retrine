@@ -5,6 +5,7 @@
 
 typedef NS_ENUM(NSInteger, SGBackgroundMode) {
     SGBackgroundDefault, SGBackgroundSolid, SGBackgroundPhoto, SGBackgroundArtwork,
+    SGBackgroundScene,
 };
 
 static inline BOOL SGBackgroundValidNumber(id value, NSInteger maximum) {
@@ -14,6 +15,7 @@ static inline BOOL SGBackgroundValidNumber(id value, NSInteger maximum) {
 
 extern NSNotificationName const SGAppBackgroundChanged;
 SGBackgroundMode SGBackgroundEffectiveMode(void);
+SGBackgroundMode SGBackgroundSelection(void);
 NSInteger SGBackgroundRGB(void);
 void SGBackgroundSelect(SGBackgroundMode mode);
 void SGBackgroundReload(void);

@@ -17,6 +17,8 @@
 // The cover has two holders besides Spotify: the morph hides it for the cover it flies (SGRPlayerSetCoverHidden), and
 // AutoMix leases the cover slot above the pager during a mix. Native art shows once neither owner hides it.
 #import "Core/SGCore.h"
+#import "Core/SGPowerMode.h"
+#import "Redesigned/Kit/SGRModeFinish.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "Shared/Gestures/GestureHold.h"
 #import "Shared/Haptics/Haptics.h"
@@ -1420,6 +1422,10 @@ static void shadeCover(CALayer *layer, CGFloat scale, const SGRCoverSpring *spri
 
 static void shapeCover(UIView *cover, SGRShadowPlate *plate) {
     CGFloat radius = SGRPlayerCoverRadius();
+    if (SGCurrentVisualMode() && !cdIn(cover.superview)) {
+        SGRModeFinishCover(cover);
+        radius = cover.layer.cornerRadius;
+    } else if (SGCurrentVisualMode()) SGRModeRemoveReflection(cover);
     cover.layer.cornerRadius = radius;
     if (plate.cornerRadius != radius) plate.cornerRadius = radius;
 }
@@ -1768,7 +1774,10 @@ static void retirePlaceholderTilt(UIView *tilt) {
     if (placeholder) cell = placeholder;
     SGRPlayerCoverCDView *cd = cdIn(tilt);
     BOOL excluded = tilt.bounds.size.width < kCoverMinWidth || !cell;
-    if (excluded || placeholder) SGRPlayerRefreshCoverSlot(coverIn(tilt), coverIn(tilt));
+    if (excluded || placeholder) {
+        if (SGCurrentVisualMode()) SGRModeRemoveReflection(coverIn(tilt));
+        SGRPlayerRefreshCoverSlot(coverIn(tilt), coverIn(tilt));
+    }
     if (cd && !sg_cdEnabled) {
         [cd removeFromSuperview];
         objc_setAssociatedObject(tilt, &kCDKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -2158,7 +2167,8 @@ void SGRPlayerCoverLookChanged(void) {
     sg_placeholderTilts = [NSHashTable weakObjectsHashTable];
     sg_covers = [NSMapTable weakToWeakObjectsMapTable];
     sg_artworkWatcher = [SGRPlayerArtworkWatcher new];
-    [NSNotificationCenter.defaultCenter addObserverForName:UIAccessibilityReduceMotionStatusDidChangeNotification object:nil queue:nil
+    for (NSNotificationName name in @[UIAccessibilityReduceMotionStatusDidChangeNotification, SGOptimizedModeDidChange])
+    [NSNotificationCenter.defaultCenter addObserverForName:name object:nil queue:nil
         usingBlock:^(NSNotification *note) {
             dispatch_async(dispatch_get_main_queue(), ^{ scaleEveryCover(YES); });
         }];

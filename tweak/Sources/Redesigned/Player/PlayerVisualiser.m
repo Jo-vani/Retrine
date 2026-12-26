@@ -51,6 +51,7 @@
 // Hills retains the drawing below. Bars, Nebula, Halo and Lyrics share its envelopes and lifecycle, using
 // only finite layer paths/transforms driven here. Silence stops drawing; a low-frequency timer watches for sound.
 #import "Core/SGCore.h"
+#import "Core/SGPowerMode.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "Redesigned/Lyrics/LyricsLook.h"
 #import "Shared/AudioEffects/AudioEffects.h"
@@ -103,6 +104,13 @@ void SGRVisualiserShuffleChanged(void) {
 
 BOOL SGRVisualiserStandsDownFor(NSProcessInfoThermalState state) {
     return state >= NSProcessInfoThermalStateSerious && !SGHidden(SGRKeyVisualiserIgnoreHeat);
+}
+
+static BOOL powerAllowsRendering(void) {
+    NSProcessInfo *process = NSProcessInfo.processInfo;
+    if (process.lowPowerModeEnabled) return NO;
+    if (SGOptimizedModeActive()) return SGHidden(SGRKeyVisualiserIgnoreHeat);
+    return !SGRVisualiserStandsDownFor(process.thermalState);
 }
 
 typedef NS_ENUM(NSUInteger, SGRVisualiserStyleKind) { SGRHills, SGRBars, SGRNebula, SGRHalo, SGRLyricsStyle, SGRPosterStyle, SGRCutStyle };
@@ -342,7 +350,7 @@ static UIColor *lit(UIColor *color, CGFloat luminance, CGFloat saturationFloor) 
 
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
     for (NSNotificationName name in @[NSProcessInfoPowerStateDidChangeNotification, NSProcessInfoThermalStateDidChangeNotification,
-                                      UIAccessibilityReduceMotionStatusDidChangeNotification]) {
+                                      UIAccessibilityReduceMotionStatusDidChangeNotification, SGOptimizedModeDidChange]) {
         [center addObserver:self selector:@selector(updateMotionSoon) name:name object:nil];
     }
     [center addObserver:self selector:@selector(resignActive) name:UIApplicationWillResignActiveNotification object:nil];
@@ -876,11 +884,6 @@ static UIColor *lit(UIColor *color, CGFloat luminance, CGFloat saturationFloor) 
     return YES;
 }
 
-- (BOOL)powerAllowsRendering {
-    return !NSProcessInfo.processInfo.lowPowerModeEnabled
-        && !SGRVisualiserStandsDownFor(NSProcessInfo.processInfo.thermalState);
-}
-
 // Moving while it may and there is something to show: the song playing, or the hills still settling after it
 // stopped. While the player animates, it comes back once the animation is expected to be over.
 - (void)updateMotion {
@@ -890,7 +893,7 @@ static UIColor *lit(UIColor *color, CGFloat luminance, CGFloat saturationFloor) 
     BOOL revealed = presented && !_presented;
     _presented = presented;
     if (revealed && readsLyrics(_style)) [self readLine];
-    BOOL may = presented && [self powerAllowsRendering];
+    BOOL may = presented && powerAllowsRendering();
     NSTimeInterval wait = SGPlayerRenderHoldEnds() - CACurrentMediaTime();
     if (may && wait > 0) {
         may = NO;
@@ -987,7 +990,7 @@ static float ease(float value, float target, double dt, double up, double down) 
 
 - (void)tick:(CADisplayLink *)link {
     // Notifications normally stop us first; this also covers a power/thermal change queued behind this tick.
-    if (![self presentationEligible] || ![self powerAllowsRendering] || SGPlayerRenderHoldEnds()) {
+    if (![self presentationEligible] || !powerAllowsRendering() || SGPlayerRenderHoldEnds()) {
         [self updateMotion];
         return;
     }
@@ -1236,8 +1239,9 @@ static SGRVisualiserView *sg_view;
 BOOL SGRPlayerVisualiserMoving(void) { return [sg_view inkMoving]; }
 
 BOOL SGRPlayerVisualiserShowing(void) {
+    // A selected Visualizer stays mounted when stopped. A stand-in gives the space back to the cover.
     return SGRPlayerBackground() == SGRPlayerBackgroundVisualiser
-        || (SGRPlayerVisualiserFallbackWanted() && !SGRVisualiserStandsDownFor(NSProcessInfo.processInfo.thermalState));
+        || (SGRPlayerVisualiserFallbackWanted() && powerAllowsRendering());
 }
 
 #pragma mark - shuffle
@@ -1252,7 +1256,7 @@ static BOOL onScreen(void) {
 // front, neither heat nor Low Power Mode keeping them away.
 static BOOL fallbackSeeable(void) {
     return SGRPlayerField().window && UIApplication.sharedApplication.applicationState == UIApplicationStateActive
-        && !NSProcessInfo.processInfo.lowPowerModeEnabled && !SGRVisualiserStandsDownFor(NSProcessInfo.processInfo.thermalState);
+        && powerAllowsRendering();
 }
 
 // Picks a style for each new song while the hills are on screen, one pick a song. Held by sg_shuffle, since player

@@ -17,6 +17,7 @@
 // and touch. Only editorial artwork wide enough for a showcase takes the footer's place.
 #import <objc/runtime.h>
 #import "Core/SGCore.h"
+#import "Redesigned/Kit/SGRModeFinish.h"
 #import "Settings/SGModPage.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "Home.h"
@@ -894,6 +895,7 @@ static void layoutCard(UIView *card, SGRLargeCardParts *parts) {
         [CATransaction commit];
     }
     parts.cover.frame = CGRectMake(0, stack ? 8 : 0, side, showcase ? height : side);
+    SGRModeFinishCover(parts.cover);
     CGFloat inset = stack ? 0 : kFooterInset;
     CGFloat width = MAX(0, side - 2 * inset);
     CGFloat eyebrow = parts.eyebrow.text.length ? ceil(parts.eyebrow.font.lineHeight) : 0;

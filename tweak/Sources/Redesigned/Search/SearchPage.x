@@ -17,6 +17,7 @@
 // its avatar moves to the trailing edge by the row's layout direction, as on Home. The title's text is Spotify's own
 // label's, so it follows the app's language.
 #import "Core/SGCore.h"
+#import "Core/SGPageWash.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "Redesigned/Kit/SGRFocus.h"
 #import "Redesigned/Kit/SGRHeaderLayout.h"
@@ -212,6 +213,7 @@ static void layoutHeader(UIStackView *row) {
         }
     }
     SGRSearchCloseGap(sg_list);
+    SGApplyPageWash(sg_list, sg_row);
 }
 
 - (void)traitCollectionDidChange:(UITraitCollection *)previous {

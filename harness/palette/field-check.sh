@@ -10,6 +10,10 @@ sed -n -e '/^static NSString \*imageIDIn(/,/^NSString \*SGPlayingArtworkSource(/
 sed -n '/^NSString \*SGRTrackArtworkSource(/,/^}/p' "$SRC/Redesigned/Kit/SGRBridges.x" >> "$OUT/artwork-source.inc"
 sed -n '/^static UIImage \*sg_deferredCover;/,/^void SGRPlayerRefreshFieldArtwork(/{ /^void SGRPlayerRefreshFieldArtwork(/!p; }' \
     "$SRC/Redesigned/Player/PlayerField.x" > "$OUT/follow-cover.inc"
+sed -n '/^typedef NS_ENUM(NSInteger, SGRPlayerBackgroundKind)/,/^};/p' \
+    "$SRC/Redesigned/Player/Player.h" > "$OUT/background-kinds.inc"
+sed -n '/^void SGRPlayerConfigureField(/,/^}/p' \
+    "$SRC/Redesigned/Player/PlayerField.x" > "$OUT/configure-field.inc"
 sed -n -e '/^static void updateFieldCoverage(void) {/,/^}/p' -e '/^static void cover(BOOL covering) {/,/^}/p' \
     "$SRC/Redesigned/Player/PlayerMotion.x" > "$OUT/motion-coverage.inc"
 mkdir -p "$OUT/FieldCheck.app/Contents/MacOS"

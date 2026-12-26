@@ -185,7 +185,7 @@ SGModSection *SGAppFontSection(UIView<SGFontPreview> *preview) { return SGSectio
 - (void)showFont:(UIFont *(^)(CGFloat size, BOOL bold))make {}
 @end
 @implementation SGTrackColorPage @end
-UIViewController *SGStudioAppearancePage(NSArray<SGModSection *> *sections, NSString *note) {
+UIViewController *SGStudioAppearancePage(NSArray<SGModSection *> *sections, NSString *note, SGModRow *wash) {
     return [[SGTrackColorPage alloc] initWithTitle:SGL(@"settings.appearance.title", @"Appearance")
                                              intro:nil sections:sections footer:note];
 }

@@ -28,7 +28,7 @@ sed -n -e '/^static BOOL subclassable(/,/^#pragma mark - the class itself/p' \
        "$SRC/Redesigned/Kit/SGRRestyle.m" >> "$OUT/digits.inc"
 xcrun clang -target $(uname -m)-apple-ios17.0-macabi -fobjc-arc -isysroot "$SDK" \
     -iframework "$SDK/System/iOSSupport/System/Library/Frameworks" -I"$OUT" -I"$SRC" -I"$SRC/Redesigned/Player" \
-    "$HERE/progress-check.m" -framework UIKit -framework Foundation -framework CoreGraphics -framework QuartzCore -o "$OUT/progress"
+    "$HERE/progress-check.m" "$SRC/Core/SGVisualMode.m" -framework UIKit -framework Foundation -framework CoreGraphics -framework QuartzCore -o "$OUT/progress"
 "$OUT/progress"
 
 python3 - "$SRC/Redesigned/Player/PlayerField.x" "$HERE/settled-field-check.x" "$OUT/field.m" <<'PY'

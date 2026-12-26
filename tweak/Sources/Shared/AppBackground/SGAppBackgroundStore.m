@@ -1,14 +1,20 @@
 #import "SGAppBackgroundStore.h"
 #import "SGAppBackgroundPhoto.h"
 #import "Core/SGPrefs.h"
+#import "Core/SGVisualMode.h"
 
 NSNotificationName const SGAppBackgroundChanged = @"SGAppBackgroundChanged";
 static SGBackgroundMode requested;
 static NSInteger rgb;
 static UIImage *lastPhoto;
 
-SGBackgroundMode SGBackgroundEffectiveMode(void) {
+SGBackgroundMode SGBackgroundSelection(void) {
     return requested == SGBackgroundPhoto && !SGBackgroundPhotoImage() ? SGBackgroundDefault : requested;
+}
+
+SGBackgroundMode SGBackgroundEffectiveMode(void) {
+    SGBackgroundMode mode = SGBackgroundSelection();
+    return mode == SGBackgroundDefault && SGCurrentVisualMode() ? SGBackgroundScene : mode;
 }
 
 NSInteger SGBackgroundRGB(void) {

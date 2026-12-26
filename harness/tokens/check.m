@@ -2,6 +2,7 @@
 #import "Redesigned/Kit/SGRTokens.h"
 
 NSInteger SGInt(NSString *key, NSInteger fallback) { return fallback; }
+BOOL SGEnabled(NSString *key) { return YES; }
 UIColor *SGRAccentColor(void) { return nil; }
 
 int main(void) {

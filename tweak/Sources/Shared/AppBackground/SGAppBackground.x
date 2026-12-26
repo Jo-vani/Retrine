@@ -5,6 +5,8 @@
 #import "Core/SGCore.h"
 #import "Core/SGTopController.h"
 
+static char drawerBackgroundKey;
+
 CGColorRef (*SGBackgroundPaint)(CALayer *, CGColorRef);
 static NSMapTable<UIView *, SGAppBackgroundView *> *hosts;
 static NSMapTable<UIView *, id> *fills;
@@ -69,6 +71,7 @@ static BOOL excluded(UIView *view) {
     if ([owner isKindOfClass:objc_lookUpClass("SGPage")] || [owner isKindOfClass:UIAlertController.class] ||
         [owner isKindOfClass:objc_lookUpClass("_TtC18Search_FeatureImpl20HeaderViewController")]) return YES;
     Class cls = owner.class;
+    if (SGDrawerContentController(cls)) return NO;
     if (SGClassNamed(cls, @"NowPlaying") || SGClassNamed(cls, @"NPV") || SGClassNamed(cls, @"Lyrics") ||
         SGClassNamed(cls, @"Settings") || SGClassNamed(cls, @"Sheet") || SGClassNamed(cls, @"Menu")) return YES;
     return [(UIViewController *)owner presentingViewController] != nil;
@@ -188,6 +191,10 @@ static void restore(UIView *view) {
     SGAppBackgroundView *host = [hosts objectForKey:view];
     if (host) {
         [hosts removeObjectForKey:view];
+        if ([view isKindOfClass:UICollectionView.class]) {
+            UICollectionView *list = (id)view;
+            if (list.backgroundView == host) list.backgroundView = objc_getAssociatedObject(host, &drawerBackgroundKey);
+        }
         [host removeFromSuperview];
         [NSNotificationCenter.defaultCenter postNotificationName:SGBackgroundHostDidChange object:view];
     }
@@ -202,16 +209,27 @@ void SGBackgroundRefreshRoot(UIView *root) {
     [[hosts objectForKey:root] refresh:objc_getAssociatedObject(page, SGBackgroundCanvasKey()) ?: SGPageColors];
 }
 
+static BOOL isPageRoot(UIView *view) {
+    NSString *page = SGBrowsingPage(view);
+    return page && (![view isKindOfClass:UIScrollView.class] ||
+                    ([page isEqual:@"drawer"] && [view isKindOfClass:UICollectionView.class]));
+}
+
 static void scan(UIView *view, BOOL inside) {
     if (excluded(view)) return;
     // The artwork hold covers the page with a separate opaque layer until its first reveal.
     BOOL veil = inside && pageVeil(view);
-    if (veil || (!inside && SGBrowsingPage(view) && ![view isKindOfClass:UIScrollView.class])) {
+    if (veil || (!inside && isPageRoot(view))) {
         inside = YES;
         if (![hosts objectForKey:view]) {
             SGAppBackgroundView *back = [[SGAppBackgroundView alloc] initWithFrame:view.bounds];
             [hosts setObject:back forKey:view];
             if (veil) [view addSubview:back];
+            else if ([view isKindOfClass:UICollectionView.class]) {
+                UICollectionView *list = (id)view;
+                objc_setAssociatedObject(back, &drawerBackgroundKey, list.backgroundView, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                list.backgroundView = back;
+            }
             else [view insertSubview:back atIndex:0];
             SGBackgroundRefreshRoot(view);
             [NSNotificationCenter.defaultCenter postNotificationName:SGBackgroundHostDidChange object:view];
@@ -223,8 +241,12 @@ static void scan(UIView *view, BOOL inside) {
 }
 
 static BOOL canHost(UIView *view) {
-    for (UIView *v = view.superview; v; v = v.superview)
-        if (excluded(v) || SGBrowsingPage(v)) return NO;
+    BOOL drawer = [SGBrowsingPage(view) isEqual:@"drawer"];
+    for (UIView *v = view.superview; v; v = v.superview) {
+        if (drawer) {
+            if ([SGBrowsingPage(v) isEqual:@"drawer"] && isPageRoot(v)) return NO;
+        } else if (excluded(v) || SGBrowsingPage(v)) return NO;
+    }
     return YES;
 }
 
@@ -242,7 +264,7 @@ static void moved(UIView *view) {
         [returning removeObjectForKey:view];
         BOOL hosted = [hosts objectForKey:view] != nil;
         BOOL allowed = !excluded(view);
-        BOOL page = allowed && ![view isKindOfClass:UIScrollView.class] && SGBrowsingPage(view);
+        BOOL page = allowed && isPageRoot(view);
         BOOL root = page && canHost(view);
         BOOL veil = allowed && pageVeil(view) && participating(view.superview);
         if (hosted && !root && !veil) {
@@ -327,5 +349,6 @@ static void reconcile(void) {
         [center addObserverForName:UIAccessibilityDarkerSystemColorsStatusDidChangeNotification object:nil
             queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) { refreshAll(); }];
         SGBackgroundReload();
+        if (!SGBackgroundPaint && SGBackgroundEffectiveMode() == SGBackgroundScene) reconcile();
     });
 }

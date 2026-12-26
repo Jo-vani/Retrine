@@ -54,8 +54,13 @@ typedef NS_ENUM(NSInteger, SGRPlayerBackgroundKind) {
     SGRPlayerBackgroundVisualiser, // a spectrum of the song over Fluid held still (PlayerVisualiser.m)
     SGRPlayerBackgroundBlack,      // pure black, nothing of the artwork (PlayerBackdrop.m)
     SGRPlayerBackgroundPhoto,      // a photo of the user's own, darkened for the text over it (PlayerBackdrop.m)
+    SGRPlayerBackgroundScene,
 };
 SGRPlayerBackgroundKind SGRPlayerBackground(void);
+SGRPlayerBackgroundKind SGRPlayerRenderedBackground(void);
+#define SGRKeyPlayerControlsBlur @"spotifyglass.redesign.player.controlsBlur"
+void SGRPlayerRefreshControlsBlur(void);
+void SGRPlayerPlaceControlsBlur(UIView *background, CGFloat titleTop, CGFloat bottom);
 void SGRSelectPlayerBackground(SGRPlayerBackgroundKind kind, UIViewController *host, dispatch_block_t changed);
 // Whether the kind is drawn from the artwork (Still to Visualizer), not black or a photo.
 static inline BOOL SGRPlayerBackgroundFromArtwork(SGRPlayerBackgroundKind kind) {

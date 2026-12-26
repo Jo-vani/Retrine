@@ -30,6 +30,8 @@
 #import "Shared/Sing/Sing.h"
 #import "Shared/SongStats/SongStats.h"
 #import "Native/Appearance/Appearance.h"
+#import "Core/SGVisualMode.h"
+#import "Core/SGAccentWash.h"
 #import "Native/Navbar/Navbar.h"
 #import "Native/NowPlayingBar/NowPlayingBar.h"
 #import "Native/Player/NowPlaying.h"
@@ -129,20 +131,37 @@ static SGModRow *named(SGModRow *row, NSString *name) {
     return SGSearchIdentified(row, [NSString stringWithFormat:@"page.%@", name]);
 }
 
-// The stored look's own rows, then the font and the app icon, which work under either look on any iOS.
-// Redesigned UI itself leads Mod Settings' main page.
-//
-// A row is remembered by the search under its own key (SGModRow.searchIdentifier falls back to it), which is already
-// the look's: the native look's Accent color rows store under SGKeyAccent and SGKeyAmoled, the redesign's under
-// SGRKeyAccent and SGRKeyAccentAuto, so one recent place can never lead into the other look's setting. The rows of
-// either look's list that have no key of their own (the accent preset and color rows, whose keys their blocks hold)
-// carry a searchIdentifier set where they are built.
+static SGModRow *visualModeRow(void) {
+    NSArray *names = @[SGL(@"settings.visual_mode.normal", @"Normal"),
+                       SGL(@"settings.visual_mode.day", @"Aero Day"),
+                       SGL(@"settings.visual_mode.night", @"Aero Night"),
+                       SGL(@"settings.visual_mode.pixel", @"Pixel City"),
+                       SGL(@"settings.visual_mode.bubbles", @"Bubbles"),
+                       SGL(@"settings.visual_mode.night_city", @"Night City"),
+                       SGL(@"settings.visual_mode.periapsis", @"Periapsis"),
+                       SGL(@"settings.visual_mode.rain", @"Digital Rain"),
+                       SGL(@"settings.visual_mode.aurora", @"Aurora"),
+                       SGL(@"settings.visual_mode.sundown", @"Route 66")];
+    SGModRow *visual = SGChoiceRow(SGL(@"settings.visual_mode.title", @"Visual mode"), nil, SGKeyVisualMode, names, SGModeNormal);
+    visual.choiceThumbnail = ^UIImage *(NSUInteger index) {
+        NSString *name = SGModeWallpaperName((SGVisualMode)index);
+        if (!name) return [UIImage systemImageNamed:@"circle.lefthalf.filled"];
+        NSString *path = [SGResourceBundle().resourcePath stringByAppendingPathComponent:name];
+        UIImage *art = path ? [UIImage imageWithContentsOfFile:path] : nil;
+        return [art imageByPreparingThumbnailOfSize:CGSizeMake(120, 186)];
+    };
+    visual.choiceFooter = SGL(@"settings.visual_mode.footer", @"Restart Spotify to apply. Choose Default in Background to see the wallpaper. Normal restores your theme.");
+    SGSearchKeywords(visual, [names componentsJoinedByString:@" "]);
+    return SGWithSymbol(SGNeedsRestart(visual), @"sun.horizon.fill");
+}
+
 UIViewController *SGAppearancePage(void) {
+    BOOL redesign = SGRedesignedUIStored();
     // The rows the studio's swatches stand in for, by the names the look's builders give them.
     NSSet<NSString *> *swatched = [NSSet setWithObjects:SGRKeyAccent, @"menu.redesigned.accentPreset",
                                                         SGKeyAccent, @"menu.native.accentPreset", nil];
     NSMutableArray<SGModSection *> *sections = [NSMutableArray array];
-    for (SGModSection *section in SGRedesignedUIStored() ? SGRAppearanceSections() : SGNativeAppearanceSections()) {
+    for (SGModSection *section in redesign ? SGRAppearanceSections() : SGNativeAppearanceSections()) {
         NSMutableArray<SGModRow *> *rows = [NSMutableArray array];
         for (SGModRow *row in section.rows)
             if (!row.searchIdentifier || ![swatched containsObject:row.searchIdentifier]) [rows addObject:row];
@@ -151,7 +170,15 @@ UIViewController *SGAppearancePage(void) {
         section.rows = rows;
         [sections addObject:section];
     }
-    [sections insertObject:SGSection(nil, @[SGAppBackgroundRow()]) atIndex:0];
+    SGModRow *wash = SGBlockSwitchRow(SGL(@"settings.appearance.tint.title", @"Tint backgrounds"),
+        SGL(@"settings.appearance.tint.detail", @"Add a soft tint using your accent color. Each color remembers its own setting."),
+        ^BOOL{ return SGAccentWashEnabled(SGAccentWashRGB(redesign)); },
+        ^(BOOL on) { SGSetAccentWashEnabled(SGAccentWashRGB(redesign), on); });
+    SGWithSymbol(SGSearchIdentified(wash, @"appearance.tint"), @"paintbrush.pointed");
+    NSMutableArray *background = [NSMutableArray array];
+    if (redesign) [background addObject:visualModeRow()];
+    [background addObjectsFromArray:@[SGAppBackgroundRow(), SGAppliesAtOnce(wash)]];
+    [sections insertObject:SGSection(nil, background) atIndex:0];
     NSString *menus = SGL(@"menu.section", @"Menus");
     SGModRow *album = SGOptionRow(SGL(@"menu.song_album.title", @"Album in song menus"),
         SGL(@"menu.song_album.subtitle", @"Show the album name next to the artist in a song’s More menu"), SGKeySongMenuAlbum);
@@ -177,19 +204,17 @@ UIViewController *SGAppearancePage(void) {
     } else if (planLabel) {
         [sections addObject:SGSection(pagesHeader, @[planLabel])];
     }
-    SGModSection *fonts = SGAppFontSection([SGFontPreview new]);
-    foundBy(fonts.rows, SGL(@"settings.search.appearance.everywhere.keywords", @"typeface font app icon"));
-    [sections addObject:fonts];
+    [sections addObject:SGAppFontSection([SGFontPreview new])];
     SGModRow *studio = named(SGPageRow(SGL(@"studio.title", @"Cover & Logo Studio"), ^UIViewController *{
         return SGRArtworkManager();
     }), @"appearance.artworkStudio");
     studio.value = ^NSString *{ return SGArtworkCount(); };
     SGSearchKeywords(studio, SGL(@"studio.keywords", @"custom album covers artist logos artwork photos design effects focus scale"));
     [sections addObject:SGSection(nil, @[SGWithSymbol(studio, @"photo.stack")])];
-    NSString *note = SGRedesignedUIStored()
+    NSString *note = redesign
         ? SGL(@"settings.appearance.intro", @"Explicit badge applies immediately. Restart Spotify to apply Saved mark and some color and layout changes.")
         : SGL(@"settings.appearance.native.note", @"Explicit badge applies immediately. Some color and layout changes require restarting Spotify.");
-    return SGStudioAppearancePage(sections, note);
+    return SGStudioAppearancePage(sections, note, wash);
 }
 
 UIViewController *SGNavbarPage(void) {

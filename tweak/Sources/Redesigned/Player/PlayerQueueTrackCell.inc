@@ -1,4 +1,7 @@
+static UIImageView *guideImage(UIView *view, UILayoutGuide *guide);
+
 @interface SGRQueueTrackCell : UITableViewCell
+@property(nonatomic, weak) UIImageView *modeImage;
 @property(nonatomic, weak) SGRPlayerQueueController *motionSheet;
 - (UILayoutGuide *)artGuide;
 @property (nonatomic, strong) SPTPlayerTrack *currentOccurrence;
@@ -27,10 +30,26 @@
     UIView *parent = self.contentView;
     UILayoutGuide *guide = self.artGuide;
     SGRMountBars(self, guide.owningView ? parent : nil, [guide.owningView convertRect:guide.layoutFrame toView:parent],
-                 SGRRadiusThumb, kCACornerCurveContinuous, NO, nil, nil);
+                 SGCurrentVisualMode() ? SGRModeCoverRadius(guide.layoutFrame.size.width) : SGRRadiusThumb,
+                 kCACornerCurveContinuous, NO, nil, nil);
 }
 - (void)layoutSubviews {
     [super layoutSubviews];
+    if (SGCurrentVisualMode()) {
+        UILayoutGuide *guide = self.artGuide;
+        UIView *owner = guide.owningView;
+        UIImageView *image = self.modeImage;
+        if (!image || !owner || ![image isDescendantOfView:owner] ||
+            !CGRectEqualToRect([image convertRect:image.bounds toView:owner], guide.layoutFrame)) {
+            UIImageView *next = owner && !CGRectIsEmpty(guide.layoutFrame) ? guideImage(owner, guide) : nil;
+            if (image != next) {
+                SGRModeRemoveReflection(image);
+                self.modeImage = next;
+                image = next;
+            }
+        }
+        SGRModeFinishCover(image);
+    }
     [self updateBars];
     if (self.motionSheet && [SGRExtraCovers() watch:self]) [self.motionSheet bindMotionCell:self];
 }

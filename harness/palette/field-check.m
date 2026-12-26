@@ -127,17 +127,65 @@ static BOOL showsFlow(SGRArtworkField *field) {
     return NO;
 }
 
-static BOOL showsBackdrop(SGRArtworkField *field, UIImage *image) {
+static CALayer *backdropWithImage(SGRArtworkField *field, UIImage *image) {
     for (CALayer *layer in field.layer.sublayers) {
-        if (!layer.hidden && layer.contents == (__bridge id)image.CGImage) return YES;
+        if (layer.contents == (__bridge id)image.CGImage) return layer;
     }
-    return NO;
+    return nil;
+}
+
+static BOOL showsBackdrop(SGRArtworkField *field, UIImage *image) {
+    CALayer *layer = backdropWithImage(field, image);
+    return layer && !layer.hidden;
 }
 
 static int failures;
 static void check(BOOL passed, const char *description) {
     printf("%s %s\n", passed ? "PASS" : "FAIL", description);
     if (!passed) failures++;
+}
+
+#include "background-kinds.inc"
+static BOOL optimized;
+static SGRPlayerBackgroundKind background = SGRPlayerBackgroundStill;
+static BOOL SGOptimizedModeActive(void) { return optimized; }
+static SGRPlayerBackgroundKind SGRPlayerBackground(void) { return background; }
+static SGRPlayerBackgroundKind SGRPlayerArtworkBackground(void) { return SGRPlayerBackgroundStill; }
+static SGRPlayerBackgroundKind noClipFieldKind(void) { HARNESS_FAIL(@"Unexpected clip fallback"); }
+#include "configure-field.inc"
+
+static void checkRetainedStill(UIImage *first, UIImage *next) {
+    SGRArtworkField *field = [[SGRArtworkField alloc] initWithFrame:CGRectMake(0, 0, 300, 500)];
+    field.traitOverrides.displayScale = 2;
+    SGRPlayerConfigureField(field, NO);
+    [field setArtwork:first identity:@"first" animated:NO];
+    deliver(takeReplies());
+    HARNESS_CHECK(showsBackdrop(field, first));
+
+    optimized = YES;
+    SGRPlayerConfigureField(field, NO);
+    check(!backdropWithImage(field, first),
+          "Optimized mode releases the previous Still bitmap immediately");
+    [field setArtwork:next identity:@"next" animated:NO];
+    deliver(takeReplies());
+    check(!showsBackdrop(field, next), "a track change during optimization stays color-only");
+    optimized = NO;
+    SGRPlayerConfigureField(field, NO);
+    deliver(takeReplies());
+    check(showsBackdrop(field, next), "leaving optimization restores the latest Still bitmap without a track change");
+
+    background = SGRPlayerBackgroundScene;
+    field.backdropCovered = YES;
+    SGRPlayerConfigureField(field, NO);
+    NSArray *sceneReplies = takeReplies();
+    check(!backdropWithImage(field, next), "wallpaper removes the retained Still bitmap");
+    background = SGRPlayerBackgroundStill;
+    field.backdropCovered = NO;
+    SGRPlayerConfigureField(field, NO);
+    deliver(takeReplies());
+    deliver(sceneReplies);
+    check(showsBackdrop(field, next) && [field.fieldColor isEqual:UIColor.greenColor],
+          "wallpaper to Still restores the same track and rejects the late color-only palette");
 }
 
 static NSArray<CALayer *> *discsOf(SGRFlowLayer *flow) {
@@ -636,6 +684,7 @@ int main(void) {
         displayCover(still, image, @"new", NO, nil, NO);
         deliver(takeReplies());
         check(showsBackdrop(still, image), "the new track's own cover supersedes its provisional color");
+        checkRetainedStill(image, latest);
         checkResignWhileAccessorActive(image, latest);
         checkSceneOnlyBackgroundAndMove(image, latest);
         checkShaderHold(image);

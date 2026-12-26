@@ -23,6 +23,7 @@
 #import "Shared/AutoMix/AutoMixPreview.h"
 #import "Shared/Player/SleepTimer.h"
 #import "Player.h"
+#import "Redesigned/Kit/SGRModeFinish.h"
 #import "PlayerMix.h"
 #import "PlayerQueue.h"
 #import "PlayerElements.h"

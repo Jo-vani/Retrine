@@ -12,6 +12,7 @@
 #import "Shared/Player/PlayerState.h"
 #import "Shared/ShaderPort/SGShaderPort.h"
 #import "Core/SGPrefs.h"
+#import "Core/SGPowerMode.h"
 #import "harness-wait.h"
 
 NSString *const SGPlayerTransitionEndedNotification = @"spotifyglass.playerTransitionEnded";
@@ -20,6 +21,7 @@ static BOOL harnessCD;
 #define SGRKeyPlayerCoverCD @"cd"
 #define SGRKeyPlayerAnimatedVisualiser @"visualiser"
 BOOL SGFlag(NSString *key, BOOL fallback) { return [key isEqual:SGRKeyPlayerCoverCD] ? harnessCD : fallback; }
+BOOL SGEnabled(NSString *key) { return SGFlag(key, YES); }
 void SGSetEnabled(NSString *key, BOOL on) {}
 SPTPlayerState *SGPlayerState(void) { return nil; }
 static UIView *inkSource;
@@ -58,7 +60,7 @@ static int redraws;
 @interface SGRArtworkField : UIView
 @property (nonatomic) BOOL offscreen, motionHeld;
 @property (nonatomic) BOOL artworkMoving, backdropCovered, covered;
-@property (nonatomic) BOOL flows, fluid;
+@property (nonatomic) BOOL flows, fluid, showsBackdrop;
 @end
 @implementation SGRArtworkField
 - (UIWindow *)window { return inScreen ? (UIWindow *)screen : nil; }
@@ -253,6 +255,7 @@ static UIView *audioCoverCellOf(UIView *tilt) { return tilt.superview; }
 #define sleeveShown (SGRPlayerCoverList().layer.mask == nil)
 static void SGRPlayerRefreshCoverSpin(void) {}
 static void SGRPlayerBackdropLyricsChanged(void) {}
+static void SGRPlayerRefreshControlsBlur(void) {}
 @protocol FixtureVideo
 - (void)refresh;
 @end

@@ -1,5 +1,6 @@
 // The Background row on the redesign's Player page (PlayerSettings.m), and the drawing on each swatch.
 #import "Player.h"
+#import "Core/SGVisualMode.h"
 #import "Settings/SGModPage.h"
 #import "PlayerBackgroundSheet.h"
 #import "Core/SGCore.h"
@@ -124,6 +125,7 @@ void SGRPlayerBackgroundDraw(SGRPlayerBackgroundKind kind, CGSize size) {
         case SGRPlayerBackgroundVisualiser: visualizer(size); break;
         case SGRPlayerBackgroundBlack: fill(size, UIColor.blackColor); break;
         case SGRPlayerBackgroundPhoto: photo(size); break;
+        case SGRPlayerBackgroundScene: [SGModeWallpaper() drawInRect:(CGRect){CGPointZero, size}]; break;
     }
 }
 
@@ -149,8 +151,9 @@ SGModRow *SGRPlayerBackgroundRow(void (^picked)(void)) {
         }];
     });
     row.pictureSize = CGSizeMake(kSwatch, kSwatch);
-    row.choiceNotes = backgroundNotes();
-    row.searchKeywords = SGL(@"settings.player.behind.title", @"Behind the Player");
+    row.choiceNotes = SGCurrentVisualMode() ? [backgroundNotes() arrayByAddingObject:SGL(@"settings.visual_mode.wallpaper", @"Mode wallpaper")] : backgroundNotes();
+    row.searchKeywords = [@[SGL(@"settings.player.behind.title", @"Behind the Player"),
+                            SGL(@"settings.player.behind.artwork", @"Artwork")] componentsJoinedByString:@" "];
     row.searchIdentifier = @"page.player.background";
     return row;
 }

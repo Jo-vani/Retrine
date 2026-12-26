@@ -79,6 +79,7 @@ typedef NS_ENUM(NSInteger, SGActionStyle) {
 // A choice row's: a line under each name in its list, in the same order, and what runs once one is stored.
 // A picture row shows the picked one's under its cards, in the room of the longest, so a pick moves no row.
 @property (nonatomic, copy) NSArray<NSString *> *choiceNotes;
+@property (nonatomic, copy) UIImage *(^choiceThumbnail)(NSUInteger index);
 @property (nonatomic, copy) NSString *choiceFooter;   // under a choice row's list
 @property (nonatomic, copy) void (^chosen)(NSInteger index);
 // A slider row's (SGSliderRow): its range and step, and the blocks that read its number, store one and

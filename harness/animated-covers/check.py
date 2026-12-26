@@ -96,6 +96,7 @@ def build(out, host=False):
         out / "resting.o", out / "moving.o", src / "Redesigned/Home/HomeMovingCovers.m",
         src / "Redesigned/NowPlayingBar/BarMotion.m", "-framework", "Network",
         src / "Redesigned/Player/PlayerCoverCD.m",
+        src / "Core/SGVisualMode.m", src / "Core/SGAccentWash.m", kit / "SGRModeCover.m",
         src / "Redesigned/Library/SGRLikedArtwork.m", kit / "SGRDrawnCover.m", src / "Shared/Navigation/TabIcons.m",
         out / "appearance.m", out / "poster.m", "-I", art, "-I", src / "Redesigned/Artist",
         root / "harness/animated-covers/media-fixture.m",

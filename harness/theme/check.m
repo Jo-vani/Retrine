@@ -31,6 +31,7 @@
 #import "Redesigned/Navbar/BarTint.h"
 #import "Redesigned/Player/PlayerTheme.h"
 #import <objc/message.h>
+#import "Core/SGAccentWash.h"
 #import "bar-colors.inc"
 #import "Redesigned/Library/Library.h"
 #import "Redesigned/Home/Home.h"

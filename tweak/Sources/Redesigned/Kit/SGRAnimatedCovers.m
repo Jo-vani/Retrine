@@ -2,6 +2,7 @@
 #import "SGRMotionBudget.h"
 #import "SGRRestyle.h"
 #import "Core/SGPrefs.h"
+#import "Core/SGPowerMode.h"
 #import "Core/SGUIMode.h"
 #import "Shared/Player/PlayerState.h"
 #import "Shared/AnimatedArtwork/SGAlbumCovers.h"
@@ -127,7 +128,7 @@ static void observeScrollEnd(void) {
     _enabled = SGFlag(SGRKeyAnimatedCoversEverywhere, NO);
     if (_enabled) _sources = SGMotionSourceOrder();
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
-    for (NSString *name in @[SGRExtraCoverPreferencesChanged, NSUserDefaultsDidChangeNotification,
+    for (NSString *name in @[SGRExtraCoverPreferencesChanged, SGOptimizedModeDidChange, NSUserDefaultsDidChangeNotification,
             SGAlbumCoverChanged, SGAlbumCoverPosterDidAppear, SGMotionLocalAvailabilityChanged, UIApplicationWillResignActiveNotification,
             UIApplicationDidEnterBackgroundNotification, UIApplicationDidBecomeActiveNotification,
             NSProcessInfoPowerStateDidChangeNotification, NSProcessInfoThermalStateDidChangeNotification,
@@ -207,7 +208,8 @@ static void observeScrollEnd(void) {
 - (BOOL)allowed {
     return _enabled && !_inactive && !_claims.allObjects.count &&
         UIApplication.sharedApplication.applicationState == UIApplicationStateActive &&
-        !UIAccessibilityIsReduceMotionEnabled() && UIAccessibilityIsVideoAutoplayEnabled() && !SGRMotionHeldForPowerOrHeat();
+        !UIAccessibilityIsReduceMotionEnabled() && UIAccessibilityIsVideoAutoplayEnabled() &&
+        !SGRMotionHeldForPowerOrHeat() && !SGOptimizedModeActive();
 }
 - (BOOL)eligible:(SGRExtraSlot *)slot {
     if (!slot.owner || [_slots objectForKey:slot.owner] != slot) return NO;

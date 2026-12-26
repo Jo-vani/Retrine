@@ -5,6 +5,7 @@
 #import "Redesigned/Kit/SGRGlass.h"
 #import "Redesigned/Kit/SGRTokens.h"
 #import "SGRSingButton.h"
+#import "Core/SGPowerMode.h"
 
 static const CGFloat kGlyph = 17, kRingWidth = 2.5, kRingInset = 1.5;
 // The pill the mic grows into under a finger, standing on the mic's bottom edge: the whole range of the level, so the
@@ -242,6 +243,7 @@ static void ensureSingActivityObserver(void) {
 
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(refresh) name:SGSingChangedNotification object:nil];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(refresh) name:UIAccessibilityReduceMotionStatusDidChangeNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(refresh) name:SGOptimizedModeDidChange object:nil];
     // The level lives in the defaults: the Sing page and its card move it too.
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(defaultsChanged) name:NSUserDefaultsDidChangeNotification object:nil];
     [self refresh];

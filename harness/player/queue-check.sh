@@ -14,6 +14,7 @@ xcrun clang -target $(uname -m)-apple-ios17.0-macabi -fobjc-arc -g -O0 -isysroot
     -x objective-c "$HERE/../catalyst-start.c" \
     "$SRC/Redesigned/Player/PlayerQueue.m" "$HERE/queue-check.m" "$HERE/../scene.m" \
     "$SRC/Redesigned/Kit/SGRPlayingBarsView.m" \
+    "$SRC/Core/SGVisualMode.m" "$SRC/Redesigned/Kit/SGRModeCover.m" \
     "$SRC/Redesigned/Kit/SGRMotionPolicy.m" \
     -framework UIKit -framework Foundation -framework QuartzCore -framework CoreGraphics \
     -o "$APP/Contents/MacOS/Check"

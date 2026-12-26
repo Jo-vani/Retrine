@@ -38,6 +38,7 @@
 #import "Redesigned/Navbar/Navbar.h"
 #import "Redesigned/Navbar/BarVisualState.h"
 #import "Redesigned/Navbar/BarTint.h"
+#import "Core/SGAccentWash.h"
 #import "Redesigned/Kit/SGRPlayingColour.h"
 #import "Redesigned/Navbar/TabBarLegacy.h"
 #import "Redesigned/Kit/SGRAccent.h"
@@ -86,8 +87,9 @@ static void refreshMiniTint(void) {
     }
     NSInteger mode = SGInt(SGRKeyMiniTintMode, SGRMiniTintDefault);
     UIColor *color = mode == SGRMiniTintCustom ? SGColorRGB(SGRMiniTintRGB()) :
-                     mode == SGRMiniTintArtwork ? SGRPalette.playingColour : nil;
-    SGRPlaceBarFilm(pane, SGRBarFilmColor(color), sg_glassRadius, NO);
+                     mode == SGRMiniTintArtwork ? SGRPalette.playingColour : SGAccentWash(0.10);
+    UIColor *film = mode == SGRMiniTintDefault && color && !SGRThemeEnabled() ? color : SGRBarFilmColor(color);
+    SGRPlaceBarFilm(pane, film, sg_glassRadius, NO);
 }
 static __weak UIView *sg_cardArtwork;
 static SGRBarSwipe *sg_swipe;
@@ -183,6 +185,8 @@ static void watchCard(UIView *host, CGRect card, CGFloat radius) {
 }
 
 static CGFloat cardRadius(CGFloat height) {
+    if (SGCurrentVisualMode() == SGModePixelCity) return 2;
+    if (SGAeroMode()) return MIN(16, height/2);
     if (SGRLookNow().square) return 2;
     return sg_capsule || (SGBelowiOS26() && sg_inline) ? height / 2 : MIN(kCardRadius, height / 2);
 }
@@ -329,6 +333,13 @@ static CGFloat capsuleSquareRadius(CGFloat radius, CGFloat inset) {
 
 // The cover's corners for the Player page's Artwork shape (SGRKeyBarArtworkShape), on a card `cardHeight` high.
 static CGFloat artworkRadius(CGFloat width, CGFloat cardHeight) {
+    if (SGCurrentVisualMode() == SGModePixelCity) return 2;
+    if (SGCurrentVisualMode() == SGModeBubbles) return width / 2;
+    if (SGAeroMode()) return MIN(8, width * 0.2);
+    if (SGCurrentVisualMode()) {
+        CGFloat radius = SGRModeCoverRadius(width);
+        return sg_capsule ? MAX(radius, capsuleSquareRadius(cardHeight / 2, (cardHeight - width) / 2)) : radius;
+    }
     if (SGRLookNow().square) return 2;
     if (SGInt(SGRKeyBarArtworkShape, SGRBarDefaultArtworkShape(sg_container.viewIfLoaded.window)) != SGRBarArtworkShapeRoundedSquare) return width / 2;
     if (sg_compact) return kArtworkSquareRadius * width / kCompactArtworkPt;
@@ -714,7 +725,7 @@ static void placeNextButton(UIView *bar, SGRBarButtons layout) {
         objc_setAssociatedObject(bar, &kNextKey, next, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     sg_nextButton = next;
-    UIColor *ink = SGRBarTextInk(NO);
+    UIColor *ink = SGAeroMode() ? SGColorRGB(SGCurrentVisualMode() == SGModeAeroDay ? 0x0068B7 : 0x55CCFF) : SGRBarTextInk(NO);
     if (![next.tintColor isEqual:ink]) next.tintColor = ink;
     if (item.bounds.size.width >= 1) next.itemSize = item.bounds.size;
     NSArray<UIView *> *arranged = row.arrangedSubviews;
@@ -995,6 +1006,7 @@ static void showPlayerOptions(void) {
     SPTPlayerOptions *options = state.options;
     BOOL shuffling = options.shufflingContext, track = options.repeatingTrack, context = options.repeatingContext;
     UIColor *lit = SGRThemeEnabled() ? SGRBarSelectedInk() : SGRAccentColor() ?: SGColorRGB(SGRAccentRGB());
+    if (SGCurrentVisualMode() && SGRThemeEnabled()) lit = SGRThemeForPage(nil).accent;
     BOOL playable = state.track != nil;
     NSString *on = SGL(@"common.on", @"On"), *off = SGL(@"common.off", @"Off");
     UIColor *shuffleTint = shuffling ? lit : SGRBarTextInk(NO), *repeatTint = track || context ? lit : SGRBarTextInk(NO);
@@ -1580,6 +1592,8 @@ static UIColor *artistsInk(void) {
 // Capped at Large, so a bar made at one text size and shown at another needs them made again.
 static UIFont *barFont(UIFontTextStyle style, UIFontWeight weight, NSString *family) {
     UIFont *font = SGCategoryCappedFont(style, weight, UIContentSizeCategoryLarge);
+    if (SGCurrentVisualMode() == SGModePixelCity && !family.length)
+        return [UIFont monospacedSystemFontOfSize:font.pointSize weight:weight];
     if (!family.length) return font;
     UIFontDescriptor *descriptor = [UIFontDescriptor fontDescriptorWithFontAttributes:@{
         UIFontDescriptorFamilyAttribute: family,
@@ -2091,7 +2105,12 @@ static void styleNowPlayingBar(UIViewController *container) {
         SGLog(@"now playing bar: %@", capsule ? @"the iPad capsule" : @"the card");
     }
     SGRBarButtons layout = buttonRow(bar);
-    if (SGRThemeStyle && SGRBarStyle() == UIUserInterfaceStyleLight)
+    if (SGCurrentVisualMode()) {
+        layout.buttons.tintColor = SGRBarTextInk(NO);
+        layout.play.tintColor = UIColor.whiteColor;
+        if (SGCurrentVisualMode() != SGModeBubbles && SGCurrentVisualMode() != SGModePixelCity)
+            SGRModeControl(layout.play, SGRModePlay, 36);
+    } else if (SGRThemeStyle && SGRBarStyle() == UIUserInterfaceStyleLight)
         SGRThemePlayerButton(layout.play, SGRBarTextInk(NO));
     else if (capsule) layout.play.tintColor = SGRBarTextInk(NO);
     placeInline(container, layout);
@@ -2119,7 +2138,7 @@ static void styleNowPlayingBar(UIViewController *container) {
         frame.origin.y = CGRectGetMidY(frame) - kCardRadius;
         frame.size.height = 2*kCardRadius;
     }
-    BOOL roundCard = (capsule || compact) && !SGRLookNow().square;
+    BOOL roundCard = (capsule || compact) && !SGRLookNow().square && !SGAeroMode() && SGCurrentVisualMode() != SGModePixelCity;
     CGFloat radius = cardRadius(frame.size.height);
     if (card) {
         roundView(card, radius);
@@ -2289,7 +2308,7 @@ static SGRBarOptionsWatcher *sg_optionsWatcher;
         refreshMiniTint();
         [sgr_nowPlayingRoot setNeedsLayout];
     }];
-    for (NSString *name in @[SGRKeyMiniTintMode, SGRPlayingColourDidChangeNotification,
+    for (NSString *name in @[SGRKeyMiniTintMode, SGRPlayingColourDidChangeNotification, SGAccentWashDidChangeNotification,
                              UIAccessibilityReduceTransparencyStatusDidChangeNotification]) {
         [NSNotificationCenter.defaultCenter addObserverForName:name object:nil queue:NSOperationQueue.mainQueue
             usingBlock:^(NSNotification *note) { refreshMiniTint(); }];

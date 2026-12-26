@@ -1,4 +1,5 @@
 #import "Core/SGCore.h"
+#import "Core/SGPowerMode.h"
 #import "LyricsLook.h"
 #import "LyricsTools.h"
 
@@ -106,6 +107,7 @@ typedef struct {
 @property (nonatomic, copy) NSString *sourceText;
 @property (nonatomic) BOOL corrected;
 @property (nonatomic) CGFloat blur;
+- (void)refreshPowerMode;
 // under: the line a backing row hangs under, nil for a line of its own. sweepsEstimates: the words of a
 // line timed only by the line are swept on their estimated times, rather than lit whole.
 - (instancetype)initWithLine:(SGKaraokeLine *)line width:(CGFloat)width style:(SGRKaraokeStyle *)style under:(SGRKaraokeLineView *)under
@@ -173,11 +175,13 @@ static inline NSString *heldLineText(SGKaraokeLine *line) {
 
 // Keep the active ceiling even when settled so the link cannot cap the player's animations.
 static inline CAFrameRateRange lyricsFrameRate(void) {
+    if (SGOptimizedModeActive()) return CAFrameRateRangeMake(30, 30, 30);
     return SGEnabled(SGRKeyLyricsFullRate) ? CAFrameRateRangeMake(80, 120, 120) : CAFrameRateRangeMake(30, 60, 60);
 }
 
 static inline CAFrameRateRange lyricsSteadyFrameRate(void) {
-    return CAFrameRateRangeMake(30, lyricsFrameRate().maximum, 60);
+    float maximum = lyricsFrameRate().maximum;
+    return CAFrameRateRangeMake(30, maximum, MIN(maximum, 60));
 }
 
 static inline CAFrameRateRange lyricsSingIdleFrameRate(void) {

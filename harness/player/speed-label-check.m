@@ -16,6 +16,7 @@ static int checked, failed;
 
 BOOL SGRedesignedUI(void) { return YES; }
 BOOL SGFlag(NSString *key, BOOL fallback) { return fallback; }
+BOOL SGEnabled(NSString *key) { return SGFlag(key, YES); }
 NSInteger SGInt(NSString *key, NSInteger fallback) { return fallback; }
 void SGPresentDark(UIViewController *controller) {}
 UIColor *SGRAccentColor(void) { return nil; }

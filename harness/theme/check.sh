@@ -91,6 +91,7 @@ xcrun clang -target $(uname -m)-apple-ios17.0-macabi -fobjc-arc -O0 -isysroot "$
     "$SRC/Settings/SGPageStyle.m" "$SRC/Settings/SGPage.m" "$SRC/Settings/SGRestartBar.m" "$SRC/Settings/SGModPage.m" "$SRC/Settings/SGPictureCell.m" "$SRC/Settings/SGGlowSwitch.m" \
     "$SRC/Settings/SGSettingsSearch.m" "$SRC/Settings/SGSettingsIndex.m" \
     "$SRC/Core/SGPrefs.m" "$SRC/Core/SGLog.m" "$SRC/Core/SGFlagForce.m" "$SRC/Core/SGTopController.m" "$SRC/Core/SGLocalize.m" \
+    "$SRC/Core/SGVisualMode.m" "$SRC/Redesigned/Kit/SGRModeCover.m" "$SRC/Core/SGAccentWash.m" "$SRC/Core/SGPageWash.m" \
     "$SRC/Core/SGViewTree.m" "$SRC/Core/SGGlass.m" "$SRC/Core/SGGlassTouch.m" "$HERE/../glass-choices/legacy-renderer.m" \
     "$SRC/Shared/ContextMenu/MenuLayout.m" "$SRC/Shared/AudioEffects/AudioEffectsPresets.m" "$SRC/Shared/AudioEffects/AudioEffectsSettings.m" \
     -DSG_VERSION=\"test\" -framework OSLog -framework UniformTypeIdentifiers -framework Symbols \

@@ -51,6 +51,9 @@ void SGPickColor(NSString *name, NSInteger initial, void (^picked)(NSInteger)) {
 
 id<SGPageTheme> SGPageColors;
 BOOL SGNativeUI(void) { return YES; }
+BOOL SGRedesignedUI(void) { return NO; }
+NSBundle *SGResourceBundle(void) { return NSBundle.mainBundle; }
+BOOL SGEnabled(NSString *key) { return SGFlag(key, YES); }
 BOOL SGFlag(NSString *key, BOOL fallback) { return [key isEqual:SGKeyAmoled] || [key isEqual:SGKeyAlbumBackdrop] || fallback; }
 BOOL SGHidden(NSString *key) { return NO; }
 BOOL SGAlbumDownloadMoves(UIView *more, UIView *download) { return NO; }

@@ -245,6 +245,7 @@ UIColor *SGRAccentColor(void) { return nil; }
 SGRPlayerBackgroundKind SGRPlayerBackground(void) {
     return [NSUserDefaults.standardUserDefaults integerForKey:SGRKeyPlayerBackground];
 }
+SGRPlayerBackgroundKind SGRPlayerRenderedBackground(void) { return SGRPlayerBackground(); }
 BOOL SGRPlayerTrackHasNoClip(void) { return [SGURIString(state.track.URI) isEqual:@"spotify:track:no-clip"]; }
 BOOL SGRPlayerNoClipHoldEnabled(void) { return NO; }
 void SGRPlayerConfigureField(SGRArtworkField *field, BOOL withoutClip) {

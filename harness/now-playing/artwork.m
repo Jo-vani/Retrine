@@ -671,6 +671,7 @@ static void background(NSDictionary *values) {
     [NSNotificationCenter.defaultCenter postNotificationName:NSUserDefaultsDidChangeNotification object:nil];
 }
 
+extern void harnessEvictPreviews(void);
 #include "publication-check.inc"
 
 NSNotificationName const SGPlayerSpeedDidChangeNotification = @"spotifyglass.player.speedChanged";
@@ -689,7 +690,6 @@ void HarnessArtDispatch(dispatch_queue_t queue, dispatch_block_t block) {
     }
 }
 extern void harnessAfterClipRequests(dispatch_block_t marker);
-extern void harnessEvictPreviews(void);
 extern int64_t harnessRowDelay;
 extern BOOL harnessPlaying;
 extern double harnessRate;

@@ -1,4 +1,6 @@
 #import "SGAppBackgroundView.h"
+#import "Core/SGVisualMode.h"
+#import "Core/SGPowerMode.h"
 #import "SGAppBackground.h"
 #import "SGAppBackgroundStore.h"
 #import "SGAppBackgroundPhoto.h"
@@ -73,6 +75,8 @@ static NSInteger pictureSample(CGImageRef image, CGFloat aspect, BOOL light) {
     _sampleAspect = aspect;
     NSInteger rgb = pictureSample((__bridge CGImageRef)_picture.contents, aspect, _light);
     _picture.opacity = 1 - SGBackgroundBlend(rgb, _light, _target);
+    if (SGBackgroundEffectiveMode() == SGBackgroundScene)
+        _picture.opacity = MIN(_picture.opacity, SGModeSceneOpacity(UIAccessibilityDarkerSystemColorsEnabled()));
     _region.sublayers.firstObject.opacity = _picture.opacity;
 }
 
@@ -129,6 +133,7 @@ static NSInteger pictureSample(CGImageRef image, CGFloat aspect, BOOL light) {
     if (mode == SGBackgroundSolid) color = SGColorRGB(SGConstrainRGB(SGBackgroundRGB(), light, target));
     else if (mode == SGBackgroundPhoto) image = SGBackgroundPhotoImage();
     else if (mode == SGBackgroundArtwork) image = SGCurrentArtwork();
+    else if (mode == SGBackgroundScene) image = SGModeWallpaper();
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
     if (image.CGImage) {
@@ -145,7 +150,7 @@ static NSInteger pictureSample(CGImageRef image, CGFloat aspect, BOOL light) {
         _sampleAspect = 0;
         [_picture removeAnimationForKey:@"artwork"];
         [copy removeAnimationForKey:@"artwork"];
-        if (contents && self.window && mode == SGBackgroundArtwork && !UIAccessibilityIsReduceMotionEnabled()) {
+        if (contents && self.window && mode == SGBackgroundArtwork && !UIAccessibilityIsReduceMotionEnabled() && !SGOptimizedModeActive()) {
             CATransition *fade = [CATransition animation];
             fade.type = kCATransitionFade;
             fade.duration = 0.3;

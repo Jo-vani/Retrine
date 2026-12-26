@@ -1,4 +1,5 @@
 #import "PlayerCoverCD.h"
+#import "Core/SGPowerMode.h"
 #import "Shared/AnimatedArtwork/SGAlbumCovers.h"
 
 // Zero lets Core Animation choose the commit time, even on a frozen rotor.
@@ -81,7 +82,7 @@ static CAShapeLayer *sheen(CALayer *parent, CGFloat white, CGFloat alpha) {
     [_discRotor.layer addAnimation:spin forKey:@"rotation"];
     NSMutableArray *tokens = [NSMutableArray array];
     __weak typeof(self) weakSelf = self;
-    for (NSNotificationName name in @[UIAccessibilityReduceMotionStatusDidChangeNotification, UIApplicationWillResignActiveNotification,
+    for (NSNotificationName name in @[UIAccessibilityReduceMotionStatusDidChangeNotification, SGOptimizedModeDidChange, UIApplicationWillResignActiveNotification,
                                       UIApplicationDidEnterBackgroundNotification, UIApplicationDidBecomeActiveNotification]) {
         [tokens addObject:[NSNotificationCenter.defaultCenter addObserverForName:name object:nil queue:nil usingBlock:^(NSNotification *note) {
             dispatch_async(dispatch_get_main_queue(), ^{ [weakSelf environmentChanged:note.name]; });
@@ -153,7 +154,7 @@ static CAShapeLayer *sheen(CALayer *parent, CGFloat white, CGFloat alpha) {
     else layer.beginTime = [layer.superlayer convertTime:CACurrentMediaTime() fromLayer:nil] - target;
 }
 - (void)updateRotation {
-    BOOL run = _playbackVisible && self.window && !_resigning && !UIAccessibilityIsReduceMotionEnabled() &&
+    BOOL run = _playbackVisible && self.window && !_resigning && !UIAccessibilityIsReduceMotionEnabled() && !SGOptimizedModeActive() &&
         UIApplication.sharedApplication.applicationState == UIApplicationStateActive;
     CALayer *layer = _discRotor.layer;
     if (run == (layer.speed != 0)) return;

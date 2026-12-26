@@ -150,6 +150,7 @@ static NSUInteger selectedChoiceIndex(NSString *key, NSUInteger count, NSInteger
                        footer:(NSString *)footer fallback:(NSInteger)fallback chosen:(void (^)(NSInteger index))chosen;
 @property (nonatomic) BOOL needsRestart;
 @property (nonatomic, copy) void (^willChange)(void);
+@property (nonatomic, copy) UIImage *(^thumbnail)(NSUInteger index);
 @end
 
 @implementation SGChoicePage {
@@ -205,6 +206,15 @@ static NSUInteger selectedChoiceIndex(NSString *key, NSUInteger count, NSInteger
     UITableViewCell *cell = SGDequeueCell(table, @"choice");
     NSUInteger index = (NSUInteger)path.row;
     SGFillCell(cell, _choices[index], index < _notes.count ? _notes[index] : nil, nil, nil);
+    if (_thumbnail) {
+        UIListContentConfiguration *content = (id)cell.contentConfiguration;
+        content.image = _thumbnail(index);
+        content.imageProperties.maximumSize = CGSizeMake(36, 60);
+        content.imageProperties.reservedLayoutSize = CGSizeMake(36, 60);
+        content.imageProperties.cornerRadius = 6;
+        content.imageProperties.tintColor = SGGrey();
+        cell.contentConfiguration = content;
+    }
     cell.selectionStyle = UITableViewCellSelectionStyleDefault;
     if (index == selectedChoiceIndex(_key, _choices.count, _fallback)) {
         UIImageView *tick = SGSymbolView(@"checkmark", 13, UIImageSymbolWeightSemibold, 16);
@@ -245,6 +255,7 @@ SGModRow *SGChoiceRow(NSString *title, NSString *subtitle, NSString *key, NSArra
     row.page = ^UIViewController *{
         SGChoicePage *page = [[SGChoicePage alloc] initWithTitle:title key:key choices:choices notes:weakRow.choiceNotes footer:weakRow.choiceFooter fallback:fallback chosen:weakRow.chosen];
         page.needsRestart = weakRow.needsRestart;
+        page.thumbnail = weakRow.choiceThumbnail;
         page.willChange = weakRow.willChange;
         return page;
     };
@@ -1361,6 +1372,11 @@ static BOOL sameText(NSString *a, NSString *b) {
             continue;
         }
         UIView *end = SGEndWithoutInfo(cell.accessoryView);
+        if (row.readSwitch && [end isKindOfClass:UISwitch.class]) {
+            UISwitch *toggle = (UISwitch *)end;
+            if (!toggle.tracking) toggle.on = row.readSwitch();
+            continue;
+        }
         if ((row.page || (row.action && row.actionStyle == SGActionStyleEdit)) && row.value) {
             NSString *text = row.value();
             UILabel *shown = (UILabel *)end.subviews.firstObject;

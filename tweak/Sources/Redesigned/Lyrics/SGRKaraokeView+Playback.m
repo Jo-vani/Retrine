@@ -100,6 +100,8 @@ static int compareVoiceEvents(const void *a, const void *b) {
 }
 
 - (void)frameRateChanged {
+    for (SGRKaraokeLineView *row in _shown.allValues) [row refreshPowerMode];
+    if (_link) _link.preferredFrameRateRange = lyricsFrameRate();
     // Reinstall an open break's animations on the same timeline with the new range.
     _dotsLine = -1;
     if (_dots.superview && SGViewForegroundActive(self)) [self placeBreak];

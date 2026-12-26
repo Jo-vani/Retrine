@@ -30,6 +30,7 @@ BOOL SGRPlayerLyricLineOn(void) { return NO; }
 BOOL SGRedesignedUI(void) { return YES; }
 static BOOL simplify;
 BOOL SGFlag(NSString *key, BOOL fallback) { return [key isEqual:SGKeyLyricsSimplifyTitles] ? simplify : fallback; }
+BOOL SGEnabled(NSString *key) { return SGFlag(key, YES); }
 static NSInteger badgeStyle = -1;
 static NSUInteger badgeReads;
 NSInteger SGInt(NSString *key, NSInteger fallback) {
@@ -353,6 +354,9 @@ static BOOL shownWhole(UIView *view) {
 }
 
 static void checkQuietFade(UIView *view, NSArray<NSNumber *> *steps) {
+    // A main-queue barrier alone does not commit the previous stack layout and its bounds notifications.
+    [view.window layoutIfNeeded];
+    [CATransaction flush];
     settle();
     NSUInteger before = badgeReads;
     for (NSNumber *step in steps) {

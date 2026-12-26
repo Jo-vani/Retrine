@@ -27,6 +27,7 @@
 #import <AVFoundation/AVFoundation.h>
 #import <CoreImage/CoreImage.h>
 #import "Core/SGCore.h"
+#import "Redesigned/Kit/SGRModeFinish.h"
 #import "Settings/SGPageStyle.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "Redesigned/Kit/SGRPass.h"
@@ -978,6 +979,7 @@ static NSString *discMotionHold(void) {
     BOOL roundCover = _pageStyle == SGRPageRound;
     CGFloat radius = roundCover ? card.size.width / 2 : _disc ? kSleeveRadius : SGRRadiusHeaderCover;
     if ((beside && !sidewaysDisc) || _fullCover) {
+        SGRModeRemoveReflection(_extension ?: _picture);
         (_extension ?: _picture).layer.cornerRadius = 0;
         if (beside) {
             self.content.transform = CGAffineTransformIdentity;
@@ -994,6 +996,10 @@ static NSString *discMotionHold(void) {
         holder.layer.cornerRadius = radius;
         holder.layer.cornerCurve = roundCover ? kCACornerCurveCircular : kCACornerCurveContinuous;
         holder.clipsToBounds = YES;
+        if (SGCurrentVisualMode() && !_disc) {
+            SGRModeFinishCover(holder);
+            radius = holder.layer.cornerRadius;
+        }
         if (_extension) _picture.frame = _extension.bounds;
         _shadow.hidden = bleeds;
     }

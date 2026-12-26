@@ -73,7 +73,7 @@ static UIView *SGRNowPlayingCardSource(UIView **glass) {
 #define SGShapeGlass(view, radius, dark)
 #define SGLog(...) ((void)0)
 static BOOL allowPull = YES;
-static BOOL SGEnabled(NSString *key) { return allowPull; }
+BOOL SGEnabled(NSString *key) { return allowPull; }
 static __weak UIView *expectedOverlay;
 static __weak id retiredMorph;
 static NSUInteger retirements;

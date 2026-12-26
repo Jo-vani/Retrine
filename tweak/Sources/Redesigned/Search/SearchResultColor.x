@@ -16,6 +16,7 @@
 // The list owns the displayed color across typing updates. A refresh invalidates the pending read, not the surface
 // behind the next result. Leaving the page or a layout with no results releases both stretches and the card.
 #import "Core/SGCore.h"
+#import "Redesigned/Kit/SGRModeFinish.h"
 #import "Redesigned/Kit/SGRPalette.h"
 #import "Redesigned/Kit/SGRHeaderInfo.h"
 #import "Redesigned/Kit/SGRRestingCovers.h"
@@ -463,7 +464,15 @@ static BOOL isCover(UIView *view) {
 
 // Spotify gives a cover square corners and an artist's picture a circle, on the image view or on a holder of its
 // size around it. Only the square takes the thumbnail radius.
+static BOOL shapingResult;
 static void roundCover(UIView *art, UIView *cell) {
+    if (SGCurrentVisualMode()) {
+        shapingResult = YES;
+        if (((UIImageView *)art).image.isSymbolImage) SGRModeRemoveReflection(art);
+        else SGRModeFinishCover(art);
+        shapingResult = NO;
+        return;
+    }
     CGSize size = art.bounds.size;
     CGFloat side = MIN(size.width, size.height);
     NSMutableArray<UIView *> *frames = [NSMutableArray arrayWithObject:art];
@@ -526,7 +535,8 @@ static void fitCard(SGRSearchCard *card) {
     });
 }
 - (void)observeValueForKeyPath:(NSString *)path ofObject:(id)object change:(NSDictionary *)change context:(void *)context {
-    if ([path isEqual:@"cornerRadius"] && [change[NSKeyValueChangeNewKey] doubleValue] == SGRRadiusThumb) return;
+    if ([path isEqual:@"cornerRadius"] && (SGCurrentVisualMode() ? (NSThread.isMainThread && shapingResult) :
+        [change[NSKeyValueChangeNewKey] doubleValue] == SGRRadiusThumb)) return;
     if (NSThread.isMainThread) [self refresh:path];
     else dispatch_async(dispatch_get_main_queue(), ^{ [self refresh:path]; });
 }
@@ -831,7 +841,10 @@ static void styleRow(UICollectionViewCell *cell) {
         if (!(wash.row == cell && wash.card.superview == cell))
             themeResultRow(cell, query, nil, sg_color && [query.accessibilityIdentifier isEqual:kSuggestionRow] ? nil : linesIn(cell));
     }
-    if (!sg_color && !sg_topCard) return;
+    if (!sg_color && !sg_topCard) {
+        if (result && SGCurrentVisualMode()) roundCovers(cell);
+        return;
+    }
     if (sg_color) styleSuggestion(cell, objc_getAssociatedObject(cell, &kPillNatural) ? nil : text, field.text);
     SGRSearchWash *wash = objc_getAssociatedObject(cell, &kRow);
     if (wash.row == cell) styleCard(wash, result);
@@ -1122,8 +1135,15 @@ static NSHashTable<UICollectionView *> *resultLists;
 }
 - (void)prepareForReuse {
     UICollectionViewCell *cell = (id)self;
-    if (SGRThemeStyle && [cell.superview isKindOfClass:sg_listClass] && resultList((id)cell.superview))
-        SGForEachView(cell, ^(UIView *view) { SGRThemeStyle(view, nil, nil); });
+    if ((SGRThemeStyle || SGCurrentVisualMode()) && [cell.superview isKindOfClass:sg_listClass] && resultList((id)cell.superview))
+        SGForEachView(cell, ^(UIView *view) {
+            if (SGRThemeStyle) SGRThemeStyle(view, nil, nil);
+            if (SGCurrentVisualMode() && [view isKindOfClass:UIImageView.class]) {
+                shapingResult = YES;
+                SGRModeRemoveReflection(view);
+                shapingResult = NO;
+            }
+        });
     resetActions((UICollectionViewCell *)self);
     unfold(cell);
     objc_setAssociatedObject(cell, &kTopKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -1172,7 +1192,7 @@ static NSHashTable<UICollectionView *> *resultLists;
             }];
         }
         %init(ResultLists, SGRResultList = sg_listClass);
-        if (sg_color || sg_topCard) {
+        if (sg_color || sg_topCard || SGCurrentVisualMode()) {
             %init(ResultImages);
         }
     }

@@ -1,4 +1,5 @@
 #import "SGMarquee.h"
+#import "Core/SGPowerMode.h"
 
 static const CGFloat kSpeed = 30, kFade = 16, kGap = 40;
 static const CFTimeInterval kRest = 3, kStartFade = 0.25;
@@ -110,6 +111,8 @@ static void ensureMarqueeActivityObserver(void) {
     [self applyPauseState];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(setNeedsLayout)
                                                name:UIAccessibilityReduceMotionStatusDidChangeNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(setNeedsLayout)
+                                               name:SGOptimizedModeDidChange object:nil];
     return self;
 }
 
@@ -214,7 +217,7 @@ static void ensureMarqueeActivityObserver(void) {
         _measuredWidth = ceil([_label sizeThatFits:CGSizeMake(CGFLOAT_MAX, CGFLOAT_MAX)].width);
         _rightToLeft = readsRightToLeft(_label.text);
     }
-    BOOL scrolls = size.width > 0 && _measuredWidth - size.width > 0.5 && !UIAccessibilityIsReduceMotionEnabled() && self.window;
+    BOOL scrolls = size.width > 0 && _measuredWidth - size.width > 0.5 && !UIAccessibilityIsReduceMotionEnabled() && self.window && !SGOptimizedModeActive();
     NSLineBreakMode breaks = scrolls ? NSLineBreakByClipping : NSLineBreakByTruncatingTail;
     if (_label.lineBreakMode != breaks) _label.lineBreakMode = _copy.lineBreakMode = breaks;
     CGFloat width = scrolls ? _measuredWidth : size.width;

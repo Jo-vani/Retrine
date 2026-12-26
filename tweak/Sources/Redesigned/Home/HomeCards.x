@@ -10,6 +10,7 @@
 //                                  through (Discovery_MediumDensityCardKit.TranscriptView, :500) stays, as it is
 //                                  without the redesign: taken off, the card had nothing to say
 #import "Core/SGCore.h"
+#import "Redesigned/Kit/SGRModeFinish.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "Redesigned/Player/Player.h"
 #import "Home.h"
@@ -29,6 +30,11 @@ static void roundCorners(UIView *view, CGFloat radius) {
 
 static void roundCover(UIView *card) {
     UIView *holder = SGRFindByIdentifier(card, @"Encore.ImageView", &kImageKey);
+    if (SGCurrentVisualMode()) {
+        if (CGRectIsEmpty(holder.bounds) || holder.bounds.size.width >= 36) SGRModeFinishCover(holder);
+        else SGRModeRemoveReflection(holder);
+        return;
+    }
     if (holder.bounds.size.width < kCoverMinWidth) return;
     for (UIView *sub in holder.subviews) {
         if (![sub isKindOfClass:UIImageView.class]) continue;
@@ -153,6 +159,7 @@ static void style(UIView *button) {
         settle(button);
         SGRHomeStyleLargeCard(button);
         CGFloat radius = SGRHomeShortcutGlass() ? SGRHomeTileRadius : SGRRadiusCover;
+        if (SGCurrentVisualMode() == SGModePixelCity || SGAeroMode()) radius = 2;
         roundCorners(button, radius);
         if (button.superview.layer.cornerRadius > 0) roundCorners(button.superview, radius);
         if (SGRHomeShowcase()) recognizeGrid(button);

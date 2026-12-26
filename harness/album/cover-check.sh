@@ -58,6 +58,10 @@ PLIST
     if [ "$dir" = "$OUT/baseline/hero" ]; then baseline=1; fi
     countdown=""
     if [ "$baseline" = 0 ]; then countdown="$SRC/Redesigned/Album/AlbumCountdown.m"; fi
+    modes=""
+    if [ "$baseline" = 0 ] || [ -f "$SRC/Core/SGVisualMode.m" ]; then
+        modes="$SRC/Core/SGVisualMode.m $SRC/Redesigned/Kit/SGRModeCover.m"
+    fi
     pages=""
     if [ "$baseline" = 0 ] || [ -f "$SRC/Redesigned/Album/ShowPage.m" ]; then
         pages="$SRC/Redesigned/Kit/SGRDiscView.m $SRC/Redesigned/Kit/SGRDrawnCover.m $SRC/Shared/Navigation/TabIcons.m"
@@ -82,6 +86,7 @@ PLIST
         "$SRC/Redesigned/Kit/SGRPlayingBarsView.m" "$HERE/../shared/bars-player.m" \
         "$SRC"/Core/SGLog.m "$SRC"/Core/SGPrefs.m "$SRC"/Core/SGViewTree.m "$SRC"/Core/SG*Glass*.m "$SRC"/Core/SGFileHash.m \
         "$SRC"/Core/SGBackdrop.m "$SRC"/Core/SGFlagForce.m "$SRC"/Core/SGUIMode.m "$HERE/../page-style-with-presenter-stubs.m" \
+        $modes \
         "$SRC"/Redesigned/Kit/SGRTokens.m "$SRC"/Redesigned/Kit/SGRPalette.m "$field" "$SRC"/Redesigned/Kit/SGRFlow.m \
         "$SRC/Shared/TrackColors/TrackInk.m" \
         "$SRC"/Redesigned/Kit/SGRFluid.m "$SRC"/Redesigned/Kit/SGRFluidGPU.m "$SRC"/Shared/AnimatedArtwork/SGMotionCatalog.m "$SRC"/Shared/Lyrics/LyricsLanguage.m -framework NaturalLanguage -Wl,-dead_strip \

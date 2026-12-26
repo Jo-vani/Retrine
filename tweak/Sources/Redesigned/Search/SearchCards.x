@@ -8,6 +8,7 @@
 // set on every pass (Encore_LayoutKit.Box's fields, and -[Box layoutSubviews] calling setPath: and setFillColor:,
 // 2026-09-17). Read the color off that layer and leave it intact behind the opaque plate.
 #import "Core/SGCore.h"
+#import "Redesigned/Kit/SGRModeFinish.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "Search.h"
 
@@ -125,6 +126,7 @@ static dispatch_block_t savedCorners(UIView *view) {
     BOOL clipped = view.clipsToBounds;
     return ^{
         UIView *target = weakView;
+        SGRModeRemoveReflection(target);
         target.layer.cornerRadius = radius;
         target.layer.cornerCurve = curve;
         target.clipsToBounds = clipped;
@@ -466,7 +468,8 @@ static void style(UIView *box) {
         parts.cover = cover;
         parts.restoreCover = savedCorners(cover);
     }
-    if (cover) {
+    if (cover && SGCurrentVisualMode()) SGRModeFinishCover(cover);
+    else if (cover) {
         roundCorners(cover, featured ? SGRRadiusCover : SGRRadiusThumb);
         cover.clipsToBounds = YES;
     }

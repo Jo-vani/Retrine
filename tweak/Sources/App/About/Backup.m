@@ -2,6 +2,9 @@
 #import <OSLog/OSLog.h>
 #import <sys/utsname.h>
 #import "Core/SGCore.h"
+#import "Core/SGPowerMode.h"
+#import "Core/SGVisualMode.h"
+#import "Core/SGAccentWash.h"
 #import "Core/SGDataRoot.h"
 #import "Shared/AdBlock/AdBlock.h"
 #import "Shared/AnimatedArtwork/SGArtworkSources.h"
@@ -302,6 +305,7 @@ static BOOL streamSwitch(NSString *key) {
 }
 
 static Class settingClass(NSString *key, NSDictionary *registered) {
+    if ([key isEqual:SGKeyVisualMode] || [key isEqual:SGKeyModePlayerBackground]) return NSNumber.class;
     if ([key isEqual:SGRKeyArtistReleaseOverrides]) return NSDictionary.class;
     if ([key isEqual:SGKeyAppBackgroundMode] || [key isEqual:SGKeyAppBackgroundRGB]) return NSNumber.class;
     if (streamSwitch(key) || [key isEqual:SGKeyPopularLimit]) return NSNumber.class;
@@ -428,6 +432,11 @@ static BOOL songRecords(NSDictionary *songs) {
 
 static BOOL importable(NSString *key, id value, NSDictionary *registered) {
     if (!isSetting(key)) return NO;
+    if ([key hasPrefix:SGAccentWashKeyPrefix]) {
+        NSString *rgb = [key substringFromIndex:SGAccentWashKeyPrefix.length];
+        return rgb.length == 6 && [rgb rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@"0123456789ABCDEF"].invertedSet].location == NSNotFound &&
+            ([value isEqual:@0] || [value isEqual:@1]);
+    }
     NSString *textLook = @"spotifyglass.redesign.lyricsTextLook.";
     NSString *pipBackground = @"spotifyglass.lyrics.pip.background.";
     NSString *lockBackground = SGLyricsBackgroundLockScreen @".";
@@ -491,12 +500,15 @@ static BOOL importable(NSString *key, id value, NSDictionary *registered) {
         [key isEqual:SGRKeyAlbumDiscVideo] || [key isEqual:SGRKeyArtistLogoTilt] ||
         [key isEqual:SGKeyQueueToastSwipe] || [key isEqual:SGKeyLiveActivityExplicitBadge] ||
         [key isEqual:SGRKeyPlayerHideDislike] || [key isEqual:SGRKeyPlayerHideAIChat] ||
+        [key isEqual:SGKeyOptimizeLowPower] || [key isEqual:SGRKeyPlayerControlsBlur] ||
         [key isEqual:SGRKeyPlayerDeviceSymbols] || [key isEqual:SGRKeyPlayerDeviceSpeakerIcon] ||
         [key isEqual:SGKeyShaderPort] || [key isEqual:SGKeyShaderPortHeatOverride] ||
         [key isEqual:SGKeyShaderPortCardTrace])
         return [value isEqual:@0] || [value isEqual:@1];
     Class kind = settingClass(key, registered);
     if (!kind || ![value isKindOfClass:kind]) return NO;
+    if ([key isEqual:SGKeyVisualMode]) return SGBackgroundValidNumber(value, SGModeCount - 1);
+    if ([key isEqual:SGKeyModePlayerBackground]) return SGBackgroundValidNumber(value, SGRPlayerBackgroundScene);
     if ([key isEqual:SGRKeyLook]) return SGBackgroundValidNumber(value, SGRLookBubbles);
     if ([key isEqual:SGRKeyPlayerStyle]) return SGBackgroundValidNumber(value, SGRPlayerStyleWater);
     if ([key isEqual:SGKeyLockScreenLyricsStyle]) return SGBackgroundValidNumber(value, SGLyricsClipChat);

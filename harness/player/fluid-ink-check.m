@@ -7,6 +7,7 @@
 NSInteger SGInt(NSString *key, NSInteger fallback) { return fallback; }
 void SGSetInt(NSString *key, NSInteger value) {}
 BOOL SGFlag(NSString *key, BOOL fallback) { return fallback; }
+BOOL SGEnabled(NSString *key) { return SGFlag(key, YES); }
 UIColor *SGRAccentColor(void) { return UIColor.greenColor; }
 CFTimeInterval SGPlayerRenderHoldEnds(void) { return 0; }
 void SGRObservePlayerTransition(id owner, void (^changed)(id)) {}

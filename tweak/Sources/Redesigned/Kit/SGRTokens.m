@@ -2,6 +2,7 @@
 #import "SGRTokens.h"
 #import "SGRAccent.h"
 #import "SGRMotionBudget.h"
+#import "Core/SGPowerMode.h"
 #import "Redesigned/Theme/SGRTheme.h"
 
 SGRThemePalette *(*SGRThemeForView)(UIView *);
@@ -124,7 +125,7 @@ SGRMotionMode SGRCurrentMotion(void) {
 }
 
 BOOL SGRReduceMotion(void) {
-    return SGRCurrentMotion() == SGRMotionReduced;
+    return SGOptimizedModeActive() || SGRCurrentMotion() == SGRMotionReduced;
 }
 
 BOOL SGRReduceTransparency(void) {

@@ -1,4 +1,5 @@
 #import "TabBarLens.h"
+#import "Redesigned/Kit/SGRModeFinish.h"
 #import "Redesigned/Kit/SGRTokens.h"
 #import "TabBarGeometry.h"
 #import "TabBarKeyframeReduction.h"
@@ -75,12 +76,14 @@ static id inkMesh(CGSize size, CGRect lens) {
     CAShapeLayer *_cutout;
     BOOL _meshFailed, _warped;
 }
++ (Class)layerClass { return SGCurrentVisualMode() ? CAGradientLayer.class : [super layerClass]; }
 - (instancetype)initWithFrame:(CGRect)frame {
     if (!(self = [super initWithFrame:frame])) return nil;
     self.userInteractionEnabled = NO;
     self.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
     self.layer.cornerCurve = kCACornerCurveContinuous;
-    self.backgroundColor = [UIColor colorWithWhite:1 alpha:.16];
+    if (SGCurrentVisualMode()) SGRModeGradient((CAGradientLayer *)self.layer, SGRModeSelection);
+    else self.backgroundColor = [UIColor colorWithWhite:1 alpha:.16];
     _accentMask = [CALayer layer];
     _accentMask.backgroundColor = UIColor.blackColor.CGColor;
     _accentMask.cornerCurve = kCACornerCurveContinuous;
@@ -120,6 +123,7 @@ static id inkMesh(CGSize size, CGRect lens) {
 }
 - (void)dealloc { [NSNotificationCenter.defaultCenter removeObserver:_background]; }
 - (void)place:(CGRect)rect raised:(BOOL)raised animate:(BOOL)animate {
+    if (SGCurrentVisualMode()) raised = NO;
     CGRect previous = self.frame;
     CALayer *shown = self.layer.presentationLayer;
     CGRect from = shown ? shown.frame : previous;
@@ -152,6 +156,8 @@ static id inkMesh(CGSize size, CGRect lens) {
         }
     } else [self clearHeldInk];
     self.layer.cornerRadius = _accentMask.cornerRadius = SGRTabRoundedRadius(rect.size.width,rect.size.height,rect.size.height/2);
+    if (SGCurrentVisualMode() == SGModePixelCity) self.layer.cornerRadius = _accentMask.cornerRadius = 1;
+    if (SGAeroMode()) self.layer.cornerRadius = _accentMask.cornerRadius = MIN(15, rect.size.height/2);
     if (_pane) {
         _pane.frame = self.bounds;
         SGShapeGlass(_pane,self.layer.cornerRadius,YES);

@@ -1,6 +1,7 @@
 // The scheduler runs 20 opportunities per simulated second. Its physical switch is independent
 // of what Spotify sees through isPaused. The playback clock keeps advancing during suppression.
 #import "Player.h"
+#import "Core/SGVisualMode.h"
 #import "Shared/Player/PlayerState.h"
 #import "Redesigned/Kit/SGRRestyle.h"
 #import "Redesigned/Theme/SGRTheme.h"

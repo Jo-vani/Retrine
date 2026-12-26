@@ -16,6 +16,7 @@
 #import <stdatomic.h>
 #import <objc/runtime.h>
 #import "Core/SGCore.h"
+#import "Core/SGPowerMode.h"
 #import "Core/SGFileHash.h"
 #import "Core/SGDataRoot.h"
 #import "LockScreenLyrics.h"
@@ -890,7 +891,7 @@ static NSTimeInterval update(NSString *preparedID, UIImage *preview) {
         // frame: a phone already hot, or saving power, gets the still over the cover, as Sing.x keeps its model below
         // Serious, and the chosen look back once it cools or Low Power Mode is off.
         if ((motion || style == SGLyricsClipAnimated) && (NSProcessInfo.processInfo.thermalState >= NSProcessInfoThermalStateSerious
-                                                       || NSProcessInfo.processInfo.lowPowerModeEnabled)) {
+                                                       || NSProcessInfo.processInfo.lowPowerModeEnabled || SGOptimizedModeActive())) {
             static CFAbsoluteTime told;
             if (CFAbsoluteTimeGetCurrent() - told > 60) SGLog(@"lock lyrics: the phone is hot or saving power, the lines go still over the cover");
             told = CFAbsoluteTimeGetCurrent();
@@ -1228,7 +1229,8 @@ static void startLyricsArtwork(BOOL replay) {
         // A hot phone, or Low Power Mode, puts the lines still over the cover, and the chosen look comes back after,
         // paused too: the paused line's offer changes. A clip of many frames drawn ahead, queued or under way, is let
         // go from Fair up or in Low Power Mode, as scheduleAhead no longer starts one there; the line showing keeps its own.
-        for (NSNotificationName name in @[NSProcessInfoThermalStateDidChangeNotification, NSProcessInfoPowerStateDidChangeNotification]) {
+        for (NSNotificationName name in @[NSProcessInfoThermalStateDidChangeNotification, NSProcessInfoPowerStateDidChangeNotification,
+                                         SGOptimizedModeDidChange]) {
         [NSNotificationCenter.defaultCenter addObserverForName:name object:nil queue:nil
                                                     usingBlock:^(NSNotification *note) {
             dispatch_async(dispatch_get_main_queue(), ^{

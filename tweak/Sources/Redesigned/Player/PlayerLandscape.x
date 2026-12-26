@@ -403,7 +403,7 @@ static UIButton *controlButton(NSString *symbol, CGFloat size, NSString *label, 
 }
 
 - (void)syncBackground:(SPTPlayerState *)state {
-    SGRPlayerBackgroundKind kind = SGRPlayerBackground();
+    SGRPlayerBackgroundKind kind = SGRPlayerRenderedBackground();
     if (kind != _background) {
         _background = kind;
         [_backdrop removeFromSuperview];

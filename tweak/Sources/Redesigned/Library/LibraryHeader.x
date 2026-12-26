@@ -72,6 +72,7 @@
 #import "Redesigned/ContextMenu/ContextMenu.h"
 #import "Library.h"
 #import "Redesigned/Home/SGRPageAmbient.h"
+#import "Core/SGPageWash.h"
 #import "Redesigned/Kit/SGRPass.h"
 #import "Redesigned/Theme/SGRTheme.h"
 #import "Shared/AppBackground/SGAppBackgroundView.h"
@@ -703,6 +704,7 @@ static void reconcileChildPass(UIScrollView *list, UIView *page, UIView *header)
 static void layoutRoot(UIView *page) {
     if (SGRThemeStyle) SGRLibraryThemeList(SGRLibraryListIn(page));
     UIView *header = SGRLibraryRootHeaderIn(page);
+    SGApplyPageWash(SGRLibraryListIn(page), header);
     if (!header) return;
     // 9.2.0's stack sizes the header on a pass of its own, after the page's, so it is laid out first here: the
     // controls are placed against the header's width.
@@ -742,6 +744,7 @@ static void layoutRoot(UIView *page) {
 
 static void layoutFolder(UIView *page) {
     UIView *header = folderHeader(page);
+    SGApplyPageWash(SGRLibraryListIn(page), header);
     if (!header) return;
     if (SGRThemeStyle) SGRLibraryThemeFilters(filterRow(header));
     [header layoutIfNeeded];

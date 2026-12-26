@@ -23,6 +23,7 @@
 #import "Core/SGCore.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "PlayerTheme.h"
+#import "Redesigned/Kit/SGRModeFinish.h"
 #import "Redesigned/Kit/SGRPress.h"
 #import "Redesigned/Kit/SGRRefinements.h"
 #import "Shared/Haptics/Haptics.h"
@@ -112,6 +113,7 @@ static void skipGlyph(UIView *host, NSString *identifier, const void *findKey, N
     });
     SGRPlayerPlaceGlyph(glyph, content, 0);
     // The touches are the button's; the platter goes in with the glyph, under it.
+    SGRModeControl(content, SGRModeSkip, 48);
     SGRPressGlyph(button, glyph, content, kSkipPlatter, SGRPressScale | nudge);
 }
 
@@ -395,9 +397,13 @@ void SGRPlayerPlayGlyphIn(UIView *host) {
     }
 
     // Inside the button, over the disc it replaces, so it follows the button's own press.
-    SGRGlyphView *glyph = SGRPlayerGlyphFor(play, &kGlyphKey, symbolFor(SGRPlayerTransportPaused()), kPlayGlyphSize);
+    CGFloat points = SGCurrentVisualMode() ? round(kPlayGlyphSize * 0.68) : kPlayGlyphSize;
+    SGRGlyphView *glyph = SGRPlayerGlyphFor(play, &kGlyphKey, symbolFor(SGRPlayerTransportPaused()), points);
     SGRPlayerPlaceGlyph(glyph, button, 0);
-    SGRPressGlyph(play, glyph, button, kPlayPlatter, SGRPressScale);
+    SGRModeControl(button, SGRModePlay, 64);
+    if (SGCurrentVisualMode() == SGModePixelCity && SGRThemeStyle)
+        SGRThemeStyle(glyph, SGRThemeForPage(@"player").canvas, nil);
+    SGRPressGlyph(play, glyph, button, SGCurrentVisualMode() ? 64 : kPlayPlatter, SGRPressScale);
     sg_playView = play;
     sg_playButton = button;
     sg_playGlyph = glyph;
@@ -1215,11 +1221,44 @@ static SGRRailSplit restingShare(UISlider *slider, SGRBarRail *rail) {
     return split;
 }
 
+static void shapeRestingRail(SGRBarRail *rail, CGSize size, BOOL wave) {
+    if (size.width < 4 || size.height < 1) return;
+    if (rail.layer.mask && CGSizeEqualToSize(rail.layer.mask.bounds.size, size)) return;
+    CAShapeLayer *mask = [CAShapeLayer layer];
+    mask.frame = (CGRect){CGPointZero, size};
+    UIBezierPath *path = [UIBezierPath bezierPath];
+    NSInteger count = MAX(1, lround(size.width / (wave ? 23 : 14)));
+    CGFloat step = size.width / count, mid = size.height/2;
+    if (wave) {
+        mask.lineWidth = 4;
+        mask.strokeColor = UIColor.blackColor.CGColor;
+        mask.fillColor = nil;
+        [path moveToPoint:CGPointMake(0, mid)];
+        for (NSInteger i = 0; i < count; ++i) {
+            CGFloat y = mid + (i % 2 ? 1 : -1) * (mid - 2) * 4/3;
+            [path addCurveToPoint:CGPointMake((i+1)*step, mid)
+                     controlPoint1:CGPointMake((i+0.36)*step, y) controlPoint2:CGPointMake((i+0.64)*step, y)];
+        }
+    } else {
+        for (NSInteger i = 0; i < count; ++i)
+            [path appendPath:[UIBezierPath bezierPathWithRect:CGRectMake(i*step + 1, 0, step - 2, size.height)]];
+    }
+    mask.path = path.CGPath;
+    rail.layer.mask = mask;
+}
+
 static void placeRestingRail(UISlider *slider, SGRBarRail *rail) {
     if (rail.modelOffset && !tailAppActive(rail)) return;
     if (rail.modelOffset) retireTailAfterSeek(slider, rail);
     if (rail.modelUpdate == SGRApplyingModel) return;
     CGRect track = [slider trackRectForBounds:slider.bounds];
+    BOOL wave = SGCurrentVisualMode() == SGModeBubbles;
+    BOOL pixelated = SGCurrentVisualMode() == SGModePixelCity;
+    if ((wave || pixelated) && track.size.width >= 4 && track.size.height > 0) {
+        CGFloat height = wave ? 14 : 10;
+        track.origin.y = CGRectGetMidY(track) - height/2;
+        track.size.height = height;
+    }
     SGRRailSplit split = restingShare(slider, rail);
     CGFloat share = split.share, scale = slider.window.screen.scale;
     BOOL rtl = reversedRail(slider);
@@ -1237,7 +1276,8 @@ static void placeRestingRail(UISlider *slider, SGRBarRail *rail) {
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
     rail.frame = track;
-    rail.layer.cornerRadius = track.size.height / 2;
+    rail.layer.cornerRadius = wave || pixelated ? 0 : track.size.height / 2;
+    if (wave || pixelated) shapeRestingRail(rail, track.size, wave);
     [rail split:share reversed:rtl size:track.size];
     [CATransaction commit];
 }
@@ -1463,7 +1503,8 @@ static void colorBar(UISlider *slider) {
     if (!rail) return;
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
-    UIColor *ink = SGRPlayerBarFillOver(slider, NO, NO);
+    SGVisualMode mode = SGCurrentVisualMode();
+    UIColor *ink = SGRPlayerBarFillOver(slider, mode != SGModeNormal && mode != SGModeBubbles, NO);
     rail.fill.backgroundColor = ink.CGColor;
     rail.remaining.backgroundColor = SGRPlayerBarTrackOver(slider).CGColor;
     if (sg_mixProgress && !rail.hidden && mountedRail(slider, rail))

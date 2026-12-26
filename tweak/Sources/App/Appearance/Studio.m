@@ -1,6 +1,7 @@
 // Studio.h says what this is.
 #import <QuartzCore/QuartzCore.h>
 #import "Core/SGCore.h"
+#import "Core/SGAccentWash.h"
 #import "Settings/SGModPage.h"
 #import "Settings/SGPageStyle.h"
 #import "Native/Appearance/Appearance.h"
@@ -80,8 +81,7 @@ static NSInteger storedAccent(void) {
 }
 
 static NSInteger shownRGB(void) {
-    NSInteger rgb = storedAccent();
-    return rgb < 0 ? SGSpotifyGreen : rgb;
+    return SGAccentWashRGB(redesign());
 }
 
 static NSInteger presetIndex(void) {
@@ -108,6 +108,7 @@ static void storeAccent(NSInteger rgb, BOOL custom) {
         SGSetInt(SGKeyAccent, rgb);
         if (custom) SGSetInt(SGKeyAccentCustom, rgb);
     }
+    SGRefreshAccentWash();
 }
 
 static void pickCustomAccent(void (^after)(void)) {
@@ -435,10 +436,10 @@ static UILabel *caption(NSString *text) {
         _cover.contentMode = UIViewContentModeCenter;
         _cover.tintColor = accent;
     }
-    UIColor *wash = [accent colorWithAlphaComponent:0.16];
+    UIColor *wash = SGAccentWashForRGB(shownRGB(), 0.14);
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
-    _wash.colors = @[(id)wash.CGColor, (id)[wash colorWithAlphaComponent:0].CGColor];
+    _wash.colors = wash ? @[(id)wash.CGColor, (id)[wash colorWithAlphaComponent:0].CGColor] : nil;
     [CATransaction commit];
     UIImage *sample = colorSample(accent);
     _fill.image = sample;
@@ -877,7 +878,11 @@ static const CGFloat kPreviewHeight = 262;
 }
 @end
 
-UIViewController *SGStudioAppearancePage(NSArray<SGModSection *> *sections, NSString *note) {
-    return [[SGStudioPage alloc] initWithTitle:SGL(@"settings.appearance.title", @"Appearance")
+UIViewController *SGStudioAppearancePage(NSArray<SGModSection *> *sections, NSString *note, SGModRow *wash) {
+    SGStudioPage *page = [[SGStudioPage alloc] initWithTitle:SGL(@"settings.appearance.title", @"Appearance")
         intro:nil sections:sections footer:note];
+    // The stored look may differ from the running look, which owns the global wash notification.
+    __weak SGStudioPage *weakPage = page;
+    wash.changed = ^(BOOL on) { [weakPage refreshPreview]; };
+    return page;
 }

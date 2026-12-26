@@ -63,7 +63,8 @@ static char kExtrasGlassKey;
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(correctionsChanged:) name:SGRLineCorrectionsDidChangeNotification object:nil];
     _correctedRuns = [NSMapTable weakToStrongObjectsMapTable];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(awakeSettingChanged) name:SGRKeyLyricsKeepAwake object:nil];
-    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(frameRateChanged) name:SGRKeyLyricsFullRate object:nil];
+    for (NSNotificationName name in @[SGRKeyLyricsFullRate, SGOptimizedModeDidChange])
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(frameRateChanged) name:name object:nil];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(clearBottomRow) name:SGRKeyLyricsBehindMic object:nil];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(clearTapHighlights) name:SGRKeyLyricsTapHighlight object:nil];
     _fade = karaokeFade();

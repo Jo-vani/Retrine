@@ -4,6 +4,6 @@
 // the colour the restart brings.
 #import <UIKit/UIKit.h>
 
-@class SGModSection;
+@class SGModSection, SGModRow;
 
-UIViewController *SGStudioAppearancePage(NSArray<SGModSection *> *sections, NSString *note);
+UIViewController *SGStudioAppearancePage(NSArray<SGModSection *> *sections, NSString *note, SGModRow *wash);

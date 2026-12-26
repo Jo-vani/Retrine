@@ -77,3 +77,6 @@ BOOL SGRestartPending(void);
 #define SGAppleMusicRed 0xFA2D48
 // Spotify's own green, the token either look's accent replaces.
 #define SGSpotifyGreen 0x1ED760
+#define SGKeyAccent @"spotifyglass.accent"
+#define SGRKeyAccent @"spotifyglass.redesign.accent"
+#define SGRDefaultAccent 0x37F200

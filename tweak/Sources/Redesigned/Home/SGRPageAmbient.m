@@ -1,4 +1,6 @@
 #import "SGRPageAmbient.h"
+#import "Core/SGPowerMode.h"
+#import "Core/SGVisualMode.h"
 #import "Redesigned/Kit/SGRBridges.h"
 #import "Redesigned/Kit/SGRFlow.h"
 #import "Redesigned/Kit/SGRMotionBudget.h"
@@ -46,7 +48,7 @@ static const float restingOpacity = 0.42;
     fade.colors = @[(id)glow.CGColor, (id)glow.CGColor, (id)UIColor.clearColor.CGColor];
     fade.locations = @[@0, @0.35, @1];
     self.layer.mask = fade;
-    for (NSString *name in @[SGRPageAmbientChanged, SGRNowPlayingArtworkDidChangeNotification,
+    for (NSString *name in @[SGRPageAmbientChanged, SGOptimizedModeDidChange, SGRNowPlayingArtworkDidChangeNotification,
                              SGRPlayerVisibilityDidChangeNotification, UIAccessibilityReduceMotionStatusDidChangeNotification,
                              NSProcessInfoPowerStateDidChangeNotification, NSProcessInfoThermalStateDidChangeNotification,
                              UIApplicationWillResignActiveNotification, UIApplicationDidEnterBackgroundNotification,
@@ -170,7 +172,7 @@ static const float restingOpacity = 0.42;
         [_field setColors:palette.flowColors animated:NO];
         _field.hidden = NO;
     }
-    [self setRunning:!_field.hidden && !UIAccessibilityIsReduceMotionEnabled() && !SGRMotionHeldForPowerOrHeat()];
+    [self setRunning:!_field.hidden && !UIAccessibilityIsReduceMotionEnabled() && !SGRMotionHeldForPowerOrHeat() && !SGOptimizedModeActive()];
 }
 
 - (void)didMoveToWindow {
@@ -203,6 +205,7 @@ static const float restingOpacity = 0.42;
 @end
 
 void SGRLayoutPageAmbient(UIView *owner, UIView *page, UIScrollView *list) {
+    if (SGCurrentVisualMode()) return;
     if (![NSUserDefaults.standardUserDefaults boolForKey:SGRKeyPageAmbient]) return;
     SGRPageAmbient *view = objc_getAssociatedObject(owner, &ambientKey);
     if (!page || list == page || ![list isDescendantOfView:page]) {

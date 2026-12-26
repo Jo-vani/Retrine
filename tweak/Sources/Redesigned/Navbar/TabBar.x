@@ -728,7 +728,7 @@ static void syncBarSoon(UIView *stockBar, dispatch_block_t then) {
 @implementation SGRTabBarHost
 - (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
     UIView *hit = [super hitTest:point withEvent:event];
-    return SGBelowiOS26() && hit == self ? nil : hit;
+    return SGRUsesLegacyPlatter() && hit == self ? nil : hit;
 }
 - (UIEdgeInsets)safeAreaInsets {
     UIEdgeInsets insets = [super safeAreaInsets];
@@ -1047,7 +1047,7 @@ static SGRSystemTabBar *makeBar(UIView *stockBar) {
     for (NSString *name in @[SGRKeyTabTint, SGRAccentDidChangeNotification, UIAccessibilityReduceTransparencyStatusDidChangeNotification, SGPageThemeDidChange])
         [NSNotificationCenter.defaultCenter addObserver:bar selector:@selector(refreshTint:) name:name object:nil];
     bar.stockBar = stockBar;
-    if (SGBelowiOS26()) {
+    if (SGRUsesLegacyPlatter()) {
         bar.legacy = [SGRLegacyPlatterView new];
         [bar addSubview:bar.legacy];
     }

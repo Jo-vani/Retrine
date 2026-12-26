@@ -8,6 +8,7 @@
 #import "../album-covers/automatic-stills.h"
 #import "PlayerCoverCD.h"
 #import "Core/SGGlass.h"
+#import "Core/SGPowerMode.h"
 
 static __weak UIView *sg_card, *sg_barArt, *sg_cover, *sg_proxy;
 static UIImage *sg_art;
@@ -96,6 +97,9 @@ UIImage *SGCurrentArtwork(void) { return sg_art; }
 const CGFloat SGRRadiusArtwork = 12;
 BOOL SGRReduceMotion(void) { return sg_reduced; }
 BOOL SGRedesignedUI(void) { return YES; }
+UIColor *SGColorRGB(NSInteger rgb) {
+    return [UIColor colorWithRed:((rgb >> 16) & 255) / 255.0 green:((rgb >> 8) & 255) / 255.0 blue:(rgb & 255) / 255.0 alpha:1];
+}
 BOOL SGRedesignAvailable(void) { return getenv("MORPH_LEGACY") == NULL; }
 UIVisualEffect *SGRGlassEffect(void) { return SGGlassEffect(); }
 static __weak UIView *sg_pane;
@@ -113,6 +117,7 @@ void SGRRestoreInlineGlass(void) { sg_pane.hidden = NO; }
 BOOL SGHidden(NSString *key) { return getenv("MORPH_MUSIC") && strcmp(getenv("MORPH_MUSIC"), "1") == 0; }
 static BOOL sg_pullUp = YES;
 BOOL SGEnabled(NSString *key) {
+    if ([key isEqual:SGKeyOptimizeLowPower]) return NO;
     HARNESS_CHECK([key isEqualToString:@"spotifyglass.redesign.player.pullUp"]);
     return sg_pullUp;
 }

@@ -19,6 +19,7 @@
 #import "Core/SGDataRoot.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "Player.h"
+#import "Core/SGVisualMode.h"
 
 NSNotificationName const SGRPlayerPhotoDidChangeNotification = @"spotifyglass.redesign.player.photoDidChange";
 static const CGFloat kLongestSide = 2048;
@@ -155,10 +156,11 @@ static UIImage *storedPhoto(void) {
     _kind = SGRPlayerBackground();
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
-    _photo.image = _kind == SGRPlayerBackgroundPhoto ? storedPhoto() : nil;
+    _photo.image = _kind == SGRPlayerBackgroundScene ? SGModeWallpaper() : _kind == SGRPlayerBackgroundPhoto ? storedPhoto() : nil;
     [self updateDim];
     [CATransaction commit];
-    _blur.effect = _lyrics && _photo.image ? [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterialDark] : nil;
+    _blur.effect = _lyrics && _photo.image && _kind != SGRPlayerBackgroundScene ?
+        [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterialDark] : nil;
 }
 
 - (void)contrastChanged {
@@ -170,6 +172,11 @@ static UIImage *storedPhoto(void) {
 
 - (void)updateDim {
     CGFloat dim = _photo.image ? SGRPlayerClipDim(sg_photoBright, UIAccessibilityDarkerSystemColorsEnabled(), _lyrics) : 0;
+    if (_kind == SGRPlayerBackgroundScene) {
+        dim = SGCurrentVisualMode() == SGModeAeroDay ? 0.60 : 0.38;
+        if (SGCurrentVisualMode() >= SGModeNightCity) dim = 1 - SGModeSceneOpacity(UIAccessibilityDarkerSystemColorsEnabled());
+        if (_lyrics) dim = MAX(dim, 0.65);
+    }
     _dim.opacity = (float)dim;
     if (self.superview && self.superview == SGRPlayerField()) SGRBackdropInkFollow(0);
 }
@@ -178,7 +185,7 @@ static UIImage *storedPhoto(void) {
     if (lyrics == _lyrics) return;
     if (self.superview && self.superview == SGRPlayerField()) SGRBackdropInkFollow(animated ? SGRCrossfade : 0);
     _lyrics = lyrics;
-    BOOL blurred = lyrics && _photo.image;
+    BOOL blurred = lyrics && _photo.image && _kind != SGRPlayerBackgroundScene;
     __weak SGRPlayerBackdropView *weakSelf = self;
     void (^settled)(void) = ^{
         SGRPlayerBackdropView *view = weakSelf;

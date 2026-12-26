@@ -29,6 +29,7 @@
 // (the creator, and the length line, already in the app's language). Its buttons draw Spotify's glyphs and
 // fire Spotify's own concealed controls, so every action, state and language stays Spotify's.
 #import "Core/SGCore.h"
+#import "Redesigned/Kit/SGRModeFinish.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "PlaylistFocus.h"
 #import "Redesigned/NowPlayingBar/NowPlayingBar.h"
@@ -620,6 +621,10 @@ static void applyHeader(UIView *layout);
     SGRFadeUnderPlayer(_surface, self.squareOnly || !CGRectIsEmpty(_besideFrame) ? nil : self.superview);
     BOOL round = _pageStyle == SGRPageRound;
     _surface.layer.cornerRadius = round ? bounds.size.width / 2 : _pageStyle || _discOn ? SGRRadiusCover : 0;
+    if (SGCurrentVisualMode()) {
+        if (_discOn || (CGRectIsEmpty(_besideFrame) && !_drawnSquare)) SGRModeRemoveReflection(_surface);
+        else SGRModeFinishCover(_surface);
+    }
     _surface.clipsToBounds = _pageStyle != SGRPageClassic || _discOn;
     self.clipsToBounds = !round;
     self.layer.shadowOpacity = round ? 0.35 : 0;
@@ -822,6 +827,8 @@ static void applyHero(UIView *layout, UIView *cover, UIImage *art, UIView *plane
     hero.layer.cornerRadius = hero.drawnSquare ? SGRRadiusHeaderCover : info.leading ? SGRRadiusCover : 0;
     BOOL requestedCard = CGRectIsEmpty(frame) && !SGRPlaylistFullCover() &&
         [cover.accessibilityIdentifier isEqualToString:@"Components.Header.UI.ArtworkImage"];
+    if (requestedCard) SGRModeFinishCover(cover);
+    else SGRModeRemoveReflection(cover);
     hero.autoresizingMask = !art && CGRectIsEmpty(frame) ? UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight
                                                   : UIViewAutoresizingNone;
     if (style && CGRectIsEmpty(frame)) {

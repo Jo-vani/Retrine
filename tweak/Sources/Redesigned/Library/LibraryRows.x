@@ -13,6 +13,7 @@
 // draws one -- a layer rather than a view, since the rows are reused as fast as the list scrolls, with its
 // actions off so a reused row does not slide its line into place.
 #import "Core/SGCore.h"
+#import "Redesigned/Kit/SGRModeFinish.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "Redesigned/Kit/SGRFocus.h"
 #import "Library.h"
@@ -493,7 +494,7 @@ static BOOL likedArtwork(UIView *cell, UIView *art, BOOL grid) {
     } else if (badge.image != SGRLikedArtwork()) SGRPaintLikedTarget(badge);
     badge.hidden = NO;
     badge.alpha = 1;
-    badge.layer.cornerRadius = grid ? SGRRadiusCover : SGRRadiusThumb;
+    badge.layer.cornerRadius = SGCurrentVisualMode() ? 0 : grid ? SGRRadiusCover : SGRRadiusThumb;
     if (!CGRectEqualToRect(badge.frame, art.bounds)) badge.frame = art.bounds;
     if (badge.superview != art) [art addSubview:badge];
     else if (art.subviews.lastObject != badge) [art bringSubviewToFront:badge];
@@ -503,9 +504,13 @@ static BOOL likedArtwork(UIView *cell, UIView *art, BOOL grid) {
 static void style(UIView *cell) {
     UIView *art = artworkIn(cell);
     UIView *thumb = gridArtwork(art) ? nil : art;
-    roundCorners(art, SGRFocus() ? (thumb ? 5 : 8) : (thumb ? SGRRadiusThumb : SGRRadiusCover));
     UIView *item = itemAround(cell, art);
     BOOL action = actionRow(item.accessibilityIdentifier);
+    if (SGCurrentVisualMode() && !action) SGRModeFinishCover(art);
+    else {
+        SGRModeRemoveReflection(art);
+        roundCorners(art, SGRFocus() ? (thumb ? 5 : 8) : (thumb ? SGRRadiusThumb : SGRRadiusCover));
+    }
     watchRow(cell, item, art);
     actionGlass(cell, action && CGSizeEqualToSize(thumb.bounds.size, CGSizeMake(kActionSide, kActionSide)) ? thumb : nil);
     [SGRExtraCovers() libraryRow:cell artwork:thumb];
@@ -521,6 +526,7 @@ static void style(UIView *cell) {
 
 %hook _TtC21YourLibrary_CommonKit47YourLibrarySwipeableCollectionViewCellContainer
 - (void)prepareForReuse {
+    if (SGCurrentVisualMode()) SGRModeRemoveReflection(artworkIn((UIView *)self));
     if (SGRThemeStyle) SGForEachView((UIView *)self, ^(UIView *v) { SGRThemeStyle(v, nil, nil); });
     watchRow((UIView *)self, nil, nil);
     actionGlass((UIView *)self, nil);

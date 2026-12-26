@@ -35,6 +35,7 @@
 #import "Shared/Home/SGHomeFeed.h"
 #import "Redesigned/Radio/RadioBrowser.h"
 #import "SGRPageAmbient.h"
+#import "Core/SGPageWash.h"
 #import "Redesigned/ContextMenu/SGRDropdownController.h"
 
 static char kTitleKey, kCompactTitleKey, kPillGlassKey, kGlassKey, kButtonsKey, kConnectKey, kTintKey, kWatchKey;
@@ -1665,6 +1666,7 @@ static void reconcileHome(UIView *root) {
     UIView *page = shownPage(root, &unshown);
     UICollectionView *list = feedListIn(page);
     UIView *header = objc_getAssociatedObject(root, &kHomeRootKey);
+    SGApplyPageWash(list, header);
     publishFilter(root, [header isDescendantOfView:root] ? stackIn(header) : nil, list);
     // A page with no list yet leaves the title to no list: the one before it no longer moves it.
     if (root == sg_pageView && list != sg_feed) {

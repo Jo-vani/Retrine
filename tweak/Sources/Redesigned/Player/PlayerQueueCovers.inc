@@ -138,7 +138,8 @@ static UIImageView *guideImage(UIView *view, UILayoutGuide *guide) {
     __weak typeof(self) weakController = self;
     __weak SGRQueueTrackCell *weakCell = cell;
     __weak UIImageView *weakImage = image;
-    [SGRExtraCovers() bind:cell parent:image frame:image.bounds radius:SGRRadiusThumb album:descriptor.album
+    CGFloat radius = SGCurrentVisualMode() ? SGRModeCoverRadius(image.bounds.size.width) : SGRRadiusThumb;
+    [SGRExtraCovers() bind:cell parent:image frame:image.bounds radius:radius album:descriptor.album
         occurrence:trackURI.length ? @[descriptor, trackURI] : nil bar:NO valid:^BOOL {
             SGRPlayerQueueController *c = weakController;
             SGRQueueTrackCell *row = weakCell;

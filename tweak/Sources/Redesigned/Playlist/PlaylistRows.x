@@ -21,6 +21,7 @@
 // trees/continuous/2.txt 2026-09-20). So the paint comes off every cell of the page, the Kit's way, and
 // only the row below is a row.
 #import "Core/SGCore.h"
+#import "Redesigned/Kit/SGRModeFinish.h"
 #import "Redesigned/Kit/SGRAnimatedCovers.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "Redesigned/Kit/SGRFocus.h"
@@ -163,7 +164,8 @@ static BOOL applyRow(UIView *cell) {
     UIView *art = SGRFindByIdentifier(row, @"Encore.ImageView", &kArtKey) ?: artHolderIn(row);
     if (art) {
         CGFloat radius = SGRFocus() ? 5 : SGRRadiusThumb;
-        if (art.layer.cornerRadius != radius) {
+        if (SGCurrentVisualMode()) SGRModeFinishCover(art);
+        else if (art.layer.cornerRadius != radius) {
             art.layer.cornerRadius = radius;
             art.layer.cornerCurve = kCACornerCurveContinuous;
             art.clipsToBounds = YES;
@@ -196,6 +198,12 @@ static BOOL applyRow(UIView *cell) {
 
     if (!SGRFocus()) applyHairline(cell, row, leading, rtl);
     return YES;
+}
+
+static void clearModeCover(UIView *cell) {
+    if (!SGCurrentVisualMode()) return;
+    UIView *row = rowIn(cell);
+    if (row) SGRModeRemoveReflection(SGRFindByIdentifier(row, @"Encore.ImageView", &kArtKey) ?: artHolderIn(row));
 }
 
 static void updateBars(UIView *cell, UIView *row) {
@@ -270,6 +278,7 @@ static void updateBars(UIView *cell, UIView *row) {
     SGRBarsRowMoved((UIView *)self);
 }
 - (void)prepareForReuse {
+    clearModeCover((UIView *)self);
     objc_setAssociatedObject(self, &kMeasuredKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     restoreFit((UIView *)self, &kTitleFit);
     restoreFit((UIView *)self, &kSubtitleFit);
@@ -480,6 +489,7 @@ static void installChipRow(void) {
     SGRBarsRowMoved((UIView *)self);
 }
 - (void)prepareForReuse {
+    clearModeCover((UIView *)self);
     restoreFit((UIView *)self, &kTitleFit);
     restoreFit((UIView *)self, &kSubtitleFit);
     SGRFieldForgetTrack((UIView *)self);

@@ -1108,7 +1108,19 @@ static void restyleSpring(UIView *view, NSString *key, CGFloat from, CGFloat to)
 // Eases from wherever the blur is on screen, so a line coming into focus sharpens instead of snapping. The filter is on
 // the line only while it blurs: at a radius of 0 it drew the line offscreen for nothing on every frame, as it did for
 // the lines around what is sung and for every line while the page is browsed. It comes off once a sharpening ends.
+- (void)refreshPowerMode {
+    if (SGOptimizedModeActive()) {
+        _blurTurn++;
+        _blur = 0;
+        [self.layer removeAnimationForKey:@"blur"];
+        self.layer.filters = nil;
+        self.layer.shouldRasterize = NO;
+    }
+    [_backing refreshPowerMode];
+}
+
 - (void)setBlur:(CGFloat)blur {
+    if (SGOptimizedModeActive()) return;
     if (blur == _blur) return;
     id shown = [self.layer.presentationLayer valueForKeyPath:kBlurPath];
     CGFloat from = [shown isKindOfClass:NSNumber.class] ? [shown doubleValue] : _blur;

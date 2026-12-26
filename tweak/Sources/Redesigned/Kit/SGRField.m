@@ -451,6 +451,21 @@ BOOL SGRArtworkSceneCanPrepare(UIWindow *window) {
         [self setNeedsLayout];
     }
 }
+
+- (void)clearBackdrop {
+    [_backdrop removeAllAnimations];
+    _backdrop.contents = nil;
+    _backdrop.hidden = YES;
+}
+
+- (void)setShowsBackdrop:(BOOL)showsBackdrop {
+    if (_showsBackdrop == showsBackdrop) return;
+    _showsBackdrop = showsBackdrop;
+    if (!showsBackdrop) [self clearBackdrop];
+    // Switching between Still and color alone leaves both renderer setters idle.
+    if (!_flows && !_fluid && _image) [self readPaletteAnimated:NO];
+}
+
 - (void)setFluid:(BOOL)fluid {
     if (fluid == _fluid) return;
     _fluid = fluid;
@@ -707,9 +722,7 @@ BOOL SGRArtworkSceneCanPrepare(UIWindow *window) {
     [_flow removeFromSuperlayer];
     _flow = nil;
     [_fluidLayer setArtwork:nil animated:NO];
-    [_backdrop removeAllAnimations];
-    _backdrop.contents = nil;
-    _backdrop.hidden = YES;
+    [self clearBackdrop];
     [_solid removeAnimationForKey:@"backgroundColor"];
     [self applyColor:nil animated:NO];
     if (changed && _backdropChanged) _backdropChanged(0);

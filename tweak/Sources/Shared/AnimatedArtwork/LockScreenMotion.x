@@ -19,6 +19,7 @@
 #import <os/lock.h>
 #import <stdatomic.h>
 #import "Core/SGCore.h"
+#import "Core/SGPowerMode.h"
 #import "Core/SGOptionalWork.h"
 #import "AnimatedArtwork.h"
 #import "SGLockArtworkStart.h"
@@ -155,8 +156,12 @@ API_AVAILABLE(ios(26.0))
 static void showCover(NSString *picture);
 
 // Moving artwork with lyrics walks the sources too, and hands the clip to LyricsArtwork.x.
-static BOOL motionOn(SGLockArtwork choice) {
+static BOOL motionConfigured(SGLockArtwork choice) {
     return choice == SGLockArtworkMotion || choice == SGLockArtworkEverySong || choice == SGLockArtworkMotionLyrics;
+}
+
+static BOOL motionOn(SGLockArtwork choice) {
+    return motionConfigured(choice) && !SGOptimizedModeActive();
 }
 
 void SGLockMotionNoteDemand(void) {
@@ -844,6 +849,18 @@ static void startLockMotion(void) {
             @synchronized (SGLockCoverOffer.class) { sg_nextCover = track; }
             if (track) loadStill(track);
         };
+        [NSNotificationCenter.defaultCenter addObserverForName:SGOptimizedModeDidChange object:nil queue:nil usingBlock:^(NSNotification *note) {
+            if (!motionConfigured(sg_choice) && !motionConfigured(SGLockScreenArtwork())) return;
+            if (SGOptimizedModeActive()) {
+                sg_lyricsFile = nil;
+                sg_plainShown = NO;
+                if (sg_choice == SGLockArtworkMotionLyrics) SGLyricsArtworkSetMotion(nil, nil);
+                atomic_store(&sg_demandAt, 0);
+                cancelPresentation(NO);
+                SGNowPlayingSetExtras(@"motion", nil, nil);
+            }
+            [sg_follower restart];
+        }];
         // Observer registration does not replay a track that was already playing.
         [sg_follower restart];
         [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidReceiveMemoryWarningNotification object:nil queue:nil
@@ -915,6 +932,6 @@ static void startLockMotion(void) {
 
 %ctor {
     if (@available(iOS 26.0, *)) {
-        SGLockArtworkStartWhen(^BOOL { return motionOn(SGLockScreenArtwork()); }, ^(BOOL replay) { startLockMotion(); });
+        SGLockArtworkStartWhen(^BOOL { return motionConfigured(SGLockScreenArtwork()); }, ^(BOOL replay) { startLockMotion(); });
     }
 }

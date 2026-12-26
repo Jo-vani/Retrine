@@ -104,7 +104,7 @@ static UIImage *glyphFor(NSDictionary *entry, BOOL active) {
 }
 - (void)layoutSubviews {
     [super layoutSubviews];
-    if (!SGBelowiOS26()) {
+    if (!SGRUsesLegacyPlatter()) {
         for (UIView *sub in self.subviews)
             if ([NSStringFromClass(sub.class) hasSuffix:@"PlatterView"]) SGRStyleTabPlatter(sub);
         return;

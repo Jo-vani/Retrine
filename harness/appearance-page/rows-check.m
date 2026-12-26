@@ -42,6 +42,21 @@ SGModSection *SGAppFontSection(UIView<SGFontPreview> *preview) {
     return SGSection(nil, @[font]);
 }
 SGModRow *SGAppBackgroundRow(void) { return [SGModRow new]; }
+NSBundle *SGResourceBundle(void) { return NSBundle.mainBundle; }
+SGModRow *SGBlockSwitchRow(NSString *title, NSString *subtitle, BOOL (^get)(void), void (^set)(BOOL)) {
+    SGModRow *row = [SGModRow new];
+    row.title = title;
+    row.readSwitch = get;
+    row.storeSwitch = set;
+    return row;
+}
+SGModRow *SGChoiceRow(NSString *title, NSString *subtitle, NSString *key, NSArray *choices, NSInteger fallback) {
+    SGModRow *row = [SGModRow new];
+    row.title = title;
+    row.searchIdentifier = key;
+    row.value = ^NSString *{ return choices[SGInt(key, fallback)]; };
+    return row;
+}
 UIViewController *SGRArtworkManager(void) { return nil; }
 NSString *SGArtworkCount(void) { return @"0"; }
 SGModRow *SGPlanLabelRow(void) { return [SGModRow new]; }
@@ -316,21 +331,18 @@ int main(void) {
             UIView *header = page.tableView.tableHeaderView;
             NSArray<UIControl *> *swatches = studioSwatches(header);
             expect(swatches.count >= 13, @"Studio header exposes presets plus Custom swatch");
+            UIControl *blue = nil, *orange = nil, *custom = nil;
+            for (UIControl *s in swatches) {
+                if ([s.accessibilityLabel isEqualToString:@"Blue"]) blue = s;
+                if ([s.accessibilityLabel isEqualToString:@"Orange"]) orange = s;
+                if ([s.accessibilityLabel isEqualToString:@"Custom color"]) custom = s;
+            }
+            expect(blue != nil && orange != nil, @"Studio preserves Blue and Orange presets");
             if (redesignRunning) {
-                UIControl *blue = nil, *orange = nil;
-                for (UIControl *s in swatches) {
-                    if ([s.accessibilityLabel isEqualToString:@"Blue"]) blue = s;
-                    if ([s.accessibilityLabel isEqualToString:@"Orange"]) orange = s;
-                }
-                expect(blue != nil && orange != nil, @"Redesigned preserves Blue and Orange presets");
                 tapStudioSwatch(header, blue);
                 expect(SGInt(SGRKeyAccent, -1) == 0x0091FF, @"Blue preset stores 0x0091FF");
                 tapStudioSwatch(header, orange);
                 expect(SGInt(SGRKeyAccent, -1) == 0xFF9F0A, @"Orange preset stores 0xFF9F0A");
-            }
-            UIControl *custom = nil;
-            for (UIControl *s in swatches) {
-                if ([s.accessibilityLabel isEqualToString:@"Custom color"]) custom = s;
             }
             expect(custom != nil, @"Studio header exposes Custom swatch");
             // Pick two custom colors and reopen picker to verify per-look 8-color history.
@@ -355,6 +367,22 @@ int main(void) {
                        @"Native history does not touch Redesigned history");
             }
             NSArray *rows = [page.sections valueForKeyPath:@"@unionOfArrays.rows"];
+            NSCountedSet *places = [NSCountedSet setWithArray:[rows valueForKey:@"searchIdentifier"]];
+            expect([places countForObject:@"appearance.tint"] == 1 &&
+                   [places countForObject:@"spotifyglass.redesign.visualMode"] == (redesignRunning ? 1 : 0),
+                   @"only visible tint and mode rows have a unique search place");
+            SGModRow *visual = named(rows, @"Visual mode");
+            expect(redesignRunning ? visual.needsRestart && [visual.value() isEqual:@"Normal"] &&
+                   [visual.searchKeywords containsString:@"Route 66"] : !visual, @"visual modes require the redesigned look");
+            SGModRow *wash = named(rows, @"Tint backgrounds");
+            expect(wash.appliesAtOnce && !wash.readSwitch(), @"tint is off for a new color");
+            wash.storeSwitch(YES);
+            wash.changed(YES);
+            expect(wash.readSwitch(), @"tint follows the selected color");
+            tapStudioSwatch(header, blue);
+            expect(!wash.readSwitch(), @"switching to a preset restores its own tint setting");
+            tapStudioSwatch(header, custom);
+            expect(wash.readSwitch(), @"returning to the custom swatch restores its tint");
             expect([named(rows, @"Font").preview isKindOfClass:SGFontPreview.class], @"both looks include the font preview");
             expect(named(rows, @"Album in song menus") != nil && named(rows, @"Cover & Logo Studio") != nil,
                    @"both looks keep song menu album and artwork studio rows");

@@ -20,6 +20,7 @@
 // The playing song's clock blends a stationary sleeve or the animated field. Only the sleeve waits for a page
 // to settle before handback; the field promotes its poster in place.
 #import "Core/SGCore.h"
+#import "Core/SGPowerMode.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "Shared/AutoMix/AutoMixPreview.h"
 #import "Shared/LocalFiles/LocalFiles.h"
@@ -33,7 +34,7 @@ static void artworkCommand(uint64_t epoch, uint64_t serial);
 static void readOptions(void) {
     sg_progressOn = SGFlag(SGKeyAutoMixShowProgress, NO);
     sg_queueOn = SGFlag(SGKeyAutoMixShowQueue, NO);
-    sg_artworkOn = SGFlag(SGKeyAutoMixArtwork, NO);
+    sg_artworkOn = SGFlag(SGKeyAutoMixArtwork, NO) && !SGOptimizedModeActive();
     atomic_store(&sg_mixEnabled, sg_progressOn || sg_queueOn || sg_artworkOn);
     SGTransitionWatchArtworkCommands(atomic_load(&sg_mixEnabled) ? artworkCommand : NULL);
 }
@@ -1136,9 +1137,11 @@ static void artworkCommand(uint64_t epoch, uint64_t serial) {
         if (!atomic_load(&sg_mixEnabled)) return;
         reconcile(NO);
     }];
-    [center addObserverForName:SGAutoMixPlayerOptionsDidChangeNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
+    void (^optionsChanged)(NSNotification *) = ^(NSNotification *note) {
         BOOL wasEnabled = atomic_load(&sg_mixEnabled);
+        BOOL wasArtworkOn = sg_artworkOn;
         readOptions();
+        if ([note.name isEqual:SGOptimizedModeDidChange] && wasArtworkOn == sg_artworkOn) return;
         if (!wasEnabled && atomic_load(&sg_mixEnabled)) {
             sg_facts = sg_arrived = nil;
             sg_fromReport = nil;
@@ -1147,5 +1150,7 @@ static void artworkCommand(uint64_t epoch, uint64_t serial) {
         }
         bandsChanged();
         [sg_mixStage restart];
-    }];
+    };
+    [center addObserverForName:SGAutoMixPlayerOptionsDidChangeNotification object:nil queue:nil usingBlock:optionsChanged];
+    [center addObserverForName:SGOptimizedModeDidChange object:nil queue:nil usingBlock:optionsChanged];
 }

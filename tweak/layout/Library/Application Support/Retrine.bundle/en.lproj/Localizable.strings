@@ -834,6 +834,8 @@
 "settings.appearance.swatch.sunset" = "Sunset";
 "settings.appearance.swatch.sunset.spoken" = "Sunset orange";
 "settings.appearance.theme.header" = "Theme";
+"settings.appearance.tint.detail" = "Add a soft tint using your accent color. Each color remembers its own setting.";
+"settings.appearance.tint.title" = "Tint backgrounds";
 "settings.appearance.title" = "Appearance";
 
 "settings.appicon.choice.default" = "Default";
@@ -3028,6 +3030,8 @@
 "settings.main.look.header" = "Look & navigation";
 "settings.main.lyrics.title" = "Lyrics";
 "settings.main.mod.title" = "Mod";
+"settings.main.optimized.detail" = "Reduce visual effects when your device warms up or enters Low Power Mode. Music and synced lyrics keep playing.";
+"settings.main.optimized.title" = "Optimized mode";
 "settings.main.outside.header" = "Outside Spotify & devices";
 "settings.main.pip.title" = "Picture in Picture";
 "settings.main.player.title" = "Player";
@@ -4115,6 +4119,7 @@
 "settings.player.connect_bottom_sheet.title" = "Connect as a bottom sheet";
 "settings.player.connect_sheet_switcher.title" = "Connect sheet from the video switcher";
 "settings.player.controls.header" = "Controls";
+"settings.player.controls_blur" = "Blur behind controls";
 "settings.player.cover.rounded" = "Rounded";
 "settings.player.cover.shape" = "Cover shape";
 "settings.player.cover.size" = "Cover size";
@@ -5271,6 +5276,20 @@
 "settings.vibrations.system_off.title" = "Music Haptics is off in iOS";
 
 "settings.visibility.on_page" = "On the page";
+
+"settings.visual_mode.aurora" = "Aurora";
+"settings.visual_mode.bubbles" = "Bubbles";
+"settings.visual_mode.day" = "Aero Day";
+"settings.visual_mode.footer" = "Restart Spotify to apply. Choose Default in Background to see the wallpaper. Normal restores your theme.";
+"settings.visual_mode.night" = "Aero Night";
+"settings.visual_mode.night_city" = "Night City";
+"settings.visual_mode.normal" = "Normal";
+"settings.visual_mode.periapsis" = "Periapsis";
+"settings.visual_mode.pixel" = "Pixel City";
+"settings.visual_mode.rain" = "Digital Rain";
+"settings.visual_mode.sundown" = "Route 66";
+"settings.visual_mode.title" = "Visual mode";
+"settings.visual_mode.wallpaper" = "Mode wallpaper";
 
 "settings.visualizer.backdrop.title" = "Print strength";
 "settings.visualizer.cut.note" = "One word at a time over the cover, cut to the singing. Needs synced lyrics.";

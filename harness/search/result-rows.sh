@@ -15,6 +15,7 @@ sdk=$(xcrun --sdk macosx --show-sdk-path)
 xcrun clang -target "$(uname -m)-apple-ios17.0-macabi" -isysroot "$sdk" \
     -iframework "$sdk/System/iOSSupport/System/Library/Frameworks" -fobjc-arc \
     -I"$src" -I"$src/Redesigned/Search" "$out/hooks.m" result-rows.m result-motion.m "$src/Core/SGViewTree.m" \
+    "$src/Core/SGVisualMode.m" "$src/Redesigned/Kit/SGRModeCover.m" \
     "$out/chips.m" "$out/filters.m" "$src/Redesigned/Kit/SGRPass.m" "$src/Core/SGGlassTouch.m" \
     -framework UIKit -framework Foundation -framework CoreGraphics -framework QuartzCore -Wl,-dead_strip -o "$out/check"
 "$out/check"
