@@ -250,6 +250,28 @@
 
 "dj.changing" = "Зміна…";
 
+"dj.echo.client" = "ID клієнта Spotify";
+"dj.echo.cloud" = "До вибраного сервісу ШІ надсилаються лише ваші запити. Для зіставлення до Spotify надсилаються імена виконавців і назви треків.";
+"dj.echo.confirm" = "Створити приватний плейлист із %lu вибраними треками у підключеному акаунті Spotify?";
+"dj.echo.detail" = "Створюйте та змінюйте чернетку плейлиста з історії прослуховування або за допомогою ШІ.";
+"dj.echo.device" = "Створити чернетку на цьому iPhone за допомогою Apple Intelligence.";
+"dj.echo.empty" = "Треків не знайдено. Спочатку послухайте кілька треків або змініть запит.";
+"dj.echo.failed" = "Немає чернетки. Перевірте мозок DJ і ключі API або скористайтеся історією прослуховування.";
+"dj.echo.history" = "Історія прослуховування";
+"dj.echo.local" = "Назвіть виконавця, альбом або трек з історії прослуховування. Почніть із числа, щоб список був коротшим. Усе залишається тут, доки ви не збережете або не поділитеся.";
+"dj.echo.login" = "Не вдалося підключитися до Spotify.";
+"dj.echo.match" = "Знайти у Spotify";
+"dj.echo.partial" = "Плейлист створено, але не вдалося підтвердити додавання треків. Перевірте Spotify.";
+"dj.echo.redirect" = "Зареєструйте %@ як URI переспрямування у вашому додатку розробника Spotify. Введіть ID клієнта, а не секрет. Його не буде збережено.";
+"dj.echo.rename" = "Назва плейлиста";
+"dj.echo.revise" = "Змінити плейлист";
+"dj.echo.save" = "Зберегти у Spotify";
+"dj.echo.saved" = "Плейлист збережено у Spotify.";
+"dj.echo.title" = "Запитати Retrine DJ";
+"dj.echo.uncertain" = "Збереження не підтверджено. Перевірте Spotify перед наступною спробою.";
+"dj.echo.unmatched" = "Збігів не знайдено. Перевірте Spotify і спробуйте ще раз.";
+"dj.echo.working" = "Обробка…";
+
 "dj.load_failed" = "DJ не завантажив інший сегмент. Спробуйте ще раз.";
 
 "dj.local_wait" = "Локальне відтворення ще не готове до переходу.";
@@ -637,7 +659,10 @@
 "settings.appbackground.solid" = "Суцільний колір";
 "settings.appearance.accent.choice.custom" = "Власний";
 "settings.appearance.accent.classic" = "Apple Music (класичний)";
+"settings.appearance.accent.custom_hex" = "Власний #%06lX";
 "settings.appearance.accent.header" = "Акцент";
+"settings.appearance.accent_preview" = "Попередній перегляд акцентного кольору";
+"settings.appearance.custom_color" = "Власний колір";
 "settings.appearance.explicit_badge.note" = "Позначка E. Обмеження вмісту та VoiceOver залишаються без змін.";
 "settings.appearance.glass.bar_note" = "Виберіть колір скла панелі вкладок у розділі «Панель вкладок і мініплеєр».";
 "settings.appearance.landscape.title" = "Альбомна орієнтація застосунку";
@@ -702,6 +727,7 @@
 "settings.appearance.playing_bars.title" = "Смужки відтворення у списках";
 "settings.appearance.playing_track_page_color.subtitle" = "Назва й індикатор пісні, що грає, в альбомах і плейлистах беруть колір сторінки. Якщо вимкнено — акцентний колір";
 "settings.appearance.playing_track_page_color.title" = "Трек, що грає, у кольорі сторінки";
+"settings.appearance.preview_note" = "Зміни відображаються тут у міру їх внесення.";
 "settings.appearance.round_artist_play.subtitle" = "На сторінках виконавців кнопка відтворення кругла, лише із символом";
 "settings.appearance.round_artist_play.title" = "Кругла кнопка відтворення виконавця";
 "settings.appearance.saved_mark.dot" = "Крапка";
@@ -715,11 +741,43 @@
 "settings.appearance.scroll_veil.title" = "Розмивати обкладинки під час прокручування";
 "settings.appearance.scrolled_title.subtitle" = "Показувати малу назву між «Назад» і «Ще» у плейлистах, альбомах, виконавців і профілях";
 "settings.appearance.scrolled_title.title" = "Назва сторінки під час прокручування";
+"settings.appearance.swatch.apple_music.spoken" = "Червоний Apple Music";
+"settings.appearance.swatch.aqua" = "Аква";
+"settings.appearance.swatch.aqua.spoken" = "Аква";
+"settings.appearance.swatch.gold" = "Золотий";
+"settings.appearance.swatch.ice" = "Лід";
+"settings.appearance.swatch.ice.spoken" = "Крижаний синій";
+"settings.appearance.swatch.ocean" = "Океан";
+"settings.appearance.swatch.ocean.spoken" = "Океанський синій";
+"settings.appearance.swatch.retrine.spoken" = "Лаймовий Retrine";
+"settings.appearance.swatch.rose" = "Рожевий";
+"settings.appearance.swatch.rose.spoken" = "Рожевий";
+"settings.appearance.swatch.spotify.spoken" = "Зелений Spotify";
+"settings.appearance.swatch.sunset" = "Захід сонця";
+"settings.appearance.swatch.sunset.spoken" = "Помаранчевий заходу сонця";
 "settings.appearance.theme.header" = "Тема";
 "settings.appearance.title" = "Вигляд";
 "settings.appicon.choice.default" = "Типова";
+"settings.appicon.edit" = "Змінити";
 "settings.appicon.error.alert.title" = "Іконку не змінено";
+"settings.appicon.find" = "Пошук іконок";
+"settings.appicon.group.anniversary" = "20-річчя";
+"settings.appicon.group.art" = "Ілюстрації";
+"settings.appicon.group.characters" = "Персонажі";
+"settings.appicon.group.colours" = "Кольори";
+"settings.appicon.group.custom" = "Власні";
+"settings.appicon.group.daylight" = "День і ніч";
+"settings.appicon.group.finishes" = "Скло та метал";
+"settings.appicon.group.minimal" = "Мінімалізм";
+"settings.appicon.group.other" = "Інші";
+"settings.appicon.group.records" = "Платівки";
+"settings.appicon.group.remixes" = "Ремікси";
+"settings.appicon.hide" = "Сховати";
+"settings.appicon.no_results" = "Відповідних іконок немає";
+"settings.appicon.restore" = "Відновити";
+"settings.appicon.tile_label" = "Іконка %@";
 "settings.appicon.title" = "Іконка застосунку";
+"settings.appicon.visible" = "Вибрати видимі іконки";
 
 "settings.artist.accent_play.title" = "Кнопка відтворення в акцентному кольорі";
 "settings.artist.adaptive_photo.subtitle" = "Бере колір сторінки з фото, оминаючи обличчя";
@@ -1164,11 +1222,39 @@
 "settings.dj.queue_detail" = "Показувати наступні треки DJ у черзі";
 "settings.dj.request" = "Нехай DJ вибере (запит)";
 "settings.dj.request_note" = "Попросіть DJ про новий мікс на основі вашого смаку. Запит надсилається англійською.";
+"settings.dj.retrine.allowance" = "Введіть денний ліміт кредитів або залиште порожнім, щоб рівномірно розподілити решту кредитів до оновлення.";
+"settings.dj.retrine.backup" = "Резервна копія смаків DJ";
+"settings.dj.retrine.backup_detail" = "Автоматично зберігайте вивчені вподобання та історію прослуховування DJ в iCloud Drive або Файлах, або об'єднуйте резервну копію.";
+"settings.dj.retrine.backup_error" = "Копіювання призупинено. Перевірте доступ до папки та виберіть її знову.";
+"settings.dj.retrine.brain" = "Мозок DJ";
+"settings.dj.retrine.brain_detail" = "Для запитів треків і чернеток ШІ. Авто використовує Apple Intelligence, коли вона доступна, інакше локальний пошук. Хмарні сервіси отримують ваші запити за допомогою ваших ключів API.";
+"settings.dj.retrine.brain_unavailable" = "Apple Intelligence недоступна. Локальний пошук та історія прослуховування й далі працюють.";
+"settings.dj.retrine.choose_folder" = "Вибрати папку для копії";
+"settings.dj.retrine.choose_voice" = "Вибрати голос";
+"settings.dj.retrine.credits" = "Сьогодні: %ld із %ld кредитів • Залишилося %ld • За такого темпу до оновлення залишиться %ld";
+"settings.dj.retrine.credits_missing" = "Оновіть кредити перед використанням ElevenLabs.";
+"settings.dj.retrine.daily" = "Денний ліміт";
+"settings.dj.retrine.eleven" = "ElevenLabs";
+"settings.dj.retrine.eleven_key" = "Ключ API ElevenLabs";
 "settings.dj.retrine.guest_short" = "Без навчання до ранку";
+"settings.dj.retrine.learning_detail" = "DJ навчається на треках, які ви дослуховуєте, пропускаєте, вподобуєте, ховаєте або додаєте до плейлистів. Усе залишається на вашому iPhone, доки ви не виберете папку для резервної копії. Вимкнення навчання зберігає поточні вподобання.";
+"settings.dj.retrine.need_music" = "Спочатку увімкніть трек, щоб отримати пропозицію.";
+"settings.dj.retrine.no_preview" = "Попередній перегляд недоступний. Перевірте кредити, денний ліміт і з'єднання.";
+"settings.dj.retrine.phone" = "iPhone";
+"settings.dj.retrine.play_next" = "Відтворити наступним";
+"settings.dj.retrine.preview" = "Прослухати голос";
 "settings.dj.retrine.previous" = "Попередній сет";
-"settings.dj.retrine.requests.local" = "«Автоматично» використовує Apple Intelligence на цьому iPhone. Обраний вами ШІ отримує текст вашого запиту.";
-"settings.dj.retrine.requests.remote" = "Обраний вами ШІ отримує текст вашого запиту.";
+"settings.dj.retrine.restore" = "Відновити та об'єднати";
+"settings.dj.retrine.restore_failed" = "Не вдалося відновити. Виберіть резервну копію Retrine DJ для цього акаунта Spotify.";
+"settings.dj.retrine.restored" = "Резервну копію об'єднано з тим, що DJ вивчив тут.";
+"settings.dj.retrine.stop_backup" = "Зупинити автокопіювання";
+"settings.dj.retrine.suggestions" = "Лише пропозиції";
+"settings.dj.retrine.suggestions_detail" = "Зберегти ваш плейлист. Під час запуску DJ пропонує один трек наступним замість цілого сету.";
 "settings.dj.retrine.summary" = "Відтворює короткі сети зі знайомих пісень, новинок, ваших міксів і чартів. Запустіть із «Вашої бібліотеки» або кнопкою DJ у плеєрі.";
+"settings.dj.retrine.voice_error" = "Перевірте ключ ElevenLabs і його дозволи для голосу, підписки та синтезу мовлення.";
+"settings.dj.retrine.voice_privacy" = "ElevenLabs отримує вступи та попередні прослуховування і може списувати кредити. Привітання залишаються на iPhone. Якщо ліміт вичерпано або запит не вдався, говорить ваш iPhone.";
+"settings.dj.retrine.voice_settings_error" = "Не вдалося зберегти налаштування голосу.";
+"settings.dj.retrine.voices_detail" = "Прослухайте голоси iPhone та ElevenLabs і встановіть денний ліміт.";
 "settings.dj.section" = "DJ";
 "settings.dj.skip" = "Перейти до наступного сегмента DJ";
 "settings.dj.skip_note" = "Почати наступний сегмент без надсилання запиту.";
@@ -1278,11 +1364,9 @@
 "settings.dj.retrine.publisher" = "Retrine";
 "settings.dj.retrine.quoted" = "«%@»";
 "settings.dj.retrine.rephrase" = "Попроси іншими словами.";
-"settings.dj.retrine.requests" = "Запити на треки";
 "settings.dj.retrine.restart" = "Перезапусти Spotify, щоб увімкнути Retrine DJ.";
 "settings.dj.retrine.sometimes" = "Час від часу";
 "settings.dj.retrine.start" = "Запустити Retrine DJ";
-"settings.dj.retrine.start_detail" = "Одразу запускає сет";
 "settings.dj.retrine.subtitle" = "DJ, створений на твоєму телефоні замість DJ від Spotify";
 "settings.dj.retrine.talks" = "DJ говорить";
 "settings.dj.retrine.title" = "Retrine DJ";
@@ -5437,7 +5521,6 @@ Copyright (c) GD Studio (у README рік не вказано)
 
 "settings.dj.retrine.the_dj_greets_you_by_it_now_and_then_it_stays_on_this_iphone" = "DJ час від часу вітається з вами на ім'я. Воно залишається на цьому iPhone.";
 
-"settings.dj.retrine.the_dj_learns_from_the_songs_you_finish_skip_like_hide_or_add_to_a_playlist_it_learns_their_artists_genres_moods_and_tempos_this_stays_on_this_iphone_when_this_is_off_the_dj_still_uses_what_it_learned_before" = "DJ вчиться на піснях, які ви дослуховуєте, пропускаєте, вподобаєте, приховуєте або додаєте до плейліста. Він запам'ятовує виконавців, жанри, настрої та темп. Ці дані залишаються на цьому iPhone. Коли параметр вимкнено, DJ усе одно використовує те, що вивчив раніше.";
 
 "settings.dj.retrine.the_dj_stops_after_it" = "DJ зупиниться після неї";
 

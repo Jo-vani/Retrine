@@ -12,6 +12,7 @@
 #import "Settings/SGModPage.h"
 #import "Settings/SGPageStyle.h"
 #import "Pages.h"
+#import "Appearance/Studio.h"
 #import "SGFontPreview.h"
 #import "RedesignHelp.h"
 #import "Shared/ArtistBlock/ArtistBlock.h"
@@ -137,9 +138,19 @@ static SGModRow *named(SGModRow *row, NSString *name) {
 // either look's list that have no key of their own (the accent preset and color rows, whose keys their blocks hold)
 // carry a searchIdentifier set where they are built.
 UIViewController *SGAppearancePage(void) {
-    NSMutableArray *sections = [(SGRedesignedUIStored() ? SGRAppearanceSections() : SGNativeAppearanceSections()) mutableCopy];
-    for (SGModSection *section in sections)
-        foundBy(section.rows, SGL(@"settings.search.appearance.look.keywords", @"theme colour color accent typeface amoled black dark"));
+    // The rows the studio's swatches stand in for, by the names the look's builders give them.
+    NSSet<NSString *> *swatched = [NSSet setWithObjects:SGRKeyAccent, @"menu.redesigned.accentPreset",
+                                                        SGKeyAccent, @"menu.native.accentPreset", nil];
+    NSMutableArray<SGModSection *> *sections = [NSMutableArray array];
+    for (SGModSection *section in SGRedesignedUIStored() ? SGRAppearanceSections() : SGNativeAppearanceSections()) {
+        NSMutableArray<SGModRow *> *rows = [NSMutableArray array];
+        for (SGModRow *row in section.rows)
+            if (!row.searchIdentifier || ![swatched containsObject:row.searchIdentifier]) [rows addObject:row];
+        if (!rows.count) continue;
+        foundBy(rows, SGL(@"settings.search.appearance.look.keywords", @"theme colour color accent typeface amoled black dark"));
+        section.rows = rows;
+        [sections addObject:section];
+    }
     [sections insertObject:SGSection(nil, @[SGAppBackgroundRow()]) atIndex:0];
     NSString *menus = SGL(@"menu.section", @"Menus");
     SGModRow *album = SGOptionRow(SGL(@"menu.song_album.title", @"Album in song menus"),
@@ -161,27 +172,24 @@ UIViewController *SGAppearancePage(void) {
             break;
         }
     }
-    if (pagesSection) {
+    if (planLabel && pagesSection) {
         pagesSection.rows = [pagesSection.rows arrayByAddingObject:planLabel];
-    } else {
+    } else if (planLabel) {
         [sections addObject:SGSection(pagesHeader, @[planLabel])];
     }
     SGModSection *fonts = SGAppFontSection([SGFontPreview new]);
     foundBy(fonts.rows, SGL(@"settings.search.appearance.everywhere.keywords", @"typeface font app icon"));
     [sections addObject:fonts];
-    SGModRow *icon = SGAppIconRow();
-    if (icon) [sections addObject:SGSection(nil, @[icon])];
     SGModRow *studio = named(SGPageRow(SGL(@"studio.title", @"Cover & Logo Studio"), ^UIViewController *{
         return SGRArtworkManager();
     }), @"appearance.artworkStudio");
     studio.value = ^NSString *{ return SGArtworkCount(); };
     SGSearchKeywords(studio, SGL(@"studio.keywords", @"custom album covers artist logos artwork photos design effects focus scale"));
     [sections addObject:SGSection(nil, @[SGWithSymbol(studio, @"photo.stack")])];
-    return [[SGTrackColorPage alloc] initWithTitle:SGL(@"settings.appearance.title", @"Appearance")
-        intro:SGRedesignedUIStored()
-            ? SGL(@"settings.appearance.intro", @"Explicit badge applies immediately. Restart Spotify to apply Saved mark and some color and layout changes.")
-            : SGL(@"settings.appearance.native.note", @"Explicit badge applies immediately. Some color and layout changes require restarting Spotify.")
-        sections:sections footer:nil];
+    NSString *note = SGRedesignedUIStored()
+        ? SGL(@"settings.appearance.intro", @"Explicit badge applies immediately. Restart Spotify to apply Saved mark and some color and layout changes.")
+        : SGL(@"settings.appearance.native.note", @"Explicit badge applies immediately. Some color and layout changes require restarting Spotify.");
+    return SGStudioAppearancePage(sections, note);
 }
 
 UIViewController *SGNavbarPage(void) {

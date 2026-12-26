@@ -124,6 +124,7 @@ NSURL *SGHarnessStorageURI;
 BOOL SGOpenSpotifyURI(NSURL *uri) { SGHarnessStorageURI = uri; return YES; }
 SGModRow *SGNativeVideoSwitchRow(void) { return SGHideRow(@"Switch to video", nil, @"spotifyglass.hideVideoSwitch"); }
 BOOL SGOpenAIForgetKeys(void) { return YES; }
+BOOL SGDJElevenForget(void) { return YES; }
 BOOL SGDeepLForgetKey(void) { return YES; }
 BOOL SGSpicyLyricsForgetKey(void) { return YES; }
 BOOL SGDeezerForgetKey(void) { return YES; }
@@ -184,6 +185,10 @@ SGModSection *SGAppFontSection(UIView<SGFontPreview> *preview) { return SGSectio
 - (void)showFont:(UIFont *(^)(CGFloat size, BOOL bold))make {}
 @end
 @implementation SGTrackColorPage @end
+UIViewController *SGStudioAppearancePage(NSArray<SGModSection *> *sections, NSString *note) {
+    return [[SGTrackColorPage alloc] initWithTitle:SGL(@"settings.appearance.title", @"Appearance")
+                                             intro:nil sections:sections footer:note];
+}
 NSArray<SGModSection *> *SGNativeAppearanceSections(void) { return @[]; }
 NSArray<SGModSection *> *SGRAppearanceSections(void) { return @[]; }
 NSArray<SGModSection *> *SGLyricsSourcesSections(BOOL namingSource) { return @[]; }

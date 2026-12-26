@@ -53,7 +53,7 @@ spotifyglass_CFLAGS := -fobjc-arc -ISources
 # SG_DRIVER=1 for those, and every other build (make release, the release workflow's .deb) leaves it out.
 SG_DRIVER ?= 0
 spotifyglass_CFLAGS += -DSG_DRIVER=$(SG_DRIVER)
-spotifyglass_FRAMEWORKS := UIKit CoreBluetooth QuartzCore UniformTypeIdentifiers PhotosUI MediaPlayer CoreImage AudioToolbox AVFoundation AVKit CoreMedia CoreVideo CoreHaptics Accelerate CoreMotion CoreML CoreText OSLog Metal ReplayKit
+spotifyglass_FRAMEWORKS := UIKit AuthenticationServices CoreBluetooth QuartzCore UniformTypeIdentifiers PhotosUI MediaPlayer CoreImage AudioToolbox AVFoundation AVKit CoreMedia CoreVideo CoreHaptics Accelerate CoreMotion CoreML CoreText OSLog Metal ReplayKit
 # zlib unpacks KuGou's KRC lyrics (Shared/LyricsSources/KuGou.m).
 spotifyglass_LIBRARIES := z sqlite3
 spotifyglass_FRAMEWORKS += Vision ImageIO NaturalLanguage Network Security

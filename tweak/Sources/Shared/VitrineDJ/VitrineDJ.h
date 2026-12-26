@@ -23,6 +23,7 @@
 #define SGKeyVitrineDJHoliday @"spotifyglass.vitrineDJ.holiday"
 #define SGKeyVitrineDJSinging @"spotifyglass.vitrineDJ.singing"
 #define SGKeyVitrineDJAfter @"spotifyglass.vitrineDJ.after"
+#define SGKeyVitrineDJSuggestions @"spotifyglass.vitrineDJ.suggestions"
 
 // Song match (SGDJMatches.h), off until switched on, and which file it uses: 0 for 500,000 songs, 1 for 1 million.
 #define SGKeyVitrineDJMatch @"spotifyglass.vitrineDJ.match"

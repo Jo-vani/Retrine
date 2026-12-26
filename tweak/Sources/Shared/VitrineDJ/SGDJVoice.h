@@ -1,4 +1,4 @@
-// Vitrine DJ's voice: records what is said before a set (SGDJLines.h) with Apple's speech synthesis. SGDJShow.h decides when it is
+// Vitrine DJ's voice: records introductions locally or, if selected, with ElevenLabs. SGDJShow.h decides when it is
 // said.
 #import <Foundation/Foundation.h>
 #import "SGDJLines.h"

@@ -199,9 +199,27 @@
 "settings.album.under_tracks.note" = "Mọi thứ khác điều khiển các mục mà Retrine không nhận diện được trong ngôn ngữ của Spotify.";
 "settings.api_keys.add" = "Thêm khóa";
 "settings.api_keys.saved" = "Đã lưu khóa";
+"settings.appearance.accent.custom_hex" = "Tùy chỉnh #%06lX";
+"settings.appearance.accent_preview" = "Xem trước màu nhấn";
+"settings.appearance.custom_color" = "Màu tùy chỉnh";
 "settings.appearance.explicit_badge.note" = "Dấu E. Giới hạn nội dung và VoiceOver vẫn giữ nguyên.";
 "settings.appearance.glass.bar_note" = "Chọn màu kính của thanh tab trong Thanh tab & trình phát thu gọn.";
 "settings.appearance.native.note" = "Nhãn nhạy cảm áp dụng ngay lập tức. Một số thay đổi màu sắc và bố cục cần khởi động lại Spotify.";
+"settings.appearance.preview_note" = "Các thay đổi hiển thị tại đây ngay khi bạn thực hiện.";
+"settings.appearance.swatch.apple_music.spoken" = "Đỏ Apple Music";
+"settings.appearance.swatch.aqua" = "Xanh ngọc";
+"settings.appearance.swatch.aqua.spoken" = "Xanh ngọc";
+"settings.appearance.swatch.gold" = "Vàng kim";
+"settings.appearance.swatch.ice" = "Băng";
+"settings.appearance.swatch.ice.spoken" = "Xanh băng";
+"settings.appearance.swatch.ocean" = "Đại dương";
+"settings.appearance.swatch.ocean.spoken" = "Xanh đại dương";
+"settings.appearance.swatch.retrine.spoken" = "Xanh chanh Retrine";
+"settings.appearance.swatch.rose" = "Hồng";
+"settings.appearance.swatch.rose.spoken" = "Hồng phấn";
+"settings.appearance.swatch.spotify.spoken" = "Xanh lá Spotify";
+"settings.appearance.swatch.sunset" = "Hoàng hôn";
+"settings.appearance.swatch.sunset.spoken" = "Cam hoàng hôn";
 "settings.artist.fanart.error" = "Không thể cập nhật khóa trong Chuỗi khóa. Vui lòng thử lại.";
 "settings.artist.fanart.get" = "Lấy khóa cá nhân";
 "settings.artist.fanart.lookup" = "Tìm logo bị thiếu bằng liên kết Spotify công khai của nghệ sĩ, MusicBrainz và fanart.tv.";
@@ -215,11 +233,39 @@
 "settings.audioeffects.graphiceq.reset.note" = "Thao tác này thay thế văn bản và đưa đường cong về phẳng.";
 "settings.audioeffects.outputcontrol.note" = "Độ lợi, cân bằng và bộ giới hạn áp dụng khi Hiệu ứng đang bật. Cân bằng và cài đặt sẵn thuộc về đầu ra hiện tại.";
 "settings.audioeffects.outputcontrol.requires" = "Hãy bật Hiệu ứng trước.";
+"settings.dj.retrine.allowance" = "Nhập số credit mỗi ngày hoặc để trống để chia đều số credit còn lại cho đến kỳ gia hạn.";
+"settings.dj.retrine.backup" = "Sao lưu gu nhạc DJ";
+"settings.dj.retrine.backup_detail" = "Tự động lưu sở thích đã học và lịch sử nghe của DJ vào iCloud Drive hoặc Tệp, hoặc gộp bản sao lưu.";
+"settings.dj.retrine.backup_error" = "Đã tạm dừng sao lưu. Kiểm tra quyền truy cập thư mục và chọn lại thư mục.";
+"settings.dj.retrine.brain" = "Bộ não DJ";
+"settings.dj.retrine.brain_detail" = "Dùng cho yêu cầu bài hát và bản nháp AI. Tự động dùng Apple Intelligence khi khả dụng, nếu không sẽ dùng tìm kiếm cục bộ. Dịch vụ đám mây nhận yêu cầu qua khóa API của bạn.";
+"settings.dj.retrine.brain_unavailable" = "Apple Intelligence không khả dụng. Tìm kiếm cục bộ và lịch sử nghe vẫn hoạt động.";
+"settings.dj.retrine.choose_folder" = "Chọn thư mục sao lưu";
+"settings.dj.retrine.choose_voice" = "Chọn giọng nói";
+"settings.dj.retrine.credits" = "Hôm nay: %ld / %ld credit • Còn %ld • Theo tốc độ này: còn %ld khi gia hạn";
+"settings.dj.retrine.credits_missing" = "Hãy làm mới credit trước khi dùng ElevenLabs.";
+"settings.dj.retrine.daily" = "Giới hạn hằng ngày";
+"settings.dj.retrine.eleven" = "ElevenLabs";
+"settings.dj.retrine.eleven_key" = "Khóa API ElevenLabs";
 "settings.dj.retrine.guest_short" = "Không học cho đến sáng";
+"settings.dj.retrine.learning_detail" = "DJ học từ các bài hát bạn nghe hết, bỏ qua, thích, ẩn hoặc thêm vào playlist. Mọi thứ ở lại trên iPhone trừ khi bạn chọn thư mục sao lưu. Tắt tính năng học vẫn giữ nguyên sở thích đã có.";
+"settings.dj.retrine.need_music" = "Hãy phát một bài hát trước để nhận gợi ý.";
+"settings.dj.retrine.no_preview" = "Không có bản nghe thử. Kiểm tra credit, giới hạn hằng ngày và kết nối của bạn.";
+"settings.dj.retrine.phone" = "iPhone";
+"settings.dj.retrine.play_next" = "Phát tiếp theo";
+"settings.dj.retrine.preview" = "Nghe thử giọng";
 "settings.dj.retrine.previous" = "Bộ trước";
-"settings.dj.retrine.requests.local" = "Tự động sử dụng Apple Intelligence trên iPhone này. AI bạn chọn sẽ nhận được nội dung yêu cầu của bạn.";
-"settings.dj.retrine.requests.remote" = "AI bạn chọn sẽ nhận được nội dung yêu cầu của bạn.";
+"settings.dj.retrine.restore" = "Khôi phục và gộp";
+"settings.dj.retrine.restore_failed" = "Không thể khôi phục. Hãy chọn bản sao lưu Retrine DJ cho tài khoản Spotify này.";
+"settings.dj.retrine.restored" = "Đã gộp bản sao lưu với những gì DJ đã học tại đây.";
+"settings.dj.retrine.stop_backup" = "Dừng sao lưu tự động";
+"settings.dj.retrine.suggestions" = "Chỉ gợi ý";
+"settings.dj.retrine.suggestions_detail" = "Giữ nguyên playlist của bạn. Khi bật DJ sẽ gợi ý một bài hát phát tiếp theo thay vì cả một set.";
 "settings.dj.retrine.summary" = "Phát các bộ ngắn gồm những bài hát bạn biết, bài mới, bản phối của bạn và bảng xếp hạng. Bắt đầu từ Thư viện hoặc nút DJ trong trình phát.";
+"settings.dj.retrine.voice_error" = "Kiểm tra khóa ElevenLabs cùng quyền giọng nói, gói đăng ký và đọc văn bản.";
+"settings.dj.retrine.voice_privacy" = "ElevenLabs nhận phần giới thiệu và bản nghe thử, đồng thời có thể trừ credit. Lời chào vẫn ở trên iPhone. Nếu đạt giới hạn hoặc yêu cầu lỗi, iPhone của bạn sẽ nói thay.";
+"settings.dj.retrine.voice_settings_error" = "Không thể lưu cài đặt giọng nói.";
+"settings.dj.retrine.voices_detail" = "Nghe thử giọng iPhone và ElevenLabs rồi đặt giới hạn hằng ngày.";
 "settings.flags.force_note" = "Bật sẽ ép bật tính năng này. Tắt để Spotify tự quyết định.";
 "settings.font.manage" = "Duyệt phông chữ miễn phí hoặc quản lý phông đã nhập";
 "settings.font.preview.note" = "Chạm để xem trước. Khởi động lại Spotify để áp dụng. Chạm và giữ phông chữ đã nhập để xóa.";
@@ -405,6 +451,28 @@
 
 "dj.change_failed" = "Không thể đổi phiên DJ";
 "dj.changing" = "Đang đổi…";
+
+"dj.echo.client" = "ID ứng dụng khách Spotify";
+"dj.echo.cloud" = "Chỉ yêu cầu của bạn được gửi tới dịch vụ AI đã chọn. Quá trình khớp bài hát sẽ gửi tên nghệ sĩ và tên bài hát tới Spotify.";
+"dj.echo.confirm" = "Tạo playlist riêng tư gồm %lu bài hát đã chọn trong tài khoản Spotify đã kết nối?";
+"dj.echo.detail" = "Soạn và chỉnh sửa playlist từ lịch sử nghe hoặc bằng AI.";
+"dj.echo.device" = "Soạn trên iPhone này bằng Apple Intelligence.";
+"dj.echo.empty" = "Không tìm thấy bài hát nào. Hãy phát vài bài trước hoặc thay đổi yêu cầu của bạn.";
+"dj.echo.failed" = "Không có bản nháp. Hãy kiểm tra bộ não DJ và khóa API, hoặc dùng lịch sử nghe.";
+"dj.echo.history" = "Lịch sử nghe";
+"dj.echo.local" = "Nhập tên nghệ sĩ, album hoặc bài hát từ lịch sử nghe của bạn. Bắt đầu bằng một con số để có danh sách ngắn hơn. Mọi thứ đều ở lại đây cho đến khi bạn lưu hoặc chia sẻ.";
+"dj.echo.login" = "Không thể kết nối tới Spotify.";
+"dj.echo.match" = "Khớp trên Spotify";
+"dj.echo.partial" = "Đã tạo playlist nhưng không thể xác nhận việc thêm bài hát. Hãy kiểm tra Spotify.";
+"dj.echo.redirect" = "Đăng ký %@ làm URI chuyển hướng trong ứng dụng nhà phát triển Spotify của bạn. Nhập ID ứng dụng khách, không phải khóa bí mật. Nó sẽ không được lưu.";
+"dj.echo.rename" = "Tiêu đề playlist";
+"dj.echo.revise" = "Chỉnh sửa playlist";
+"dj.echo.save" = "Lưu vào Spotify";
+"dj.echo.saved" = "Đã lưu playlist vào Spotify.";
+"dj.echo.title" = "Hỏi Retrine DJ";
+"dj.echo.uncertain" = "Chưa xác nhận lưu. Hãy kiểm tra Spotify trước khi thử lại.";
+"dj.echo.unmatched" = "Không có kết quả khớp. Hãy kiểm tra Spotify và thử lại.";
+"dj.echo.working" = "Đang xử lý…";
 "dj.load_failed" = "DJ không tải được phần tiếp theo. Hãy thử lại.";
 "dj.local_wait" = "Phát lại cục bộ chưa sẵn sàng cho chuyển tiếp.";
 "dj.mixed_edit" = "Chỉnh sửa riêng bài hát trong hàng chờ và bài của DJ";
@@ -779,8 +847,26 @@
 "settings.appbackground.solid" = "Màu trơn";
 
 "settings.appicon.choice.default" = "Mặc định";
+"settings.appicon.edit" = "Sửa";
 "settings.appicon.error.alert.title" = "Biểu tượng không thay đổi";
+"settings.appicon.find" = "Tìm biểu tượng";
+"settings.appicon.group.anniversary" = "Kỷ niệm 20 năm";
+"settings.appicon.group.art" = "Minh họa";
+"settings.appicon.group.characters" = "Nhân vật";
+"settings.appicon.group.colours" = "Màu sắc";
+"settings.appicon.group.custom" = "Tùy chỉnh";
+"settings.appicon.group.daylight" = "Ngày & đêm";
+"settings.appicon.group.finishes" = "Kính & kim loại";
+"settings.appicon.group.minimal" = "Tối giản";
+"settings.appicon.group.other" = "Khác";
+"settings.appicon.group.records" = "Đĩa nhạc";
+"settings.appicon.group.remixes" = "Phối lại";
+"settings.appicon.hide" = "Ẩn";
+"settings.appicon.no_results" = "Không có biểu tượng phù hợp";
+"settings.appicon.restore" = "Khôi phục";
+"settings.appicon.tile_label" = "Biểu tượng %@";
 "settings.appicon.title" = "Biểu tượng ứng dụng";
+"settings.appicon.visible" = "Chọn biểu tượng hiển thị";
 
 "settings.artist.accent_play.title" = "Nút Phát màu nhấn";
 "settings.artist.adaptive_photo.subtitle" = "Lấy màu trang từ ảnh, tránh phần khuôn mặt";
@@ -1330,11 +1416,9 @@
 "settings.dj.retrine.publisher" = "Retrine";
 "settings.dj.retrine.quoted" = "“%@”";
 "settings.dj.retrine.rephrase" = "Hãy yêu cầu bằng từ khác.";
-"settings.dj.retrine.requests" = "Yêu cầu bài hát";
 "settings.dj.retrine.restart" = "Khởi động lại Spotify để bật Retrine DJ.";
 "settings.dj.retrine.sometimes" = "Thỉnh thoảng";
 "settings.dj.retrine.start" = "Bắt đầu Retrine DJ";
-"settings.dj.retrine.start_detail" = "Phát một set ngay";
 "settings.dj.retrine.subtitle" = "Một DJ được tạo trên điện thoại của bạn, thay cho DJ của Spotify";
 "settings.dj.retrine.talks" = "DJ nói";
 "settings.dj.retrine.title" = "Retrine DJ";
@@ -5388,7 +5472,6 @@
 
 "settings.dj.retrine.the_dj_greets_you_by_it_now_and_then_it_stays_on_this_iphone" = "Thỉnh thoảng DJ chào bạn bằng tên này. Tên chỉ nằm trên iPhone này.";
 
-"settings.dj.retrine.the_dj_learns_from_the_songs_you_finish_skip_like_hide_or_add_to_a_playlist_it_learns_their_artists_genres_moods_and_tempos_this_stays_on_this_iphone_when_this_is_off_the_dj_still_uses_what_it_learned_before" = "DJ học từ những bài bạn nghe hết, bỏ qua, thích, ẩn hoặc thêm vào playlist. DJ học nghệ sĩ, thể loại, tâm trạng và nhịp độ của chúng. Thông tin này ở lại trên iPhone này. Khi tắt, DJ vẫn dùng những gì đã học trước đó.";
 
 "settings.dj.retrine.the_dj_stops_after_it" = "DJ sẽ dừng sau set này";
 

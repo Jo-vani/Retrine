@@ -16,6 +16,11 @@ static NSMutableArray<SGDJNote *> *sSince;               // written down while t
 static NSUInteger sReads;                                // only the last one started counts
 static NSMutableArray<dispatch_block_t> *sReady;
 static NSString *sOutput;
+NSNotificationName const SGDJLearningChanged = @"SGDJLearningChanged";
+
+static void changed(void) {
+    [NSNotificationCenter.defaultCenter postNotificationName:SGDJLearningChanged object:nil];
+}
 
 NSString *SGDJOutput(void) { return sOutput; }
 SGDJTaste *SGDJTasteNow(void) { return sScope == SGAccountScope.current ? sTaste : nil; }
@@ -65,6 +70,7 @@ void SGDJKeepOwn(NSDictionary<NSString *, id> *changes) {
     accounts[sScope.key] = own;
     memory[@"accounts"] = accounts;
     SGDJStore(memory, changes[@"told"] || changes[@"forgot"] || changes[@"taps"] || changes[@"holiday"]);
+    if (changes[@"told"] || changes[@"forgot"]) changed();
 }
 NSDictionary<NSString *, NSDictionary *> *SGDJTold(void) { return SGDJOwn()[@"told"] ?: @{}; }
 
@@ -192,6 +198,7 @@ void SGDJLearn(SGDJNote *note) {
     [sHistory add:note];
     if (sSince) [sSince addObject:note];
     else [sTaste take:note];
+    changed();
 }
 
 void SGDJTell(NSString *subject, NSString *name, SGDJWord word) {
@@ -230,6 +237,7 @@ void SGDJForget(NSString *subject) {
 void SGDJTakeBack(NSString *song, void (^done)(void)) {
     if (!sHistory || sScope != SGAccountScope.current) return;
     [sHistory takeBack:song];
+    changed();
     if (done) [sReady = sReady ?: [NSMutableArray array] addObject:done];
     readHistory();
 }
@@ -245,3 +253,37 @@ void SGDJForgetAll(void) {
 }
 
 void SGDJLearningFlush(void) { [SGDJNotebook flush]; }
+
+void SGDJLearningSnapshot(void (^done)(NSDictionary *)) {
+    uint64_t generation = SGDJLearningGeneration();
+    if (!sHistory || !SGDJLearningCurrent(generation)) { done(nil); return; }
+    NSDictionary *own = SGDJOwn();
+    NSString *account = sScope.key;
+    [sHistory read:^id(NSArray<SGDJNote *> *notes) {
+        return @{@"account":account, @"notes":[notes valueForKey:@"line"], @"told":own[@"told"] ?: @{}, @"forgot":own[@"forgot"] ?: @{}};
+    } then:^(NSDictionary *memory) {
+        done(SGDJLearningCurrent(generation) ? memory : nil);
+    }];
+}
+
+void SGDJLearningMerge(NSDictionary *memory, void (^done)(BOOL)) {
+    uint64_t generation = SGDJLearningGeneration();
+    if (!sHistory || !SGDJLearningCurrent(generation) || ![memory[@"account"] isEqual:sScope.key]) { done(NO); return; }
+    [sHistory merge:memory[@"notes"] done:^(BOOL saved) {
+        if (!saved || !SGDJLearningCurrent(generation)) { done(NO); return; }
+        NSMutableDictionary *told = [SGDJTold() mutableCopy];
+        NSMutableDictionary *forgot = [NSMutableDictionary dictionaryWithDictionary:SGDJOwn()[@"forgot"]];
+        for (NSString *key in memory[@"forgot"]) {
+            NSNumber *at = memory[@"forgot"][key];
+            if (at.doubleValue > [forgot[key] doubleValue]) forgot[key] = at;
+            if (at.doubleValue >= [told[key][@"at"] doubleValue]) [told removeObjectForKey:key];
+        }
+        for (NSString *key in memory[@"told"]) {
+            NSDictionary *item = memory[@"told"][key];
+            if ([item[@"at"] doubleValue] > MAX([told[key][@"at"] doubleValue], [forgot[key] doubleValue])) told[key] = item;
+        }
+        SGDJKeepOwn(@{@"told":told, @"forgot":forgot});
+        [sReady = sReady ?: [NSMutableArray array] addObject:^{ done(SGDJLearningCurrent(generation)); }];
+        readHistory();
+    }];
+}

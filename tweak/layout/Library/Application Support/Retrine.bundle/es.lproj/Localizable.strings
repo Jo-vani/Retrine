@@ -224,9 +224,27 @@
 "settings.album.under_tracks.note" = "Todo lo demás controla las secciones que Retrine no reconoce en el idioma de Spotify.";
 "settings.api_keys.add" = "Añadir clave";
 "settings.api_keys.saved" = "Clave guardada";
+"settings.appearance.accent.custom_hex" = "Personalizado #%06lX";
+"settings.appearance.accent_preview" = "Vista previa del color de énfasis";
+"settings.appearance.custom_color" = "Color personalizado";
 "settings.appearance.explicit_badge.note" = "La marca E. Las restricciones de contenido y VoiceOver no cambian.";
 "settings.appearance.glass.bar_note" = "Elige el color de cristal de la barra de pestañas en Barra de pestañas y minirreproductor.";
 "settings.appearance.native.note" = "La insignia explícita se aplica de inmediato. Algunos cambios de color y diseño requieren reiniciar Spotify.";
+"settings.appearance.preview_note" = "Los cambios se muestran aquí a medida que los haces.";
+"settings.appearance.swatch.apple_music.spoken" = "Rojo Apple Music";
+"settings.appearance.swatch.aqua" = "Agua";
+"settings.appearance.swatch.aqua.spoken" = "Agua";
+"settings.appearance.swatch.gold" = "Oro";
+"settings.appearance.swatch.ice" = "Hielo";
+"settings.appearance.swatch.ice.spoken" = "Azul hielo";
+"settings.appearance.swatch.ocean" = "Océano";
+"settings.appearance.swatch.ocean.spoken" = "Azul océano";
+"settings.appearance.swatch.retrine.spoken" = "Lima Retrine";
+"settings.appearance.swatch.rose" = "Rosa";
+"settings.appearance.swatch.rose.spoken" = "Rosa";
+"settings.appearance.swatch.spotify.spoken" = "Verde Spotify";
+"settings.appearance.swatch.sunset" = "Atardecer";
+"settings.appearance.swatch.sunset.spoken" = "Naranja atardecer";
 "settings.artist.fanart.error" = "No se pudo actualizar la clave en el Llavero. Inténtalo de nuevo.";
 "settings.artist.fanart.get" = "Obtener una clave personal";
 "settings.artist.fanart.lookup" = "Busca logotipos faltantes usando el enlace público de Spotify del artista, MusicBrainz y fanart.tv.";
@@ -240,11 +258,39 @@
 "settings.audioeffects.graphiceq.reset.note" = "Esto reemplaza el texto y devuelve la curva a plano.";
 "settings.audioeffects.outputcontrol.note" = "La ganancia, el balance y el limitador se aplican mientras Efectos está activado. El balance y el preajuste pertenecen a la salida actual.";
 "settings.audioeffects.outputcontrol.requires" = "Activa primero Efectos.";
+"settings.dj.retrine.allowance" = "Introduce los créditos por día o déjalo vacío para repartir los créditos restantes de forma uniforme hasta la renovación.";
+"settings.dj.retrine.backup" = "Copia de gustos del DJ";
+"settings.dj.retrine.backup_detail" = "Guarda automáticamente las preferencias aprendidas y el registro de escucha del DJ en iCloud Drive o Archivos, o fusiona una copia.";
+"settings.dj.retrine.backup_error" = "Copia en pausa. Comprueba el acceso a la carpeta y vuelve a elegirla.";
+"settings.dj.retrine.brain" = "Cerebro del DJ";
+"settings.dj.retrine.brain_detail" = "Para peticiones de canciones y borradores con IA. Automático usa Apple Intelligence cuando está disponible y, si no, búsqueda local. Los servicios en la nube reciben tus peticiones usando tus claves API.";
+"settings.dj.retrine.brain_unavailable" = "Apple Intelligence no está disponible. La búsqueda local y el historial de escucha siguen funcionando.";
+"settings.dj.retrine.choose_folder" = "Elegir carpeta de copia";
+"settings.dj.retrine.choose_voice" = "Elegir una voz";
+"settings.dj.retrine.credits" = "Hoy: %ld de %ld créditos • Quedan %ld • A este ritmo: quedarán %ld al renovar";
+"settings.dj.retrine.credits_missing" = "Actualiza los créditos antes de usar ElevenLabs.";
+"settings.dj.retrine.daily" = "Límite diario";
+"settings.dj.retrine.eleven" = "ElevenLabs";
+"settings.dj.retrine.eleven_key" = "Clave API de ElevenLabs";
 "settings.dj.retrine.guest_short" = "Sin aprendizaje hasta la mañana";
+"settings.dj.retrine.learning_detail" = "El DJ aprende de las canciones que terminas, saltas, te gustan, ocultas o añades a playlists. Todo se queda en tu iPhone salvo que elijas una carpeta de copia. Al desactivar el aprendizaje se conservan las preferencias actuales.";
+"settings.dj.retrine.need_music" = "Reproduce una canción primero para obtener una sugerencia.";
+"settings.dj.retrine.no_preview" = "Vista previa no disponible. Comprueba tus créditos, el límite diario y la conexión.";
+"settings.dj.retrine.phone" = "iPhone";
+"settings.dj.retrine.play_next" = "Reproducir a continuación";
+"settings.dj.retrine.preview" = "Probar voz";
 "settings.dj.retrine.previous" = "Sesión anterior";
-"settings.dj.retrine.requests.local" = "Automático usa Apple Intelligence en este iPhone. La IA que elijas recibe las palabras de tu solicitud.";
-"settings.dj.retrine.requests.remote" = "La IA que elijas recibe las palabras de tu solicitud.";
+"settings.dj.retrine.restore" = "Restaurar y fusionar";
+"settings.dj.retrine.restore_failed" = "No se pudo restaurar. Elige una copia de seguridad de Retrine DJ para esta cuenta de Spotify.";
+"settings.dj.retrine.restored" = "Se fusionó la copia de seguridad con lo que el DJ aprendió aquí.";
+"settings.dj.retrine.stop_backup" = "Detener copias automáticas";
+"settings.dj.retrine.suggestions" = "Solo sugerencias";
+"settings.dj.retrine.suggestions_detail" = "Mantén tu playlist. Al iniciar el DJ se ofrece una canción para reproducir a continuación en lugar de una sesión.";
 "settings.dj.retrine.summary" = "Reproduce sesiones cortas de canciones que conoces, novedades, tus mezclas y las listas. Inícialo desde Tu biblioteca o el botón DJ del reproductor.";
+"settings.dj.retrine.voice_error" = "Comprueba tu clave de ElevenLabs y sus permisos de voz, suscripción y habla.";
+"settings.dj.retrine.voice_privacy" = "ElevenLabs recibe introducciones y pruebas y puede descontar créditos. Los saludos se quedan en el iPhone. Si se alcanza el límite o falla una solicitud, hablará tu iPhone.";
+"settings.dj.retrine.voice_settings_error" = "No se pudieron guardar los ajustes de voz.";
+"settings.dj.retrine.voices_detail" = "Prueba voces del iPhone y de ElevenLabs y fija un límite diario.";
 "settings.flags.force_note" = "Activado fuerza esta función. Desactivado deja que Spotify decida.";
 "settings.font.manage" = "Explora fuentes gratuitas o gestiona tus importaciones";
 "settings.font.preview.note" = "Toca para previsualizar. Reinicia Spotify para aplicar. Mantén pulsada una fuente importada para eliminarla.";
@@ -439,6 +485,28 @@
 "dj.change_failed" = "No se pudo cambiar el set del DJ";
 
 "dj.changing" = "Cambiando…";
+
+"dj.echo.client" = "ID de cliente de Spotify";
+"dj.echo.cloud" = "Solo tus solicitudes se envían al servicio de IA seleccionado. La búsqueda envía nombres de artistas y canciones a Spotify.";
+"dj.echo.confirm" = "¿Crear una playlist privada con %lu canciones seleccionadas en la cuenta de Spotify conectada?";
+"dj.echo.detail" = "Crea y ajusta un borrador de playlist a partir de tu historial de escucha o con IA.";
+"dj.echo.device" = "Crear borrador en este iPhone con Apple Intelligence.";
+"dj.echo.empty" = "No se encontraron canciones. Reproduce algunas pistas primero o cambia tu solicitud.";
+"dj.echo.failed" = "Sin borrador. Revisa el cerebro del DJ y las claves API, o usa el historial de escucha.";
+"dj.echo.history" = "Historial de escucha";
+"dj.echo.local" = "Nombra un artista, álbum o canción de tu historial de escucha. Empieza con un número para una lista más corta. Todo se queda aquí hasta que lo guardes o compartas.";
+"dj.echo.login" = "No se pudo conectar con Spotify.";
+"dj.echo.match" = "Buscar en Spotify";
+"dj.echo.partial" = "Playlist creada, pero no se pudo confirmar que se añadieran las canciones. Revisa Spotify.";
+"dj.echo.redirect" = "Registra %@ como URI de redirección en tu app de desarrollador de Spotify. Introduce el ID de cliente, no el secreto. No se guardará.";
+"dj.echo.rename" = "Título de la playlist";
+"dj.echo.revise" = "Revisar la playlist";
+"dj.echo.save" = "Guardar en Spotify";
+"dj.echo.saved" = "Playlist guardada en Spotify.";
+"dj.echo.title" = "Preguntar a Retrine DJ";
+"dj.echo.uncertain" = "Guardado sin confirmar. Revisa Spotify antes de volver a intentarlo.";
+"dj.echo.unmatched" = "Sin coincidencias. Revisa Spotify e inténtalo de nuevo.";
+"dj.echo.working" = "Trabajando…";
 
 "dj.load_failed" = "El DJ no cargó otro segmento. Inténtalo de nuevo.";
 
@@ -857,8 +925,26 @@
 "settings.appbackground.solid" = "Color sólido";
 
 "settings.appicon.choice.default" = "Predeterminado";
+"settings.appicon.edit" = "Editar";
 "settings.appicon.error.alert.title" = "El icono no cambió";
+"settings.appicon.find" = "Buscar iconos";
+"settings.appicon.group.anniversary" = "20.º aniversario";
+"settings.appicon.group.art" = "Ilustraciones";
+"settings.appicon.group.characters" = "Personajes";
+"settings.appicon.group.colours" = "Colores";
+"settings.appicon.group.custom" = "Personalizados";
+"settings.appicon.group.daylight" = "Día y noche";
+"settings.appicon.group.finishes" = "Cristal y metal";
+"settings.appicon.group.minimal" = "Minimalistas";
+"settings.appicon.group.other" = "Otros";
+"settings.appicon.group.records" = "Discos";
+"settings.appicon.group.remixes" = "Remixes";
+"settings.appicon.hide" = "Ocultar";
+"settings.appicon.no_results" = "No hay iconos que coincidan";
+"settings.appicon.restore" = "Restaurar";
+"settings.appicon.tile_label" = "Icono %@";
 "settings.appicon.title" = "Icono de la app";
+"settings.appicon.visible" = "Elegir iconos visibles";
 
 "settings.artist.accent_play.title" = "Botón Reproducir con color de énfasis";
 "settings.artist.adaptive_photo.subtitle" = "Toma el color de la página de la foto, dejando los rostros fuera";
@@ -1408,11 +1494,9 @@
 "settings.dj.retrine.publisher" = "Retrine";
 "settings.dj.retrine.quoted" = "«%@»";
 "settings.dj.retrine.rephrase" = "Pídelo con otras palabras.";
-"settings.dj.retrine.requests" = "Peticiones de canciones";
 "settings.dj.retrine.restart" = "Reinicia Spotify para activar Retrine DJ.";
 "settings.dj.retrine.sometimes" = "De vez en cuando";
 "settings.dj.retrine.start" = "Iniciar Retrine DJ";
-"settings.dj.retrine.start_detail" = "Reproduce una sesión ahora";
 "settings.dj.retrine.subtitle" = "Un DJ creado en tu teléfono, en lugar del de Spotify";
 "settings.dj.retrine.talks" = "El DJ habla";
 "settings.dj.retrine.title" = "Retrine DJ";
@@ -5466,7 +5550,6 @@ Portado de él, en la página Premium, anuncios y privacidad: Ocultar anuncios (
 
 "settings.dj.retrine.the_dj_greets_you_by_it_now_and_then_it_stays_on_this_iphone" = "El DJ te saluda con él de vez en cuando. Se queda en este iPhone.";
 
-"settings.dj.retrine.the_dj_learns_from_the_songs_you_finish_skip_like_hide_or_add_to_a_playlist_it_learns_their_artists_genres_moods_and_tempos_this_stays_on_this_iphone_when_this_is_off_the_dj_still_uses_what_it_learned_before" = "El DJ aprende de las canciones que terminas, saltas, marcas con me gusta, ocultas o añades a una playlist. Aprende sus artistas, géneros, estados de ánimo y tempos. Esto se queda en este iPhone. Si lo desactivas, el DJ sigue usando lo que aprendió antes.";
 
 "settings.dj.retrine.the_dj_stops_after_it" = "Después, el DJ se detiene";
 

@@ -31,12 +31,14 @@
 #import "Shared/SpotifyMetadata/SGSpotifyTrack.h"
 #import "Shared/SpotifyPrefs/SpotifyPrefs.h"
 #import "PlayerQueue.h"
+#import "EchoChat.h"
 #import "SGDJOrder.h"
 #import "SGDJMatches.h"
 #import "SGDJMessages.h"
 #import "SGDJMoment.h"
 #import "SGDJRequest.h"
 #import "SGDJLearning.h"
+#import "SGDJTasteBackup.h"
 #import "SGDJLines.h"
 #import "SGDJMemory.h"
 #import "SGDJSeason.h"
@@ -44,6 +46,7 @@
 #import "SGDJShow.h"
 #import "SGDJSinging.h"
 #import "SGDJVoice.h"
+#import "SGDJEleven.h"
 #import "VitrineDJ.h"
 
 static NSString *const kDaylist = @"spotify:playlist:37i9dQZF1EP6YuccBxUcC1";
@@ -140,6 +143,7 @@ static double (^const chance)(void) = ^double { return arc4random_uniform(1u << 
 
 static BOOL isOurs(SPTPlayerState *state) { return [SGURIString(state.contextURI) hasPrefix:SGDJMark]; }
 static BOOL sameAccount(void) { return !sScope || sScope == SGAccountScope.current; }
+static BOOL suggestions(void) { return SGHidden(SGKeyVitrineDJSuggestions); }
 static BOOL currentStart(NSUInteger start) { return start == sStart && sameAccount(); }
 
 NSDictionary *SGDJStored(void) { return [NSUserDefaults.standardUserDefaults dictionaryForKey:SGKeyVitrineDJMemory] ?: @{}; }
@@ -475,7 +479,7 @@ static void lookUp(NSArray<NSString *> *songs, NSString *leftOut, NSSet<NSString
     if (![taste leavesOutAnyAt:at]) taste = nil;
     BOOL strict = name.length || taste.neverPlaysAny;
     BOOL leans = order && !named && [SGDJTasteNow() leansAt:at];
-    if (!songs.count || (!name.length && !blocked && !taste && !leans && SGDJVoiceSilence())) {
+    if (!songs.count || (!name.length && !blocked && !taste && !leans && !suggestions() && SGDJVoiceSilence())) {
         done(songs, @{}, nil);
         return;
     }
@@ -487,7 +491,7 @@ static void lookUp(NSArray<NSString *> *songs, NSString *leftOut, NSSet<NSString
     };
     // A set can start without the lengths, but not with an unwanted artist. A blocked one is skipped when it plays.
     // Only for how its songs sound it waits less.
-    double wait = !blocked && !taste && SGDJVoiceSilence() ? 0.5 : 2;
+    double wait = !blocked && !taste && !suggestions() && SGDJVoiceSilence() ? 0.5 : 2;
     if (!strict) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(wait * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ once(songs, @{}, nil); });
     SGDJShow *show = sShow;
     uint64_t generation = SGDJLearningGeneration();
@@ -986,6 +990,7 @@ static void keepPlace(SPTPlayerState *state) {
 }
 
 static void begin(NSArray<NSString *> *songs, void (^done)(BOOL starts)) {
+    if (suggestions()) { done(NO); return; }
     NSUInteger number = ++sBegins;
     BOOL takes = sTakes;
     sTakes = NO;
@@ -997,7 +1002,7 @@ static void begin(NSArray<NSString *> *songs, void (^done)(BOOL starts)) {
     };
     [SGDJQueueKeeper() start:songs.count play:^(NSString *address) {
         if (!sameAccount()) return;
-        if (number != sBegins) { done(NO); return; }
+        if (number != sBegins || suggestions()) { done(NO); return; }
         // Nobody asked for this one: the listener can have paused meanwhile.
         if (takes && !(takesOver(SGPlayerState()) && [SGURIString(SGPlayerState().track.URI) isEqualToString:sTakesFrom] && CFAbsoluteTimeGetCurrent() - sTakesSince < kTakesWithin)) {
             SGLog(@"vitrine dj: does not take over after all, %.1f s after autoplay began", CFAbsoluteTimeGetCurrent() - sTakesSince);
@@ -1079,7 +1084,7 @@ static void playRequest(NSUInteger start, NSArray<NSString *> *songs, SGDJChoice
 }
 
 // The AI names songs, and Spotify's search finds each. `name` is the request for the banner.
-static void askAI(NSString *provider, NSString *request, NSString *name, NSUInteger start) {
+static void askAI(NSString *provider, NSString *request, NSString *name, NSUInteger start, void (^suggest)(NSArray *)) {
     NSString *prompt = [NSString stringWithFormat:@"You are a radio DJ. A listener asked for: \"%@\". Name %d songs that fit it best, only real ones that are on Spotify. Stay with an artist, album or song the listener names and what goes well with it; else use many artists. Never name a song twice. Write each as its title, a space and its main artist, with nothing else.",
         request, kAISongs];
     SGAIAskForList(provider, prompt, kAISongs, @"songs", ^(NSArray<NSString *> *names, NSString *problem) {
@@ -1092,6 +1097,7 @@ static void askAI(NSString *provider, NSString *request, NSString *name, NSUInte
             if (!currentStart(start)) return;
             NSOrderedSet<NSString *> *songs = [NSOrderedSet orderedSetWithArray:found];
             SGLog(@"vitrine dj: found %lu of the %lu songs an AI named", (unsigned long)songs.count, (unsigned long)names.count);
+            if (suggest) { suggest(shown(songs.array)); return; }
             if (songs.count < SGDJSetMinimum) { notice(SGL(@"settings.dj.retrine.empty", @"Retrine DJ found no songs. Try again.")); return; }
             playRequest(start, songs.array, nil, name, filled(SGL(@"settings.dj.retrine.playing", @"Playing %@"), name), filled(SGL(@"settings.dj.retrine.picked", @"Picked by %@"), SGAIProviderName(provider)));
         });
@@ -1346,7 +1352,7 @@ static BOOL isList(NSString *context) {
 
 // Whether the DJ can come in by itself now: it is switched on, and no sleep timer, no Jam and no other device is.
 static BOOL comesIn(SPTPlayerState *state) {
-    return SGHidden(SGKeyVitrineDJAfter) && state.isPlaying && !state.isPaused && !inJam(state) && !SGPlayerPlaybackIsRemote()
+    return !suggestions() && SGHidden(SGKeyVitrineDJAfter) && state.isPlaying && !state.isPaused && !inJam(state) && !SGPlayerPlaybackIsRemote()
         && SGSleepTimerCurrentMode() == SGSleepTimerOff && !([state respondsToSelector:@selector(sleepTimer)] && state.sleepTimer.type)
         && !SGDJSoundTaken();   // autoplay's song could not be kept silent until the DJ's begins
 }
@@ -1442,7 +1448,31 @@ static void addToQueue(NSArray<NSString *> *songs, NSString *name, SGAccountScop
     });
 }
 
-static void queueChoice(SGDJChoice *choice, NSString *without, NSString *said, SGAccountScope *account) {
+typedef void (^SGDJDeliver)(NSArray<NSString *> *, NSString *);
+static NSString *playNextTitle(void) { return SGL(@"settings.dj.retrine.play_next", @"Play Next"); }
+
+static void offer(NSString *song, NSString *name, SGAccountScope *account, NSString *uid) {
+    if (!suggestions() || gone(account) || ![uid isEqual:SGPlayerState().track.UID]) { waitsNoMore(); dropsOutcome(); return; }
+    if (!song) { notice(SGL(@"settings.dj.retrine.empty", @"Retrine DJ found no songs. Try again.")); return; }
+    NSString *title = sNames[song] ?: name ?: SGDJName;
+    tell(title, sBy[song], @"music.note");
+    if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:title message:sBy[song] preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:SGL(@"common.cancel", @"Cancel") style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:playNextTitle() style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        if (gone(account)) return;
+        SGDJPlayNext(song, uid, ^(BOOL added) {
+            if (gone(account)) return;
+            if (!added) { notice(SGL(@"settings.dj.retrine.no_answer", @"Spotify did not answer")); return; }
+            remember([SGDJOwn()[@"recent"] ?: @[] arrayByAddingObject:song]);
+            tell(SGL(@"settings.dj.retrine.added_to_the_queue", @"Added to the queue"), title, @"text.insert");
+        });
+    }]];
+    SGPresentDark(alert);
+    [SGTopController() presentViewController:alert animated:YES completion:nil];
+}
+
+static void queueChoice(SGDJChoice *choice, NSString *without, NSString *said, SGAccountScope *account, SGDJDeliver deliver) {
     NSString *playing = SGURIString(SGPlayerState().track.URI) ?: @"";   // its radio can have it
     each(choice.first ? @[] : choice.sources, ^(NSString *source, void (^answer)(id)) {
         askSongs(source, answer);
@@ -1454,7 +1484,7 @@ static void queueChoice(SGDJChoice *choice, NSString *without, NSString *said, S
         lookUp(named ? all : [shown(all) filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"SELF != %@", playing]], without, [choice namedSongs:all], NO, ^(NSArray<NSString *> *kept, NSDictionary *lengths, NSDictionary *sounds) {
             if (gone(account)) return;
             NSArray<NSString *> *songs = SGDJSongsToQueue(choice, kept ?: @[], SGDJOwn()[@"recent"] ?: @[]);
-            if (songs.count) addToQueue(songs, choice.name, account);
+            if (songs.count) deliver(songs, choice.name);
             else if (choice.sources.count && !choice.first && !lists.count) notice(SGL(@"settings.dj.retrine.empty", @"Retrine DJ found no songs. Try again."));
             else if (choice.heard == SGDJHeardLiked && !all.count) notice(SGL(@"settings.dj.retrine.you_have_no_liked_songs_yet", @"You have no Liked Songs yet"));
             else tell(filled(SGL(@"settings.dj.retrine.no_results", @"Nothing found for “%@”"), said), SGL(@"settings.dj.retrine.try_artist", @"Try an artist, a song, a mood or a genre."), kFails);
@@ -1463,7 +1493,7 @@ static void queueChoice(SGDJChoice *choice, NSString *without, NSString *said, S
 }
 
 // "Queue something new", and "queue some songs", which leaves it to the DJ. The next source has the turn when one has no songs.
-static void queueKind(NSNumber *kind, NSString *without, NSUInteger failures, SGAccountScope *account) {
+static void queueKind(NSNumber *kind, NSString *without, NSUInteger failures, SGAccountScope *account, SGDJDeliver deliver) {
     findSources(^{
         if (gone(account)) return;
         // Radios keep their first song for the DJ's own set.
@@ -1474,12 +1504,14 @@ static void queueKind(NSNumber *kind, NSString *without, NSUInteger failures, SG
         loadSongs(source, ^{
             if (gone(account)) return;
             NSSet *out = [[NSSet setWithArray:SGDJOwn()[@"recent"] ?: @[]] setByAddingObjectsFromSet:SGDJTasteNow().hidden ?: NSSet.set];
+            NSString *playing = SGURIString(SGPlayerState().track.URI);
+            if (suggestions() && playing) out = [out setByAddingObject:playing];
             NSArray<NSString *> *songs = SGDJPickSongs(source, out, SGDJQueuedMost, chance);
             if (source.tracks && !songs.count) source.spent = YES;
             lookUp(songs, without, nil, NO, ^(NSArray<NSString *> *kept, NSDictionary *lengths, NSDictionary *sounds) {
                 if (gone(account)) return;
-                if (kept.count) addToQueue(kept, nil, account);
-                else queueKind(kind, without, failures + 1, account);
+                if (kept.count) deliver(kept, nil);
+                else queueKind(kind, without, failures + 1, account, deliver);
             });
         });
     });
@@ -1490,27 +1522,40 @@ static void queueUp(SGDJRequest *request, NSString *said) {
     sAlone = 0;
     SGAccountScope *account = SGAccountScope.current;
     NSUInteger number = sStart;
+    BOOL suggest = !request.queue && suggestions();
+    NSString *uid = SGPlayerState().track.UID;
+    SGDJDeliver deliver = ^(NSArray<NSString *> *songs, NSString *name) {
+        if (!suggest) addToQueue(songs, name, account);
+        else if (number == sStart) offer(songs.firstObject, name, account, uid);
+    };
     if (request.again) {
         NSString *song = SGURIString(SGPlayerState().track.URI);
-        if (song) addToQueue(@[song], SGPlayerState().track.trackTitle, account);
+        if (song) deliver(@[song], SGPlayerState().track.trackTitle);
         return;
     }
-    waiting(SGL(@"settings.dj.retrine.finding", @"Finding songs"), quoted(said));
+    waiting(SGL(@"settings.dj.retrine.finding", @"Finding songs"), said.length ? quoted(said) : nil);
+    NSString *provider = suggest && request.words ? requestAI() : nil;
+    if (provider) {
+        askAI(provider, said, request.words, number, ^(NSArray *songs) {
+            lookUp(songs, nil, nil, NO, ^(NSArray *kept, NSDictionary *lengths, NSDictionary *sounds) { deliver(kept, nil); });
+        });
+        return;
+    }
     if (request.playing) {
         SPTPlayerTrack *track = SGPlayerState().track;
         SGDJChoice *like = [SGDJChoice new];
         like.heard = SGDJHeardLike;
         like.name = track.trackTitle;
         like.sources = [SGURIString(track.URI) hasPrefix:@"spotify:track:"] ? @[SGDJStation(SGURIString(track.URI))] : @[];
-        queueChoice(like, nil, said, account);
+        queueChoice(like, nil, said, account, deliver);
         return;
     }
     void (^find)(NSString *) = ^(NSString *without) {
-        if (request.liked) { queueChoice(likedChoice(), without, said, account); return; }
-        if (request.kind || !request.words) { queueKind(request.kind, without, 0, account); return; }
+        if (request.liked) { queueChoice(likedChoice(), without, said, account, deliver); return; }
+        if (request.kind || !request.words) { queueKind(request.kind, without, 0, account, deliver); return; }
         hear(request, ^(SGDJHearing *hearing) {
             if (gone(account)) return;
-            if (hearing) queueChoice(SGDJBestToQueue(hearing), without, said, account);
+            if (hearing) queueChoice(SGDJBestToQueue(hearing), without, said, account, deliver);
             else notice(SGL(@"settings.dj.retrine.empty", @"Retrine DJ found no songs. Try again."));
         });
     };
@@ -1531,7 +1576,7 @@ static void queueUp(SGDJRequest *request, NSString *said) {
         if (!titled) go();
         // The title of what is to play now, unless something newer was asked for.
         else if (request.orTitle) { if (number == sStart) SGVitrineDJStart(request.orTitle); }
-        else queueChoice(titled, nil, said, account);
+        else queueChoice(titled, nil, said, account, deliver);
     });
 }
 
@@ -1547,6 +1592,12 @@ void SGVitrineDJStart(NSString *said) {
     SGDJRequest *request = SGDJReadIn(said ?: @"", languages);
     if (!request.without && !nightEnds() && SGDJAsksForSeason(said, SGDJSeasonAt(unixNow(), NSTimeZone.localTimeZone))) SGDJKeepOwn(@{@"holiday": @(unixNow())});
     if (request.queue && SGPlayerState().track) { queueUp(request, said); return; }
+    if (suggestions()) {
+        if (!SGPlayerState().track.UID.length) { notice(SGL(@"settings.dj.retrine.need_music", @"Play a song first to get a suggestion.")); return; }
+        invalidateStart();
+        queueUp(request, said);
+        return;
+    }
     request.title = request.orTitle ?: request.title;   // with nothing to come after, it plays
     NSUInteger number = newStart();
     sSaid = said;
@@ -1563,7 +1614,7 @@ void SGVitrineDJStart(NSString *said) {
         if (request.change && sAsked) said = [NSString stringWithFormat:@"%@, %@", sAsked, said];
         sAsked = said;
         sWithout = nil;   // the AI reads that in the words
-        askAI(provider, said, request.words, number);
+        askAI(provider, said, request.words, number, nil);
         return;
     }
     if (!request.change) sWithout = nil;
@@ -1672,6 +1723,7 @@ static SGDJTalks talksStored(void) {
 
 NSString *SGDJWriter(void) {
     NSString *stored = [NSUserDefaults.standardUserDefaults stringForKey:SGKeyVitrineDJWords];
+    if ([stored isEqual:@"brain"]) return SGDJBrain();
     if ([stored isEqualToString:SGDJWordsApple]) return [SGDJWriting knows:SGLanguage()] ? stored : nil;
     return [SGAIListProviders() containsObject:stored] ? stored : nil;
 }
@@ -1764,12 +1816,15 @@ NSArray<UIMenuElement *> *SGVitrineDJMenu(void) {
     });
     night.state = nightEnds() ? UIMenuElementStateOn : UIMenuElementStateOff;
     night.subtitle = SGL(@"settings.dj.retrine.guest_short", @"No learning until morning");
+    if (suggestions()) return @[item(playNextTitle(), @"text.insert", YES, ^{ SGVitrineDJStart(nil); }),
+                                item(SGEchoTitle(), @"text.bubble", YES, ^{ SGEchoPresent(); }), night];
     UIAction *last = item(SGL(@"settings.dj.retrine.stop_after_this_set", @"Stop after this set"), @"stop.circle", SGVitrineDJPlays(), ^{ endAfterSet(); });
     last.state = sShow.ends ? UIMenuElementStateOn : UIMenuElementStateOff;
     NSArray<UIAction *> *season = sShow.playing.source.kind == SGDJKindHoliday ? @[item(SGL(@"settings.dj.retrine.no_holiday_music", @"No holiday music"), @"xmark.circle", YES, ^{ noHoliday(); })] : @[];
     NSMutableArray<UIAction *> *rows = [NSMutableArray arrayWithObjects:item(SGL(@"settings.dj.retrine.more", @"More like this"), @"hand.thumbsup", plays && SGDJLeans(sShow.playing.source), ^{ tap(YES); }), item(SGL(@"settings.dj.retrine.less", @"Less like this"), @"hand.thumbsdown", plays, ^{ tap(NO); }), nil];
     [rows addObjectsFromArray:waysBack(item(SGL(@"settings.dj.retrine.previous", @"Previous set"), @"arrow.uturn.backward", sShow.before != nil, ^{ goBack(); }))];
     [rows addObject:item(SGL(@"settings.dj.retrine.save_as_playlist", @"Save as playlist"), @"music.note.list", plays && sTransport != nil, ^{ savePlaylist(); })];
+    [rows addObject:item(SGEchoTitle(), @"text.bubble", YES, ^{ SGEchoPresent(); })];
     [rows addObjectsFromArray:season];
     // The only place on the screen that says why the set was picked.
     return @[[UIMenu menuWithTitle:SGVitrineDJReason() ?: @"" image:nil identifier:nil options:UIMenuOptionsDisplayInline children:rows],
@@ -1952,6 +2007,7 @@ void SGVitrineDJRefuse(void) {
 // A song of what was asked for was left. Two skips in a row mean it was understood wrong: the next thing that fits
 // plays, and after two such the listener is asked for other words.
 static void judge(SPTPlayerState *left, double position, SPTPlayerState *now) {
+    if (suggestions()) return;
     // By the set, which is kept when Spotify is closed.
     if (sShow.unheard || goesBack(left, now) || !setOf(SGURIString(left.track.URI)).asked) return;
     resumeRequest();
@@ -2010,6 +2066,7 @@ static void showVoice(void) {
     if (switching) [sShow invalidate];
     sScope = account;
     SGDJLearningTurns();
+    SGDJBackupResume();
     NSArray *sets = SGDJSetsIn(SGDJOwn()[@"sets"]);
     if (!switching) {
         [sShow restoreSets:sets];
@@ -2059,8 +2116,10 @@ static void showVoice(void) {
     SGVitrineDJReasonChanged();
 }
 - (void)terminate {
+    SGDJBackupFlush();
     SGDJLearningFlush();
 }
+- (void)background { SGDJBackupFlush(); }
 // A song's first state says 0 until it is left: Spotify makes it before the sound runs.
 - (void)playerStateDidReport:(SPTPlayerState *)state {
     [self accountChanged];
@@ -2138,6 +2197,7 @@ static void showVoice(void) {
     [SGAlbumQueueNotice showIn:SGAppWindow() title:SGL(@"settings.dj.retrine.spotify_is_not_playing_this_song_right_now", @"Spotify is not playing this song right now") detail:over ? SGL(@"settings.dj.retrine.press_play_to_try_again", @"Press play to try again") : SGL(@"settings.dj.retrine.the_dj_goes_on_when_a_song_plays_again", @"The DJ goes on when a song plays again") symbol:kFails];
 }
 - (void)active {
+    SGDJBackupResume();
     if (!_tells) return;
     _tells = NO;
     if (sShow.stuck) [self playsNothing:_tellsOver && SGPlayerState().isPaused];   // they can have pressed play on the Lock Screen
@@ -2202,6 +2262,7 @@ static void showVoice(void) {
 }
 - (void)left:(void (^)(NSUInteger))done { [SGDJQueueKeeper() left:done]; }
 - (void)add:(SGDJSet *)set to:(NSString *)context replacing:(BOOL)replacing done:(void (^)(BOOL))done {
+    if (suggestions()) { done(NO); return; }
     SGAccountScope *scope = sScope;
     NSArray<SPTPlayerTrack *> *tracks = tracksFor(set.songs, context);
     for (SPTPlayerTrack *track in tracks) track.provider = @"context";
@@ -2296,7 +2357,7 @@ static void showVoice(void) {
         // The row in Your Library sends the same as "Let DJ pick" on the sheet over the player. While the DJ plays, the row opens it.
         if (!account || account == SGAccountScope.current) {
             SPTPlayerState *state = SGPlayerState();
-            if (!prompt && !SGPlayerIsOpen() && isOurs(state) && state.isPlaying && !state.isPaused) SGOpenSpotifyURI([NSURL URLWithString:@"spotify:now-playing"]);
+            if (!suggestions() && !prompt && !SGPlayerIsOpen() && isOurs(state) && state.isPlaying && !state.isPaused) SGOpenSpotifyURI([NSURL URLWithString:@"spotify:now-playing"]);
             else SGVitrineDJStart(prompt);
         }
         if (done) done(SGDJPlayAnswer());
@@ -2349,25 +2410,48 @@ static void showVoice(void) {
 %end
 
 SGModSection *SGVitrineDJSettingsSection(void) {
-    SGModRow *start = SGActionRow(SGL(@"settings.dj.retrine.start", @"Start Retrine DJ"), SGL(@"settings.dj.retrine.start_detail", @"Plays a set now"), ^{ SGVitrineDJStart(nil); });
+    SGModRow *start = SGActionRow(SGL(@"settings.dj.retrine.start", @"Start Retrine DJ"), nil, ^{ SGVitrineDJStart(nil); });
+    SGModRow *suggest = SGOptionRow(SGL(@"settings.dj.retrine.suggestions", @"Suggestions only"),
+        SGL(@"settings.dj.retrine.suggestions_detail", @"Keep your playlist. Starting the DJ offers one song to play next instead of a set."), SGKeyVitrineDJSuggestions);
+    suggest.waitsOn = SGKeyVitrineDJ;
+    suggest.appliesAtOnce = YES;
+    suggest.changed = ^(BOOL on) {
+        if (!sShow) return;
+        dropsStart();
+        if (on) {
+            [SGDJQueueKeeper() cancelPendingPlayback];
+            if (SGVitrineDJPlays()) [sShow end:YES];
+        }
+    };
+    SGModRow *ask = SGActionRow(SGEchoTitle(), SGL(@"dj.echo.detail", @"Draft and revise a playlist from listening history or with AI."), ^{ SGEchoPresent(); });
     NSArray<NSString *> *providers = SGAIListProviders();
+    NSArray<NSString *> *brains = [@[SGDJWordsApple] arrayByAddingObjectsFromArray:providers];
     NSMutableArray<NSString *> *names = [NSMutableArray arrayWithObject:SGL(@"settings.dj.retrine.automatic", @"Automatic")];
+    [names addObject:SGL(@"settings.translation.intelligence.title", @"Apple Intelligence")];
     for (NSString *provider in providers) [names addObject:SGAIProviderName(provider)];
-    SGModRow *requests = SGMenuRow(SGL(@"settings.dj.retrine.requests", @"Song requests"), names, ^NSString *{ return SGAIProviderName(requestAI()) ?: names[0]; }, ^(NSInteger index) {
-        NSString *provider = index ? providers[(NSUInteger)index - 1] : nil;
+    NSString *brain = SGL(@"settings.dj.retrine.brain", @"DJ brain");
+    SGModRow *requests = SGMenuRow(brain, names, ^NSString *{
+        NSString *stored = [NSUserDefaults.standardUserDefaults stringForKey:SGKeyVitrineDJRequests];
+        return [stored isEqual:SGDJWordsApple] ? names[1] : SGAIProviderName(requestAI()) ?: names[0];
+    }, ^(NSInteger index) {
+        NSString *provider = index ? brains[(NSUInteger)index - 1] : nil;
         if (provider) [NSUserDefaults.standardUserDefaults setObject:provider forKey:SGKeyVitrineDJRequests];
         else [NSUserDefaults.standardUserDefaults removeObjectForKey:SGKeyVitrineDJRequests];
-        NSString *problem = provider ? SGAIProviderProblem(provider) : nil;
-        if (problem) SGPresentInformation(SGTopController(), SGAIProviderName(provider), problem);
+        NSString *problem = [provider isEqual:SGDJWordsApple] ? ([SGDJWriting knows:SGLanguage()] ? nil :
+            SGL(@"settings.dj.retrine.brain_unavailable", @"Apple Intelligence isn’t available. Local search and listening history still work.")) :
+            provider ? SGAIProviderProblem(provider) : nil;
+        if (problem) SGPresentInformation(SGTopController(), brain, problem);
     });
-    requests.subtitle = SGDJReading.available ? SGL(@"settings.dj.retrine.requests.local", @"Automatic uses Apple Intelligence on this iPhone. An AI you choose gets the words of your request.") : SGL(@"settings.dj.retrine.requests.remote", @"An AI you choose gets the words of your request.");
+    requests.subtitle = SGL(@"settings.dj.retrine.brain_detail", @"For song requests and AI drafts. Automatic uses Apple Intelligence when available, otherwise local search. Cloud services receive your requests using your API keys.");
     SGModRow *voice = SGOptionRow(SGL(@"settings.dj.retrine.voice", @"DJ voice"), SGL(@"settings.dj.retrine.voice_detail", @"The DJ introduces each set and its first song"), SGKeyVitrineDJVoice);
+    SGModRow *picker = SGActionRow(SGL(@"settings.dj.retrine.choose_voice", @"Choose a voice"), SGL(@"settings.dj.retrine.voices_detail", @"Preview iPhone and ElevenLabs voices and set a daily limit."), ^{ SGDJVoicePicker(); });
+    picker.waitsOn = SGKeyVitrineDJVoice;
     NSArray<NSString *> *amounts = @[SGL(@"settings.dj.retrine.every_set", @"Every set"), SGL(@"settings.dj.retrine.sometimes", @"Now and then"), SGL(@"settings.dj.retrine.on_request", @"Only on requests")];
     SGModRow *talks = SGMenuRow(SGL(@"settings.dj.retrine.talks", @"DJ talks"), amounts, ^NSString *{ return amounts[(NSUInteger)talksStored()]; }, ^(NSInteger index) {
         [NSUserDefaults.standardUserDefaults setInteger:index forKey:SGKeyVitrineDJTalks];
     });
     talks.waitsOn = SGKeyVitrineDJVoice;
-    NSMutableArray<NSString *> *writers = [NSMutableArray arrayWithObject:@""], *writerNames = [NSMutableArray arrayWithObject:SGL(@"settings.dj.retrine.ready_made", @"Ready-made")];
+    NSMutableArray<NSString *> *writers = [@[@"", @"brain"] mutableCopy], *writerNames = [@[SGL(@"settings.dj.retrine.ready_made", @"Ready-made"), brain] mutableCopy];
     if ([SGDJWriting knows:SGLanguage()]) {
         [writers addObject:SGDJWordsApple];
         [writerNames addObject:SGL(@"settings.translation.intelligence.title", @"Apple Intelligence")];
@@ -2377,7 +2461,7 @@ SGModSection *SGVitrineDJSettingsSection(void) {
         [writerNames addObject:SGAIProviderName(provider)];
     }
     SGModRow *words = SGMenuRow(SGL(@"settings.dj.retrine.dj_s_words", @"DJ's words"), writerNames, ^NSString *{
-        NSUInteger at = [writers indexOfObject:SGDJWriter() ?: @""];
+        NSUInteger at = [writers indexOfObject:[NSUserDefaults.standardUserDefaults stringForKey:SGKeyVitrineDJWords] ?: @""];
         return writerNames[at == NSNotFound ? 0 : at];
     }, ^(NSInteger index) {
         NSString *writer = writers[(NSUInteger)index];
@@ -2421,7 +2505,7 @@ SGModSection *SGVitrineDJSettingsSection(void) {
     start.waitsOn = after.waitsOn = singing.waitsOn = holiday.waitsOn = requests.waitsOn = voice.waitsOn = night.waitsOn = SGKeyVitrineDJ;
     SGModRow *on = SGNeedsRestart(SGOptionRow(SGDJName, SGL(@"settings.dj.retrine.subtitle", @"A DJ made on your phone, in place of Spotify's"), SGKeyVitrineDJ));
     on.info = SGL(@"settings.dj.retrine.footer", @"Retrine DJ plays short sets of songs in Spotify's DJ screen. Sets take turns between songs you know, new ones, your mixes and the charts, and favor the mixes you skip less. It has a row in Your Library, and the DJ button in the player starts another set or takes a request. Ask for an artist, a song, a mood, a genre or a decade, for songs like another one, or for what to leave out. Tap DJ at the top of the player for more or less of what plays, or to go back a set. On an iPhone with Apple Intelligence, the phone works out what you mean by itself. An AI can pick the songs instead: it gets the words of your request, on your own key from API keys. Its voice is one of your iPhone's own. For a better one, open the Settings app, then Accessibility, then Read & Speak or Spoken Content, then Voices, and download an Enhanced or Premium voice for this language.");
-    SGModSection *section = SGNotedSection(nil, @[on, requests, voice, talks, words, name, after, singing, holiday, learned, night, start],
+    SGModSection *section = SGNotedSection(nil, @[on, ask, requests, suggest, voice, picker, talks, words, name, after, singing, holiday, learned, night, start],
         SGL(@"settings.dj.retrine.summary", @"Plays short sets of songs you know, new ones, your mixes and the charts. Start it from Your Library or the DJ button in the player."));
     section.searchTitle = SGDJName;
     return section;
@@ -2438,6 +2522,7 @@ SGModSection *SGVitrineDJSettingsSection(void) {
     sScope = SGAccountScope.current;
     [NSNotificationCenter.defaultCenter addObserver:sDJ selector:@selector(accountChanged) name:SGAccountDidChange object:nil];
     SGDJLearningBegin(nil);
+    SGDJBackupResume();
     sShow = [[SGDJShow alloc] initWithStudio:sDJ sets:SGDJSetsIn(SGDJOwn()[@"sets"])];
     SGAddPlayerStateObserver(sDJ);
     SGListeningSetDJChoice(^BOOL(SPTPlayerTrack *track, NSString *song) {
@@ -2447,4 +2532,5 @@ SGModSection *SGVitrineDJSettingsSection(void) {
         [NSNotificationCenter.defaultCenter addObserver:sDJ selector:@selector(terminate) name:name object:nil];
     }
     [NSNotificationCenter.defaultCenter addObserver:sDJ selector:@selector(active) name:UIApplicationDidBecomeActiveNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:sDJ selector:@selector(background) name:UIApplicationDidEnterBackgroundNotification object:nil];
 }

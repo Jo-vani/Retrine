@@ -12,7 +12,7 @@ NSNotificationName const SGLocalMusicFilesDidChangeNotification = @"spotifyglass
 EOF
 xcrun clang -target $(uname -m)-apple-ios17.0-macabi -fobjc-arc -O0 -isysroot "$SDK" \
     -iframework "$SDK/System/iOSSupport/System/Library/Frameworks" -I"$SRC" \
-    "$HERE/rows-check.m" "$SRC/App/Pages.m" -Wl,-dead_strip \
+    "$HERE/rows-check.m" "$SRC/App/Pages.m" "$SRC/App/Appearance/Studio.m" "$SRC/Shared/AppIcon/AppIcon.m" -Wl,-dead_strip \
     "$SRC/Shared/LocalFiles/LocalAudioImport.m" "$OUT/local-notification.m" \
     "$SRC/Native/Appearance/AppearanceSettings.m" "$SRC/Native/Appearance/AccentHistory.m" \
     "$SRC/Native/Player/PlayerSettings.m" \

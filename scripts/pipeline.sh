@@ -39,13 +39,14 @@ FLEX_DEB="$ROOT/vendor/com.hopeless.autoflex_0.0.1_iphoneos-arm.deb"
 # reads that App ID out of the profile and can do it safely.
 BUNDLE_ID="${BUNDLE_ID:-}"
 
-IN="" OUT="" WITH_FLEX=1 INSTALL=0 NAME="" ICON="" KEEP_WATCH="" PIXIE="${PIXIE:-1}" NO_PLUGINS=0 CLEAN=0 PREBUILT=""
+IN="" OUT="" WITH_FLEX=1 INSTALL=0 NAME="" ICON="" ICON_PACK="${ICON_PACK:-}" KEEP_WATCH="" PIXIE="${PIXIE:-1}" NO_PLUGINS=0 CLEAN=0 PREBUILT=""
 while [ $# -gt 0 ]; do
   case "$1" in
     -o) OUT="$2"; shift 2 ;;
     --prebuilt) PREBUILT="$2"; shift 2 ;;
     --name) NAME="$2"; shift 2 ;;
     --icon) ICON="$2"; shift 2 ;;
+    --icon-pack) ICON_PACK="$2"; shift 2 ;;
     --no-flex) WITH_FLEX=0; shift ;;
     --pixie|--require-pixie) PIXIE=1; shift ;;
     --no-pixie) PIXIE=0; shift ;;
@@ -286,7 +287,9 @@ fi
 echo "==> Localized permission prompts (InfoPlist.strings)"
 python3 -B "$ROOT/scripts/patch-infoplist-ko.py" "$APP" "$APP_DIR" "$IN"
 
-if [ -n "$PREBUILT" ]; then
+if [ -n "$ICON_PACK" ]; then
+  "$ROOT/scripts/add-icons.sh" --pack "$ICON_PACK" "$APP"
+elif [ -n "$PREBUILT" ]; then
   "$ROOT/scripts/add-icons.sh" "$APP" "$PREBUILT/icons"
 elif compgen -G "$ROOT/icons/*.png" >/dev/null; then
   "$ROOT/scripts/add-icons.sh" "$APP"

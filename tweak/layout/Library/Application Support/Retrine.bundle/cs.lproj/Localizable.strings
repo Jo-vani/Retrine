@@ -242,6 +242,28 @@
 
 "dj.changing" = "Mění se…";
 
+"dj.echo.client" = "ID klienta Spotify";
+"dj.echo.cloud" = "Do vybrané služby AI se odesílají pouze vaše požadavky. Párování odesílá jména interpretů a názvy skladeb do Spotify.";
+"dj.echo.confirm" = "Vytvořit soukromý playlist s %lu vybranými skladbami v připojeném účtu Spotify?";
+"dj.echo.detail" = "Navrhněte a upravte playlist z historie poslechu nebo pomocí AI.";
+"dj.echo.device" = "Vytvořit návrh na tomto iPhonu pomocí Apple Intelligence.";
+"dj.echo.empty" = "Nebyly nalezeny žádné skladby. Nejprve si nějaké pusťte nebo upravte požadavek.";
+"dj.echo.failed" = "Žádný návrh. Zkontrolujte mozek DJ a klíče API, nebo použijte historii poslechu.";
+"dj.echo.history" = "Historie poslechu";
+"dj.echo.local" = "Uveďte interpreta, album nebo skladbu z historie poslechu. Začněte číslem pro kratší seznam. Vše zůstává zde, dokud to neuložíte nebo nesdílíte.";
+"dj.echo.login" = "Nepodařilo se připojit ke Spotify.";
+"dj.echo.match" = "Vyhledat shodu na Spotify";
+"dj.echo.partial" = "Playlist byl vytvořen, ale přidání skladeb se nepodařilo potvrdit. Zkontrolujte Spotify.";
+"dj.echo.redirect" = "Zaregistrujte %@ jako URI přesměrování ve své vývojářské aplikaci Spotify. Zadejte ID klienta, ne tajný klíč. Nebude uloženo.";
+"dj.echo.rename" = "Název playlistu";
+"dj.echo.revise" = "Upravit playlist";
+"dj.echo.save" = "Uložit do Spotify";
+"dj.echo.saved" = "Playlist uložen do Spotify.";
+"dj.echo.title" = "Zeptat se Retrine DJ";
+"dj.echo.uncertain" = "Uložení nebylo potvrzeno. Před dalším pokusem zkontrolujte Spotify.";
+"dj.echo.unmatched" = "Žádné shody. Zkontrolujte Spotify a zkuste to znovu.";
+"dj.echo.working" = "Pracuji…";
+
 "dj.load_failed" = "DJ nenačetl další část. Zkus to znovu.";
 
 "dj.local_wait" = "Přehrávání v tomto zařízení ještě není na přechod připravené.";
@@ -640,7 +662,10 @@
 
 "settings.appearance.accent.choice.custom" = "Vlastní";
 "settings.appearance.accent.classic" = "Apple Music (klasický)";
+"settings.appearance.accent.custom_hex" = "Vlastní #%06lX";
 "settings.appearance.accent.header" = "Zvýraznění";
+"settings.appearance.accent_preview" = "Náhled barvy zvýraznění";
+"settings.appearance.custom_color" = "Vlastní barva";
 "settings.appearance.explicit_badge.note" = "Značka E. Omezení obsahu a VoiceOver zůstávají beze změny.";
 "settings.appearance.glass.bar_note" = "Barvu skla panelu karet vyberte v sekci Panel karet a minipřehrávač.";
 "settings.appearance.landscape.title" = "Aplikace na šířku";
@@ -705,6 +730,7 @@
 "settings.appearance.playing_bars.title" = "Animované sloupce v seznamech";
 "settings.appearance.playing_track_page_color.subtitle" = "Název a ukazatel hrající skladby v albech a playlistech převezmou barvu stránky. Když je vypnuto, mají barvu zvýraznění";
 "settings.appearance.playing_track_page_color.title" = "Hrající skladba v barvě stránky";
+"settings.appearance.preview_note" = "Změny se zde zobrazují průběžně.";
 "settings.appearance.round_artist_play.subtitle" = "Na stránkách interpretů je Přehrát kulaté tlačítko jen se symbolem";
 "settings.appearance.round_artist_play.title" = "Kulaté Přehrát u interpreta";
 "settings.appearance.saved_mark.dot" = "Tečka";
@@ -718,12 +744,44 @@
 "settings.appearance.scroll_veil.title" = "Rozostřit obaly při posouvání";
 "settings.appearance.scrolled_title.subtitle" = "Zobrazí malý název mezi tlačítky Zpět a Více u playlistů, alb, interpretů a profilů";
 "settings.appearance.scrolled_title.title" = "Název stránky při posouvání";
+"settings.appearance.swatch.apple_music.spoken" = "Červená Apple Music";
+"settings.appearance.swatch.aqua" = "Akvamarínová";
+"settings.appearance.swatch.aqua.spoken" = "Akvamarínová";
+"settings.appearance.swatch.gold" = "Zlatá";
+"settings.appearance.swatch.ice" = "Ledová";
+"settings.appearance.swatch.ice.spoken" = "Ledově modrá";
+"settings.appearance.swatch.ocean" = "Oceán";
+"settings.appearance.swatch.ocean.spoken" = "Oceánsky modrá";
+"settings.appearance.swatch.retrine.spoken" = "Limetková Retrine";
+"settings.appearance.swatch.rose" = "Růžová";
+"settings.appearance.swatch.rose.spoken" = "Růžová";
+"settings.appearance.swatch.spotify.spoken" = "Zelená Spotify";
+"settings.appearance.swatch.sunset" = "Západ slunce";
+"settings.appearance.swatch.sunset.spoken" = "Oranžová západu slunce";
 "settings.appearance.theme.header" = "Motiv";
 "settings.appearance.title" = "Vzhled";
 
 "settings.appicon.choice.default" = "Výchozí";
+"settings.appicon.edit" = "Upravit";
 "settings.appicon.error.alert.title" = "Ikona se nezměnila";
+"settings.appicon.find" = "Hledat ikony";
+"settings.appicon.group.anniversary" = "20. výročí";
+"settings.appicon.group.art" = "Ilustrace";
+"settings.appicon.group.characters" = "Postavy";
+"settings.appicon.group.colours" = "Barvy";
+"settings.appicon.group.custom" = "Vlastní";
+"settings.appicon.group.daylight" = "Den a noc";
+"settings.appicon.group.finishes" = "Sklo a kov";
+"settings.appicon.group.minimal" = "Minimalistické";
+"settings.appicon.group.other" = "Ostatní";
+"settings.appicon.group.records" = "Desky";
+"settings.appicon.group.remixes" = "Remixy";
+"settings.appicon.hide" = "Skrýt";
+"settings.appicon.no_results" = "Žádné odpovídající ikony";
+"settings.appicon.restore" = "Obnovit";
+"settings.appicon.tile_label" = "Ikona %@";
 "settings.appicon.title" = "Ikona aplikace";
+"settings.appicon.visible" = "Vybrat viditelné ikony";
 
 "settings.artist.accent_play.title" = "Přehrát v barvě zvýraznění";
 "settings.artist.adaptive_photo.subtitle" = "Vybere barvu stránky podle fotky a vynechá obličeje";
@@ -1179,11 +1237,39 @@
 "settings.dj.queue_detail" = "Zobrazí ve frontě další skladby od DJ";
 "settings.dj.request" = "Nechat vybrat DJ (požadavek)";
 "settings.dj.request_note" = "Požádá DJ o nový mix podle tvého vkusu. Požadavek se odesílá anglicky.";
+"settings.dj.retrine.allowance" = "Zadejte denní počet kreditů nebo ponechte prázdné pro rovnoměrné rozdělení zbývajících kreditů do obnovení.";
+"settings.dj.retrine.backup" = "Záloha vkusu DJ";
+"settings.dj.retrine.backup_detail" = "Automaticky ukládejte naučené předvolby a záznamy poslechu DJ na iCloud Drive nebo do Souborů, případně zálohu slučte.";
+"settings.dj.retrine.backup_error" = "Zálohování pozastaveno. Zkontrolujte přístup ke složce a vyberte ji znovu.";
+"settings.dj.retrine.brain" = "Mozek DJ";
+"settings.dj.retrine.brain_detail" = "Pro požadavky na skladby a návrhy AI. Automaticky používá Apple Intelligence, pokud je k dispozici, jinak místní vyhledávání. Cloudové služby přijímají vaše požadavky pomocí vašich klíčů API.";
+"settings.dj.retrine.brain_unavailable" = "Apple Intelligence není k dispozici. Místní vyhledávání a historie poslechu nadále fungují.";
+"settings.dj.retrine.choose_folder" = "Vybrat složku zálohy";
+"settings.dj.retrine.choose_voice" = "Vybrat hlas";
+"settings.dj.retrine.credits" = "Dnes: %ld z %ld kreditů • Zbývá %ld • Tímto tempem: při obnovení zbude %ld";
+"settings.dj.retrine.credits_missing" = "Před použitím ElevenLabs obnovte kredity.";
+"settings.dj.retrine.daily" = "Denní limit";
+"settings.dj.retrine.eleven" = "ElevenLabs";
+"settings.dj.retrine.eleven_key" = "Klíč API ElevenLabs";
 "settings.dj.retrine.guest_short" = "Žádné učení do rána";
+"settings.dj.retrine.learning_detail" = "DJ se učí ze skladeb, které dohrajete, přeskočíte, označíte jako oblíbené, skryjete nebo přidáte do playlistů. Vše zůstává na vašem iPhonu, dokud nevyberete složku zálohy. Vypnutí učení zachová stávající předvolby.";
+"settings.dj.retrine.need_music" = "Nejprve si pusťte skladbu, abyste dostali návrh.";
+"settings.dj.retrine.no_preview" = "Náhled není k dispozici. Zkontrolujte kredity, denní limit a připojení.";
+"settings.dj.retrine.phone" = "iPhone";
+"settings.dj.retrine.play_next" = "Přehrát jako další";
+"settings.dj.retrine.preview" = "Ukázka hlasu";
 "settings.dj.retrine.previous" = "Předchozí sada";
-"settings.dj.retrine.requests.local" = "Automaticky používá Apple Intelligence na tomto iPhonu. Vybraná AI obdrží text vašeho požadavku.";
-"settings.dj.retrine.requests.remote" = "Vybraná AI obdrží text vašeho požadavku.";
+"settings.dj.retrine.restore" = "Obnovit a sloučit";
+"settings.dj.retrine.restore_failed" = "Obnovení se nezdařilo. Vyberte zálohu Retrine DJ pro tento účet Spotify.";
+"settings.dj.retrine.restored" = "Záloha byla sloučena s tím, co se DJ naučil zde.";
+"settings.dj.retrine.stop_backup" = "Zastavit automatické zálohy";
+"settings.dj.retrine.suggestions" = "Pouze návrhy";
+"settings.dj.retrine.suggestions_detail" = "Zachová váš playlist. Spuštění DJ nabídne jednu skladbu k přehrání jako další místo celého setu.";
 "settings.dj.retrine.summary" = "Přehrává krátké sady skladeb, které znáte, novinek, vašich mixů a žebříčků. Spusťte ho z Vaší knihovny nebo tlačítkem DJ v přehrávači.";
+"settings.dj.retrine.voice_error" = "Zkontrolujte klíč ElevenLabs a jeho oprávnění pro hlas, předplatné a řeč.";
+"settings.dj.retrine.voice_privacy" = "ElevenLabs přijímá úvody a ukázky a může účtovat kredity. Pozdravy zůstávají na iPhonu. Při dosažení limitu nebo chybě požadavku mluví místo toho váš iPhone.";
+"settings.dj.retrine.voice_settings_error" = "Nastavení hlasu se nepodařilo uložit.";
+"settings.dj.retrine.voices_detail" = "Vyzkoušejte hlasy iPhonu a ElevenLabs a nastavte denní limit.";
 "settings.dj.section" = "DJ";
 "settings.dj.skip" = "Přeskočit na další část od DJ";
 "settings.dj.skip_note" = "Spustí další část bez odeslání požadavku.";
@@ -1293,11 +1379,9 @@
 "settings.dj.retrine.publisher" = "Retrine";
 "settings.dj.retrine.quoted" = "„%@“";
 "settings.dj.retrine.rephrase" = "Požádej o to jinými slovy.";
-"settings.dj.retrine.requests" = "Požadavky na skladby";
 "settings.dj.retrine.restart" = "Restartuj Spotify pro zapnutí Retrine DJ.";
 "settings.dj.retrine.sometimes" = "Občas";
 "settings.dj.retrine.start" = "Spustit Retrine DJ";
-"settings.dj.retrine.start_detail" = "Pustí set hned";
 "settings.dj.retrine.subtitle" = "DJ vytvořený v tvém telefonu místo DJ ze Spotify";
 "settings.dj.retrine.talks" = "DJ mluví";
 "settings.dj.retrine.title" = "Retrine DJ";
@@ -5528,7 +5612,6 @@ Copyright (c) GD Studio (README neuvádí rok)
 
 "settings.dj.retrine.the_dj_greets_you_by_it_now_and_then_it_stays_on_this_iphone" = "DJ vás jím občas pozdraví. Zůstává v tomto iPhonu.";
 
-"settings.dj.retrine.the_dj_learns_from_the_songs_you_finish_skip_like_hide_or_add_to_a_playlist_it_learns_their_artists_genres_moods_and_tempos_this_stays_on_this_iphone_when_this_is_off_the_dj_still_uses_what_it_learned_before" = "DJ se učí ze skladeb, které doposloucháte, přeskočíte, označíte jako oblíbené, skryjete nebo přidáte do playlistu. Učí se jejich umělce, žánry, nálady a tempa. Tato data zůstávají v tomto iPhonu. Když je tato volba vypnutá, DJ stále používá to, co se naučil dříve.";
 
 "settings.dj.retrine.the_dj_stops_after_it" = "DJ po něm skončí";
 

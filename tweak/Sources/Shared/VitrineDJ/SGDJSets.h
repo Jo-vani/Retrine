@@ -134,6 +134,7 @@ NSString *SGDJArtistURI(NSData *identifier);
 @end
 // A song that Spotify added by itself behind what was queued.
 BOOL SGDJIsAutoplay(id<SGDJQueued> song);
+NSArray *SGDJPlayNextQueue(NSArray<id<SGDJQueued>> *next, id<SGDJQueued> pick, BOOL suggestions, NSString *expectedUID, NSString *currentUID);
 // The uids of the listener's songs behind the last of the DJ's, or of all when none is the DJ's. A song the listener queued
 // since, or moved up, is before it.
 NSSet<NSString *> *SGDJWaiting(NSArray<id<SGDJQueued>> *next, NSString *mark, NSSet<NSString *> *played);

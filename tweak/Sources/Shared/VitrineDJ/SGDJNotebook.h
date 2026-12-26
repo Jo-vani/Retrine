@@ -52,6 +52,7 @@ enum { SGDJNotesMost = 10000, SGDJHiddenMost = 1000 };
 // than SGDJNotesMost is cut to that, and to the newest SGDJHiddenMost of the lines before those that say which songs are hidden.
 - (void)read:(id (^)(NSArray<SGDJNote *> *notes))use then:(void (^)(id answer))done;
 - (void)add:(SGDJNote *)note;   // after what was asked before
+- (void)merge:(NSArray<NSString *> *)lines done:(void (^)(BOOL saved))done;
 - (void)takeBack:(NSString *)song;   // that it was hidden, as if it had never been
 - (void)erase;
 + (void)flush;                  // waits for all of it, of every notebook

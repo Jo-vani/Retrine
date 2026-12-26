@@ -488,6 +488,40 @@ static void checkHiddenReleaseBackups(NSUserDefaults *store, NSString *suite) {
     puts("backup: hidden releases round-trip; a malformed list is skipped alone");
 }
 
+static void checkDJBackups(NSUserDefaults *store, NSString *suite) {
+    NSString *cloud = SGKeyVitrineDJElevenVoice, *phone = SGKeyVitrineDJPhoneVoice;
+    NSString *limit = SGKeyVitrineDJDailyLimit, *suggest = SGKeyVitrineDJSuggestions;
+    NSDictionary *remote = @{cloud:@"foreignVoice"};
+    [store removePersistentDomainForName:suite];
+    importSettings(remote, store, @{});
+    HARNESS_CHECK(![store objectForKey:cloud]);
+    NSDictionary *local = @{cloud:@"localVoice"};
+    [store setPersistentDomain:local forName:suite];
+    HARNESS_CHECK(!exportSettings(local)[cloud]);
+    importSettings(remote, store, local);
+    HARNESS_CHECK([[store objectForKey:cloud] isEqual:@"localVoice"]);
+
+    for (NSDictionary *choices in @[@{limit:@0, suggest:@0}, @{limit:@250, suggest:@YES, phone:@"com.apple.voice.compact.en-US.Samantha"}]) {
+        NSData *data = [NSJSONSerialization dataWithJSONObject:exportSettings(choices) options:0 error:nil];
+        importSettings([NSJSONSerialization JSONObjectWithData:data options:0 error:nil], store, [store persistentDomainForName:suite]);
+        NSMutableDictionary *expected = [choices mutableCopy];
+        expected[cloud] = @"localVoice";
+        HARNESS_CHECK([[store persistentDomainForName:suite] isEqual:expected]);
+    }
+
+    NSDictionary *invalid = @{limit:@[@(-1), @1.5, @YES, @NO, @(NAN), @(INFINITY)],
+                              suggest:@[@2, @"1"], phone:@[@"", @"   ", @"voice\nid"]};
+    NSDictionary *saved = [store persistentDomainForName:suite];
+    for (NSString *key in invalid) for (id bad in invalid[key]) {
+        NSMutableDictionary *incoming = [saved mutableCopy];
+        incoming[key] = bad;
+        importSettings(incoming, store, saved);
+        HARNESS_CHECK([[store objectForKey:key] isEqual:saved[key]]);
+    }
+    [store removePersistentDomainForName:suite];
+    puts("backup: paid DJ voice stays local, valid DJ settings round-trip and malformed values are skipped");
+}
+
 static void checkReleaseOverrides(NSUserDefaults *store, NSString *suite) {
     NSDictionary *featured = @{@"spotifyglass.redesign.artist.featuredReleases":@YES};
     importSettings(exportSettings(featured), store, @{});
@@ -982,6 +1016,7 @@ static void runChecks(UIWindowScene *scene) {
         checkStockLanguages(store, suite, main, apart, legacy);
         checkPresetBackups(store, suite);
         checkHiddenReleaseBackups(store, suite);
+        checkDJBackups(store, suite);
         checkReleaseOverrides(store, suite);
         checkSourceBackups(store, suite);
         checkCoverBackups(store, suite);

@@ -84,9 +84,26 @@ static dispatch_queue_t theQueue(void) {
     return notes;
 }
 
-- (void)write:(NSArray<SGDJNote *> *)notes {
-    [[[notes valueForKey:@"line"] componentsJoinedByString:@""] writeToURL:_file atomically:YES encoding:NSUTF8StringEncoding error:nil];
+- (BOOL)write:(NSArray<SGDJNote *> *)notes {
+    if (![[[notes valueForKey:@"line"] componentsJoinedByString:@""] writeToURL:_file atomically:YES encoding:NSUTF8StringEncoding error:nil]) return NO;
     [self keepOutOfBackup];   // it is a new file
+    return YES;
+}
+
+- (void)merge:(NSArray<NSString *> *)lines done:(void (^)(BOOL))done {
+    dispatch_async(_queue, ^{
+        NSMutableArray<SGDJNote *> *notes = [self notes];
+        NSMutableSet *seen = [NSMutableSet setWithArray:[notes valueForKey:@"line"]];
+        for (NSString *line in lines) {
+            if ([seen containsObject:line]) continue;
+            [seen addObject:line];
+            [notes addObject:[SGDJNote noteOf:[line substringToIndex:line.length - 1]]];
+        }
+        [notes sortWithOptions:NSSortStable usingComparator:^NSComparisonResult(SGDJNote *a, SGDJNote *b) { return [@(a.at) compare:@(b.at)]; }];
+        BOOL saved = [NSFileManager.defaultManager createDirectoryAtURL:self->_file.URLByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:nil]
+            && [self write:notes];
+        dispatch_async(dispatch_get_main_queue(), ^{ done(saved); });
+    });
 }
 
 static BOOL hides(SGDJNote *note) { return note.what == SGDJNoteHidden || note.what == SGDJNoteUnhidden; }

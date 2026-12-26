@@ -1,5 +1,5 @@
 // What Retrine DJ learned, kept and at hand: the history file (SGDJNotebook.h), read once in the background when the DJ is first needed, and what is made of
-// it (SGDJTaste.h). What the listener said of it is stored with the DJ's memory. Nothing of it leaves the phone. Main queue.
+// it (SGDJTaste.h). Stays on the phone unless the listener chooses a backup folder. Main queue.
 //
 // Each account of Spotify's has its own, under the part of its hash that SGDJAccount gives. While none is known nothing is learned or kept.
 #import <UIKit/UIKit.h>
@@ -29,6 +29,9 @@ void SGDJForget(NSString *subject);            // what was learned and what was 
 void SGDJTakeBack(NSString *song, void (^done)(void));
 void SGDJForgetAll(void);
 void SGDJLearningFlush(void);
+extern NSNotificationName const SGDJLearningChanged;
+void SGDJLearningSnapshot(void (^done)(NSDictionary *memory));
+void SGDJLearningMerge(NSDictionary *memory, void (^done)(BOOL restored));
 
 // The active account's learning and playback history, empty while none is known.
 NSDictionary<NSString *, id> *SGDJOwn(void);

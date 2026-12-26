@@ -1,4 +1,5 @@
 #import "SGDJVoice.h"
+#import "SGDJEleven.h"
 #import <AVFoundation/AVFoundation.h>
 #import "Core/SGCore.h"
 #import "Headers/SPTPlayer.h"
@@ -44,10 +45,12 @@ static void render(NSArray<NSArray<NSString *> *> *pieces, NSUInteger index, NSS
         BOOL foreign = pieces[index].count > 1;
         CFAbsoluteTime asked = CFAbsoluteTimeGetCurrent();
         AVSpeechUtterance *utterance = [AVSpeechUtterance speechUtteranceWithString:pieces[index][0]];
-        AVSpeechSynthesisVoice *voice = voiceFor(foreign ? pieces[index][1] : language);
+        NSString *identifier = foreign ? nil : [NSUserDefaults.standardUserDefaults stringForKey:SGKeyVitrineDJPhoneVoice];
+        AVSpeechSynthesisVoice *picked = identifier ? [AVSpeechSynthesisVoice voiceWithIdentifier:identifier] : nil;
+        AVSpeechSynthesisVoice *voice = picked ?: voiceFor(foreign ? pieces[index][1] : language);
         double looked = CFAbsoluteTimeGetCurrent() - asked;
         utterance.voice = voice;
-        utterance.prefersAssistiveTechnologySettings = !foreign;   // the listener's own voice for spoken text, where one is set
+        utterance.prefersAssistiveTechnologySettings = !foreign && !picked;
         NSMutableData *samples = [NSMutableData data];
         __block double rate = 0, first = 0;
         __block AVSpeechSynthesizer *speaking = [AVSpeechSynthesizer new];   // it says nothing more once it is let go
@@ -97,7 +100,10 @@ static NSString *sTongue;                        // and in which language, to wh
 static double (^const chance)(void) = ^double { return arc4random_uniform(1u << 30) / (double)(1u << 30); };
 
 static NSString *listener(void) { return SGDJNameOf([NSUserDefaults.standardUserDefaults objectForKey:SGKeyVitrineDJName]); }
-static NSString *tongue(void) { return [NSString stringWithFormat:@"%@ %@ %@", SGAccountScope.current.key, SGLanguage(), listener()]; }
+static NSString *tongue(void) {
+    return [NSString stringWithFormat:@"%@ %@ %@ %@", SGAccountScope.current.key, SGLanguage(), listener(),
+        [NSUserDefaults.standardUserDefaults stringForKey:SGKeyVitrineDJPhoneVoice]];
+}
 
 static void recordLead(SGDJLead lead) {
     static SGAccountScope *under[SGDJLeads];
@@ -205,13 +211,25 @@ void SGDJRecord(SGDJSet *set, SGDJFacts facts, NSDictionary<NSString *, NSString
         NSString *line = [lines componentsJoinedByString:@" "], *spoken = set.spoken;
         reword(set, line, all, ^(NSString *text) {
             if (set.spoken != spoken || (scope && scope != SGAccountScope.current)) return;
-            render(SGDJPieces(text ?: line, all, spoken), 0, spoken, [NSMutableData data], 0, times, ^(SGDJClip *clip) {
+            void (^ready)(SGDJClip *) = ^(SGDJClip *clip) {
                 if (scope && scope != SGAccountScope.current) return;
                 SGLog(@"vitrine dj: an introduction of %.1f s was ready after %.1f s: name %.1f, lyrics %.1f; %@", clip.length, CFAbsoluteTimeGetCurrent() - asked, named, sung, [times componentsJoinedByString:@"; "]);
                 set.clip = clip;
                 done();
                 for (int lead = 0; lead < SGDJLeads; lead++) recordLead(lead);
-            });
+            };
+            NSString *voice = [NSUserDefaults.standardUserDefaults stringForKey:SGKeyVitrineDJElevenVoice];
+            __block dispatch_block_t hurry;
+            void (^deliver)(SGDJClip *) = ^(SGDJClip *clip) {
+                if (!hurry) return;
+                if (set.hurry == hurry) set.hurry = nil;
+                hurry = nil;
+                if (set.spoken != spoken || (scope && scope != SGAccountScope.current)) return;
+                if (clip && [voice isEqual:[NSUserDefaults.standardUserDefaults stringForKey:SGKeyVitrineDJElevenVoice]]) ready(clip);
+                else render(SGDJPieces(text ?: line, all, spoken), 0, spoken, [NSMutableData data], 0, times, ready);
+            };
+            set.hurry = hurry = [^{ deliver(nil); } copy];
+            SGDJElevenSpeak(SGDJFilled(text ?: line, all), voice, deliver);
         });
     });
 }

@@ -319,6 +319,11 @@ BOOL SGDJIsAutoplay(id<SGDJQueued> song) {
     return [song.provider isEqualToString:@"autoplay"] || [[song.metadata[@"autoplay.is_autoplay"] description] isEqualToString:@"true"];
 }
 
+NSArray *SGDJPlayNextQueue(NSArray<id<SGDJQueued>> *next, id<SGDJQueued> pick, BOOL suggestions, NSString *expectedUID, NSString *currentUID) {
+    if (!suggestions || !expectedUID.length || ![currentUID isEqual:expectedUID] || ![pick.provider isEqual:@"queue"] || !next) return nil;
+    return [@[pick] arrayByAddingObjectsFromArray:next];
+}
+
 NSSet<NSString *> *SGDJWaiting(NSArray<id<SGDJQueued>> *next, NSString *mark, NSSet<NSString *> *played) {
     NSMutableSet *behind = [NSMutableSet set], *seen = [NSMutableSet setWithSet:played];
     for (id<SGDJQueued> song in next) {

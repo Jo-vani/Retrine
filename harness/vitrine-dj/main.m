@@ -7,6 +7,7 @@
 #import "talk.h"
 #import "memory.h"
 #import "learn.h"
+int DJHybridChecks(void);
 #import "Shared/ListeningStats/SGPlayLog.h"
 #import "Shared/VitrineDJ/SGDJMessages.h"
 
@@ -839,6 +840,14 @@ int main(int argc, const char **argv) {
         sFailed += DJMatchChecks();
         sFailed += DJOrderChecks();
         sFailed += DJQueueChecks();
+        sFailed += DJHybridChecks();
+        Queued *pick = [Queued new], *user = [Queued new], *albumTrack = [Queued new];
+        pick.provider = user.provider = @"queue";
+        albumTrack.provider = @"context";
+        NSArray *original = @[user, albumTrack];
+        CHECK(([SGDJPlayNextQueue(original, pick, YES, @"u", @"u") isEqual:@[pick, user, albumTrack]]), "Play Next keeps the listener's queue and album in order");
+        CHECK(!SGDJPlayNextQueue(original, pick, NO, @"u", @"u"), "a dismissed suggestion cannot queue after disabling suggestions");
+        CHECK(!SGDJPlayNextQueue(original, pick, YES, @"u", @"v"), "a stale pick cannot edit the next song's queue");
         printf(sFailed ? "%d FAILED\n" : "all passed\n", sFailed);
     }
     return sFailed ? 1 : 0;

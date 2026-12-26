@@ -224,9 +224,27 @@
 "settings.album.under_tracks.note" = "“其他”将控制 Retrine 在当前 Spotify 语言中无法识别的版块。";
 "settings.api_keys.add" = "添加密钥";
 "settings.api_keys.saved" = "密钥已保存";
+"settings.appearance.accent.custom_hex" = "自定义 #%06lX";
+"settings.appearance.accent_preview" = "强调色预览";
+"settings.appearance.custom_color" = "自定义颜色";
 "settings.appearance.explicit_badge.note" = "即 E 标记。内容限制与旁白保持不变。";
 "settings.appearance.glass.bar_note" = "在“标签栏与迷你播放器”中选择标签栏的玻璃颜色。";
 "settings.appearance.native.note" = "儿童不宜标记会立即生效。部分颜色和布局更改需要重启 Spotify。";
+"settings.appearance.preview_note" = "更改会实时显示在此处。";
+"settings.appearance.swatch.apple_music.spoken" = "Apple Music 红";
+"settings.appearance.swatch.aqua" = "水蓝";
+"settings.appearance.swatch.aqua.spoken" = "水蓝";
+"settings.appearance.swatch.gold" = "金色";
+"settings.appearance.swatch.ice" = "冰蓝";
+"settings.appearance.swatch.ice.spoken" = "冰蓝色";
+"settings.appearance.swatch.ocean" = "海洋";
+"settings.appearance.swatch.ocean.spoken" = "海洋蓝";
+"settings.appearance.swatch.retrine.spoken" = "Retrine 青柠";
+"settings.appearance.swatch.rose" = "玫瑰";
+"settings.appearance.swatch.rose.spoken" = "玫瑰粉";
+"settings.appearance.swatch.spotify.spoken" = "Spotify 绿";
+"settings.appearance.swatch.sunset" = "日落";
+"settings.appearance.swatch.sunset.spoken" = "日落橙";
 "settings.artist.fanart.error" = "无法在钥匙串中更新密钥。请重试。";
 "settings.artist.fanart.get" = "获取个人密钥";
 "settings.artist.fanart.lookup" = "使用艺人的公开 Spotify 链接、MusicBrainz 和 fanart.tv 查找缺失的徽标。";
@@ -240,11 +258,39 @@
 "settings.audioeffects.graphiceq.reset.note" = "这将替换文本并将曲线恢复为平直。";
 "settings.audioeffects.outputcontrol.note" = "增益、平衡和限制器在“效果”开启时生效。平衡与预设属于当前输出。";
 "settings.audioeffects.outputcontrol.requires" = "请先开启“效果”。";
+"settings.dj.retrine.allowance" = "输入每日额度，或留空以将剩余额度平均分配到下次续期。";
+"settings.dj.retrine.backup" = "DJ 偏好备份";
+"settings.dj.retrine.backup_detail" = "自动将学习到的偏好和 DJ 收听记录保存到 iCloud 云盘或“文件”，或合并备份。";
+"settings.dj.retrine.backup_error" = "备份已暂停。请检查文件夹访问权限并重新选择文件夹。";
+"settings.dj.retrine.brain" = "DJ 大脑";
+"settings.dj.retrine.brain_detail" = "用于点歌请求和 AI 草稿。自动模式会在可用时使用 Apple Intelligence，否则使用本地搜索。云服务会通过你的 API 密钥接收请求。";
+"settings.dj.retrine.brain_unavailable" = "Apple Intelligence 不可用。本地搜索和收听历史仍可正常使用。";
+"settings.dj.retrine.choose_folder" = "选择备份文件夹";
+"settings.dj.retrine.choose_voice" = "选择语音";
+"settings.dj.retrine.credits" = "今日：已用 %ld / %ld 额度 • 剩余 %ld • 按此速率：续期时将剩 %ld";
+"settings.dj.retrine.credits_missing" = "使用 ElevenLabs 前请先刷新额度。";
+"settings.dj.retrine.daily" = "每日限额";
+"settings.dj.retrine.eleven" = "ElevenLabs";
+"settings.dj.retrine.eleven_key" = "ElevenLabs API 密钥";
 "settings.dj.retrine.guest_short" = "天亮前不学习";
+"settings.dj.retrine.learning_detail" = "DJ 会根据你完整播放、跳过、喜欢、隐藏或添加到播放列表的歌曲进行学习。除非你选择备份文件夹，否则这些数据仅保留在你的 iPhone 上。关闭学习会保留已有偏好。";
+"settings.dj.retrine.need_music" = "请先播放一首歌曲以获取推荐。";
+"settings.dj.retrine.no_preview" = "无法试听。请检查额度、每日限额和网络连接。";
+"settings.dj.retrine.phone" = "iPhone";
+"settings.dj.retrine.play_next" = "下一首播放";
+"settings.dj.retrine.preview" = "试听语音";
 "settings.dj.retrine.previous" = "上一组";
-"settings.dj.retrine.requests.local" = "“自动”会使用此 iPhone 上的 Apple Intelligence。你选择的 AI 会收到你的请求内容。";
-"settings.dj.retrine.requests.remote" = "你选择的 AI 会收到你的请求内容。";
+"settings.dj.retrine.restore" = "恢复并合并";
+"settings.dj.retrine.restore_failed" = "无法恢复。请为此 Spotify 账户选择 Retrine DJ 备份。";
+"settings.dj.retrine.restored" = "已将备份与 DJ 在此学到的内容合并。";
+"settings.dj.retrine.stop_backup" = "停止自动备份";
+"settings.dj.retrine.suggestions" = "仅推荐";
+"settings.dj.retrine.suggestions_detail" = "保留你的播放列表。启动 DJ 时将推荐一首下一首播放的歌曲，而不是一整组。";
 "settings.dj.retrine.summary" = "播放由你熟悉的歌曲、新歌、你的混音和排行榜组成的简短歌单。从“你的资料库”或播放器中的 DJ 按钮开始。";
+"settings.dj.retrine.voice_error" = "请检查你的 ElevenLabs 密钥及其语音、订阅和语音合成权限。";
+"settings.dj.retrine.voice_privacy" = "ElevenLabs 会接收开场白和试听内容，并可能扣除额度。问候语仅保留在 iPhone 上。如果达到限额或请求失败，将改由你的 iPhone 朗读。";
+"settings.dj.retrine.voice_settings_error" = "无法保存语音设置。";
+"settings.dj.retrine.voices_detail" = "试听 iPhone 和 ElevenLabs 语音并设置每日限额。";
 "settings.flags.force_note" = "开启将强制启用此功能。关闭则交由 Spotify 决定。";
 "settings.font.manage" = "浏览免费字体或管理已导入的字体";
 "settings.font.preview.note" = "轻点即可预览。重启 Spotify 后生效。长按已导入的字体即可删除。";
@@ -439,6 +485,28 @@
 "dj.change_failed" = "无法更换 DJ 歌单";
 
 "dj.changing" = "正在更换…";
+
+"dj.echo.client" = "Spotify 客户端 ID";
+"dj.echo.cloud" = "仅你的请求会发送至所选 AI 服务。匹配歌曲时会将艺人和歌曲名称发送至 Spotify。";
+"dj.echo.confirm" = "要在已连接的 Spotify 账户中创建包含 %lu 首已选曲目的私密播放列表吗？";
+"dj.echo.detail" = "根据收听历史或使用 AI 起草并修改播放列表。";
+"dj.echo.device" = "在此 iPhone 上使用 Apple Intelligence 起草。";
+"dj.echo.empty" = "未找到歌曲。请先播放几首曲目或更改你的请求。";
+"dj.echo.failed" = "未能生成草稿。请检查 DJ 大脑和 API 密钥，或使用收听历史。";
+"dj.echo.history" = "收听历史";
+"dj.echo.local" = "从收听历史中说出一位艺人、一张专辑或一首歌曲。以数字开头可生成更简短的列表。在你保存或分享前，所有内容都仅保留在此设备上。";
+"dj.echo.login" = "无法连接到 Spotify。";
+"dj.echo.match" = "在 Spotify 上匹配";
+"dj.echo.partial" = "播放列表已创建，但无法确认曲目是否已添加。请检查 Spotify。";
+"dj.echo.redirect" = "请在你的 Spotify 开发者应用中将 %@ 注册为重定向 URI。输入客户端 ID，不要输入密钥。它不会被保存。";
+"dj.echo.rename" = "播放列表标题";
+"dj.echo.revise" = "修改播放列表";
+"dj.echo.save" = "保存到 Spotify";
+"dj.echo.saved" = "播放列表已保存到 Spotify。";
+"dj.echo.title" = "询问 Retrine DJ";
+"dj.echo.uncertain" = "保存未确认。重试前请先检查 Spotify。";
+"dj.echo.unmatched" = "无匹配结果。请检查 Spotify 后重试。";
+"dj.echo.working" = "处理中…";
 
 "dj.load_failed" = "DJ 未能加载下一段。请重试。";
 
@@ -857,8 +925,26 @@
 "settings.appbackground.solid" = "纯色";
 
 "settings.appicon.choice.default" = "默认";
+"settings.appicon.edit" = "编辑";
 "settings.appicon.error.alert.title" = "图标未更改";
+"settings.appicon.find" = "搜索图标";
+"settings.appicon.group.anniversary" = "20 周年";
+"settings.appicon.group.art" = "插画";
+"settings.appicon.group.characters" = "角色";
+"settings.appicon.group.colours" = "色彩";
+"settings.appicon.group.custom" = "自定义";
+"settings.appicon.group.daylight" = "昼夜";
+"settings.appicon.group.finishes" = "玻璃与金属";
+"settings.appicon.group.minimal" = "极简";
+"settings.appicon.group.other" = "其他";
+"settings.appicon.group.records" = "唱片";
+"settings.appicon.group.remixes" = "混音";
+"settings.appicon.hide" = "隐藏";
+"settings.appicon.no_results" = "没有匹配的图标";
+"settings.appicon.restore" = "恢复";
+"settings.appicon.tile_label" = "%@ 图标";
 "settings.appicon.title" = "App 图标";
+"settings.appicon.visible" = "选择可见图标";
 
 "settings.artist.accent_play.title" = "强调色播放按钮";
 "settings.artist.adaptive_photo.subtitle" = "从照片提取页面配色，但避开人脸";
@@ -1408,11 +1494,9 @@
 "settings.dj.retrine.publisher" = "Retrine";
 "settings.dj.retrine.quoted" = "“%@”";
 "settings.dj.retrine.rephrase" = "换个说法再试试。";
-"settings.dj.retrine.requests" = "点歌";
 "settings.dj.retrine.restart" = "重新启动 Spotify 以开启 Retrine DJ。";
 "settings.dj.retrine.sometimes" = "偶尔";
 "settings.dj.retrine.start" = "启动 Retrine DJ";
-"settings.dj.retrine.start_detail" = "立即播放一组歌曲";
 "settings.dj.retrine.subtitle" = "在你的手机上生成的 DJ，取代 Spotify 的 DJ";
 "settings.dj.retrine.talks" = "DJ 说话频率";
 "settings.dj.retrine.title" = "Retrine DJ";
@@ -5466,7 +5550,6 @@
 
 "settings.dj.retrine.the_dj_greets_you_by_it_now_and_then_it_stays_on_this_iphone" = "DJ 偶尔会用它跟你打招呼。名字只保存在这台 iPhone 上。";
 
-"settings.dj.retrine.the_dj_learns_from_the_songs_you_finish_skip_like_hide_or_add_to_a_playlist_it_learns_their_artists_genres_moods_and_tempos_this_stays_on_this_iphone_when_this_is_off_the_dj_still_uses_what_it_learned_before" = "DJ 会从你听完、跳过、点赞、隐藏或加入播放列表的歌曲中学习。它会学习这些歌曲的艺人、流派、情绪和速度。这些信息只留在这部 iPhone 上。关闭后，DJ 仍会使用之前学到的内容。";
 
 "settings.dj.retrine.the_dj_stops_after_it" = "放完后 DJ 就会停下";
 

@@ -224,9 +224,27 @@
 "settings.album.under_tracks.note" = "Всё остальное управляет разделами, которые Retrine не распознаёт на языке Spotify.";
 "settings.api_keys.add" = "Добавить ключ";
 "settings.api_keys.saved" = "Ключ сохранён";
+"settings.appearance.accent.custom_hex" = "Свой #%06lX";
+"settings.appearance.accent_preview" = "Предпросмотр акцентного цвета";
+"settings.appearance.custom_color" = "Свой цвет";
 "settings.appearance.explicit_badge.note" = "Значок E. Ограничения контента и VoiceOver остаются без изменений.";
 "settings.appearance.glass.bar_note" = "Выберите цвет стекла панели вкладок в разделе «Панель вкладок и мини-плеер».";
 "settings.appearance.native.note" = "Значок 18+ применяется сразу. Для некоторых изменений цвета и макета требуется перезапуск Spotify.";
+"settings.appearance.preview_note" = "Изменения отображаются здесь по мере их внесения.";
+"settings.appearance.swatch.apple_music.spoken" = "Красный Apple Music";
+"settings.appearance.swatch.aqua" = "Аква";
+"settings.appearance.swatch.aqua.spoken" = "Аква";
+"settings.appearance.swatch.gold" = "Золотой";
+"settings.appearance.swatch.ice" = "Лёд";
+"settings.appearance.swatch.ice.spoken" = "Ледяной синий";
+"settings.appearance.swatch.ocean" = "Океан";
+"settings.appearance.swatch.ocean.spoken" = "Океанский синий";
+"settings.appearance.swatch.retrine.spoken" = "Лаймовый Retrine";
+"settings.appearance.swatch.rose" = "Розовый";
+"settings.appearance.swatch.rose.spoken" = "Розовый";
+"settings.appearance.swatch.spotify.spoken" = "Зелёный Spotify";
+"settings.appearance.swatch.sunset" = "Закат";
+"settings.appearance.swatch.sunset.spoken" = "Закатный оранжевый";
 "settings.artist.fanart.error" = "Не удалось обновить ключ в Связке ключей. Попробуйте ещё раз.";
 "settings.artist.fanart.get" = "Получить личный ключ";
 "settings.artist.fanart.lookup" = "Находить недостающие логотипы через публичную ссылку исполнителя в Spotify, MusicBrainz и fanart.tv.";
@@ -240,11 +258,39 @@
 "settings.audioeffects.graphiceq.reset.note" = "Это заменит текст и вернёт кривую в ровное положение.";
 "settings.audioeffects.outputcontrol.note" = "Усиление, баланс и лимитер действуют, пока включены Эффекты. Баланс и пресет относятся к текущему выходу.";
 "settings.audioeffects.outputcontrol.requires" = "Сначала включите Эффекты.";
+"settings.dj.retrine.allowance" = "Введите дневной лимит кредитов или оставьте пустым, чтобы равномерно распределить оставшиеся кредиты до обновления.";
+"settings.dj.retrine.backup" = "Резервная копия вкусов DJ";
+"settings.dj.retrine.backup_detail" = "Автоматически сохраняйте изученные предпочтения и историю прослушивания DJ в iCloud Drive или Файлы, либо объединяйте копию.";
+"settings.dj.retrine.backup_error" = "Копирование приостановлено. Проверьте доступ к папке и выберите её снова.";
+"settings.dj.retrine.brain" = "Мозг DJ";
+"settings.dj.retrine.brain_detail" = "Для запросов треков и черновиков ИИ. Авто использует Apple Intelligence, если она доступна, иначе локальный поиск. Облачные сервисы получают ваши запросы с использованием ваших API-ключей.";
+"settings.dj.retrine.brain_unavailable" = "Apple Intelligence недоступна. Локальный поиск и история прослушивания продолжают работать.";
+"settings.dj.retrine.choose_folder" = "Выбрать папку для копии";
+"settings.dj.retrine.choose_voice" = "Выбрать голос";
+"settings.dj.retrine.credits" = "Сегодня: %ld из %ld кредитов • Осталось %ld • При таком темпе к обновлению останется %ld";
+"settings.dj.retrine.credits_missing" = "Обновите кредиты перед использованием ElevenLabs.";
+"settings.dj.retrine.daily" = "Дневной лимит";
+"settings.dj.retrine.eleven" = "ElevenLabs";
+"settings.dj.retrine.eleven_key" = "API-ключ ElevenLabs";
 "settings.dj.retrine.guest_short" = "Без обучения до утра";
+"settings.dj.retrine.learning_detail" = "DJ учится на треках, которые вы дослушиваете, пропускаете, лайкаете, скрываете или добавляете в плейлисты. Всё остаётся на вашем iPhone, пока вы не выберете папку для резервной копии. Отключение обучения сохраняет текущие предпочтения.";
+"settings.dj.retrine.need_music" = "Сначала включите трек, чтобы получить предложение.";
+"settings.dj.retrine.no_preview" = "Предпрослушивание недоступно. Проверьте кредиты, дневной лимит и подключение.";
+"settings.dj.retrine.phone" = "iPhone";
+"settings.dj.retrine.play_next" = "Воспроизвести следующим";
+"settings.dj.retrine.preview" = "Прослушать голос";
 "settings.dj.retrine.previous" = "Предыдущий сет";
-"settings.dj.retrine.requests.local" = "«Автоматически» использует Apple Intelligence на этом iPhone. Выбранный вами ИИ получает текст вашего запроса.";
-"settings.dj.retrine.requests.remote" = "Выбранный вами ИИ получает текст вашего запроса.";
+"settings.dj.retrine.restore" = "Восстановить и объединить";
+"settings.dj.retrine.restore_failed" = "Не удалось восстановить. Выберите резервную копию Retrine DJ для этого аккаунта Spotify.";
+"settings.dj.retrine.restored" = "Резервная копия объединена с тем, что DJ узнал здесь.";
+"settings.dj.retrine.stop_backup" = "Остановить автокопирование";
+"settings.dj.retrine.suggestions" = "Только предложения";
+"settings.dj.retrine.suggestions_detail" = "Сохранить ваш плейлист. При запуске DJ предлагает один трек следующим вместо целого сета.";
 "settings.dj.retrine.summary" = "Воспроизводит короткие сеты из знакомых треков, новинок, ваших миксов и чартов. Запустите из «Медиатеки» или кнопкой DJ в плеере.";
+"settings.dj.retrine.voice_error" = "Проверьте ключ ElevenLabs и его права на голос, подписку и синтез речи.";
+"settings.dj.retrine.voice_privacy" = "ElevenLabs получает вступления и предпрослушивания и может списывать кредиты. Приветствия остаются на iPhone. Если лимит исчерпан или запрос не удался, вместо него говорит ваш iPhone.";
+"settings.dj.retrine.voice_settings_error" = "Не удалось сохранить настройки голоса.";
+"settings.dj.retrine.voices_detail" = "Прослушайте голоса iPhone и ElevenLabs и задайте дневной лимит.";
 "settings.flags.force_note" = "Вкл. принудительно включает эту функцию. Выкл. оставляет решение за Spotify.";
 "settings.font.manage" = "Просмотр бесплатных шрифтов или управление импортом";
 "settings.font.preview.note" = "Нажмите для предпросмотра. Перезапустите Spotify для применения. Удерживайте импортированный шрифт, чтобы удалить его.";
@@ -439,6 +485,28 @@
 "dj.change_failed" = "Не удалось сменить сет DJ";
 
 "dj.changing" = "Смена…";
+
+"dj.echo.client" = "ID клиента Spotify";
+"dj.echo.cloud" = "В выбранный ИИ-сервис отправляются только ваши запросы. Для сопоставления в Spotify передаются имена исполнителей и названия треков.";
+"dj.echo.confirm" = "Создать приватный плейлист из %lu выбранных треков в подключённом аккаунте Spotify?";
+"dj.echo.detail" = "Создавайте и дорабатывайте черновик плейлиста из истории прослушивания или с помощью ИИ.";
+"dj.echo.device" = "Создать черновик на этом iPhone с Apple Intelligence.";
+"dj.echo.empty" = "Треки не найдены. Сначала послушайте несколько треков или измените запрос.";
+"dj.echo.failed" = "Нет черновика. Проверьте мозг DJ и API-ключи или используйте историю прослушивания.";
+"dj.echo.history" = "История прослушивания";
+"dj.echo.local" = "Укажите исполнителя, альбом или трек из истории прослушивания. Начните с числа, чтобы список был короче. Всё остаётся здесь, пока вы не сохраните или не поделитесь.";
+"dj.echo.login" = "Не удалось подключиться к Spotify.";
+"dj.echo.match" = "Найти в Spotify";
+"dj.echo.partial" = "Плейлист создан, но не удалось подтвердить добавление треков. Проверьте Spotify.";
+"dj.echo.redirect" = "Укажите %@ как URI перенаправления в вашем приложении разработчика Spotify. Введите ID клиента, а не секрет. Он не сохраняется.";
+"dj.echo.rename" = "Название плейлиста";
+"dj.echo.revise" = "Изменить плейлист";
+"dj.echo.save" = "Сохранить в Spotify";
+"dj.echo.saved" = "Плейлист сохранён в Spotify.";
+"dj.echo.title" = "Спросить Retrine DJ";
+"dj.echo.uncertain" = "Сохранение не подтверждено. Проверьте Spotify перед повторной попыткой.";
+"dj.echo.unmatched" = "Совпадений нет. Проверьте Spotify и попробуйте снова.";
+"dj.echo.working" = "Обработка…";
 
 "dj.load_failed" = "DJ не загрузил следующий фрагмент. Попробуйте снова.";
 
@@ -857,8 +925,26 @@
 "settings.appbackground.solid" = "Сплошной цвет";
 
 "settings.appicon.choice.default" = "По умолчанию";
+"settings.appicon.edit" = "Изменить";
 "settings.appicon.error.alert.title" = "Не удалось сменить иконку";
+"settings.appicon.find" = "Поиск иконок";
+"settings.appicon.group.anniversary" = "20-летие";
+"settings.appicon.group.art" = "Иллюстрации";
+"settings.appicon.group.characters" = "Персонажи";
+"settings.appicon.group.colours" = "Цвета";
+"settings.appicon.group.custom" = "Свои";
+"settings.appicon.group.daylight" = "День и ночь";
+"settings.appicon.group.finishes" = "Стекло и металл";
+"settings.appicon.group.minimal" = "Минимализм";
+"settings.appicon.group.other" = "Другие";
+"settings.appicon.group.records" = "Пластинки";
+"settings.appicon.group.remixes" = "Ремиксы";
+"settings.appicon.hide" = "Скрыть";
+"settings.appicon.no_results" = "Подходящих иконок нет";
+"settings.appicon.restore" = "Восстановить";
+"settings.appicon.tile_label" = "Иконка %@";
 "settings.appicon.title" = "Иконка приложения";
+"settings.appicon.visible" = "Выбрать видимые иконки";
 
 "settings.artist.accent_play.title" = "Кнопка Play в цвете акцента";
 "settings.artist.adaptive_photo.subtitle" = "Подбирает цвет страницы по фото, не затрагивая лица";
@@ -1408,11 +1494,9 @@
 "settings.dj.retrine.publisher" = "Retrine";
 "settings.dj.retrine.quoted" = "«%@»";
 "settings.dj.retrine.rephrase" = "Попросите другими словами.";
-"settings.dj.retrine.requests" = "Заявки на треки";
 "settings.dj.retrine.restart" = "Перезапустите Spotify, чтобы включить Retrine DJ.";
 "settings.dj.retrine.sometimes" = "Иногда";
 "settings.dj.retrine.start" = "Запустить Retrine DJ";
-"settings.dj.retrine.start_detail" = "Включает сет сейчас";
 "settings.dj.retrine.subtitle" = "Диджей, созданный на вашем телефоне, вместо диджея Spotify";
 "settings.dj.retrine.talks" = "DJ говорит";
 "settings.dj.retrine.title" = "Retrine DJ";
@@ -5471,7 +5555,6 @@
 
 "settings.dj.retrine.the_dj_greets_you_by_it_now_and_then_it_stays_on_this_iphone" = "Диджей иногда приветствует вас по имени. Оно остаётся на этом iPhone.";
 
-"settings.dj.retrine.the_dj_learns_from_the_songs_you_finish_skip_like_hide_or_add_to_a_playlist_it_learns_their_artists_genres_moods_and_tempos_this_stays_on_this_iphone_when_this_is_off_the_dj_still_uses_what_it_learned_before" = "DJ учится на треках, которые вы дослушиваете, пропускаете, отмечаете как понравившиеся, скрываете или добавляете в плейлист. Он запоминает исполнителей, жанры, настроение и темп. Эти данные остаются на этом iPhone. Когда функция выключена, DJ по-прежнему использует то, что узнал раньше.";
 
 "settings.dj.retrine.the_dj_stops_after_it" = "После него диджей остановится";
 

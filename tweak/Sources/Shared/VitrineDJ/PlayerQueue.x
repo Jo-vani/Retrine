@@ -121,6 +121,19 @@ static void queueFrom(NSArray<NSString *> *songs, NSUInteger at, SGAccountScope 
 }
 void SGDJQueueSongs(NSArray<NSString *> *songs, void (^done)(NSUInteger)) { queueFrom(songs, 0, SGAccountScope.current, done); }
 
+void SGDJPlayNext(NSString *song, NSString *currentUID, void (^done)(BOOL)) {
+    SGAccountScope *scope = SGAccountScope.current;
+    if (!SGPlayer() || !scope || !sPlayerQueue) { done(NO); return; }
+    [sPlayerQueue readQueue:^(SGDJQueueNow *now) {
+        if (scope != SGAccountScope.current) return;
+        SPTPlayerTrack *track = [NSClassFromString(@"SPTPlayerTrack") trackWithURI:[NSURL URLWithString:song] andUID:NSUUID.UUID.UUIDString];
+        track.provider = @"queue";
+        NSArray *next = SGDJPlayNextQueue(now.next, (id<SGDJQueued>)track, SGHidden(SGKeyVitrineDJSuggestions), currentUID, now.current.UID);
+        if (!next) { done(NO); return; }
+        [sPlayerQueue write:next in:now done:^(NSError *error) { done(!error); }];
+    }];
+}
+
 @implementation SGDJPlayerQueue {
     __weak id _observed;
     SPTPlayerQueueImplementation *_reported;   // until the player's state has come to its song

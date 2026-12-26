@@ -18,6 +18,7 @@
 #import "Shared/LyricsSources/LyricsSources.h"
 #import "Shared/LyricsTranslation/LyricsTranslation.h"
 #import "Shared/WireGuard/SGWGCredentials.h"
+#import "Shared/VitrineDJ/SGDJEleven.h"
 #import "Shared/SponsorBlock/SGSponsorBlockContribute.h"
 #if SG_WIREGUARD
 #import "Shared/WireGuard/SGWGCore.h"
@@ -69,6 +70,7 @@ static void confirmClearKeychain(void) {
         cleared &= SGGeminiForgetKey();
         cleared &= SGClaudeForgetKey();
         cleared &= SGOpenAIForgetKeys();
+        cleared &= SGDJElevenForget();
         cleared &= SGDeepLForgetKey();
         cleared &= SGSpicyLyricsForgetKey();
         cleared &= SGDeezerForgetKey();

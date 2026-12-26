@@ -2,7 +2,9 @@
 // nothing leaves the phone. The model is small: it names songs and artists of its own, so SGDJRequest.m takes only the
 // names that are in the listener's words, and the songs come from the playlists its searches find.
 import Foundation
+#if canImport(FoundationModels)
 import FoundationModels
+#endif
 
 @objc(SGDJReading)
 public final class SGDJReading: NSObject {
@@ -12,13 +14,16 @@ public final class SGDJReading: NSObject {
 
     // Whether this iPhone has the model, switched on and downloaded.
     @objc public static var available: Bool {
+#if canImport(FoundationModels)
         if #available(iOS 26.0, *) { return SystemLanguageModel.default.availability == .available }
+#endif
         return false
     }
 
     // `done` runs on the main queue, with nil when there is no model, it declined, or the words mean nothing. What comes
     // back stops the model, for when its reading is not needed any more.
     @objc public static func of(_ request: String, done: @escaping (SGDJReading?) -> Void) -> () -> Void {
+#if canImport(FoundationModels)
         guard #available(iOS 26.0, *), available else {
             done(nil)
             return {}
@@ -28,8 +33,13 @@ public final class SGDJReading: NSObject {
             await MainActor.run { done(reading) }
         }
         return { task.cancel() }
+#else
+        done(nil)
+        return {}
+#endif
     }
 
+#if canImport(FoundationModels)
     @available(iOS 26.0, *)
     private static func read(_ request: String) async throws -> SGDJReading? {
         let session = LanguageModelSession(model: SystemLanguageModel(useCase: .general, guardrails: .permissiveContentTransformations), instructions: """
@@ -65,4 +75,5 @@ public final class SGDJReading: NSObject {
         reading.searches = try said("searches")
         return reading
     }
+#endif
 }
