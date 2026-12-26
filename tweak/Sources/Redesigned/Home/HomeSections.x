@@ -540,6 +540,10 @@ static BOOL isSection(UIView *content) {
     return SGHomeFeedController(listAround(content).delegate);
 }
 
+BOOL SGRHomeCanEditShelves(UICollectionView *list) {
+    return list.window && SGRHomeLook() && SGHomeFeedController(list.delegate) && !isFollowingList(list);
+}
+
 UICollectionView *SGRHomeShelfList(UIView *shelf) {
     // Without the Home look HomeHeader doesn't resolve Following, so only Settings can edit shelves.
     if (!SGRHomeLook()) return nil;

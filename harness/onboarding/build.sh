@@ -14,7 +14,7 @@ ALLOW_UPSTREAM=1 ../../scripts/whats-new.sh "$VERSION" ../../CHANGELOG.md "$OUT/
 SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
 xcrun -sdk iphonesimulator clang -target $(uname -m)-apple-ios17.0-simulator -fobjc-arc -g -O0 \
     -I"$SRC" -I"$SRC/App/Onboarding" -isysroot "$SDK" -Wno-deprecated-declarations -DSG_VERSION="\"$VERSION\"" \
-    main.m sponsorblock-check.m cleanup-check.m whatsnew-check.m "$SRC"/App/Onboarding/Tour.m "$OUT"/onboarding/WhatsNew.m \
+    main.m sponsorblock-check.m cleanup-check.m whatsnew-check.m "$SRC"/App/Onboarding/Tour.m "$SRC"/App/Onboarding/LayoutChoice.m "$OUT"/onboarding/WhatsNew.m \
     "$SRC"/App/About/Update.m \
     "$SRC"/Shared/SponsorBlock/SponsorBlockSettings.m "$SRC"/Shared/SponsorBlock/SponsorBlockPrefs.m \
     "$SRC"/Shared/SponsorBlock/SponsorBlockModel.m \

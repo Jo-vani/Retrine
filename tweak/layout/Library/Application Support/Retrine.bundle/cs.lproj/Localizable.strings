@@ -246,6 +246,19 @@
 "folder.cover.edit" = "Upravit obal složky";
 "folder.cover.error" = "Obal složky se nepodařilo změnit. Zkontroluj fotku a volné místo.";
 
+"folderphoto.cancel" = "Zrušit";
+"folderphoto.choose" = "Vybrat fotku";
+"folderphoto.error" = "Fotku složky se nepodařilo aktualizovat. Zkuste to znovu.";
+"folderphoto.local" = "Pouze na tomto zařízení. Fotky složek se se Spotify nesynchronizují.";
+"folderphoto.named" = "Fotky zůstávají na tomto zařízení a nesynchronizují se se Spotify. Tato složka se páruje podle názvu a nadřazené složky. Přejmenování může fotku skrýt a složky se stejným názvem ji mohou sdílet.";
+"folderphoto.ok" = "OK";
+"folderphoto.remove" = "Odstranit fotku";
+"folderphoto.replace" = "Nahradit fotku";
+"folderphoto.title" = "Fotka složky";
+"home.welcome.afternoon" = "Dobré odpoledne";
+"home.welcome.back" = "Vítejte zpět";
+"home.welcome.evening" = "Dobrý večer";
+"home.welcome.morning" = "Dobré ráno";
 "library.pin.move_earlier" = "Posunout dopředu";
 "library.pin.move_later" = "Posunout dozadu";
 "liked.added" = "Přidáno do Oblíbených skladeb";
@@ -336,6 +349,7 @@
 "menu.song_album.subtitle" = "V nabídce Více u skladby zobrazí vedle interpreta i název alba";
 "menu.song_album.title" = "Album v nabídkách skladeb";
 
+"menu.song_options" = "Možnosti skladby";
 "menu.spotify" = "Možnosti Spotify";
 
 "menu.spotify_discover_hint" = "Otevři jednou u skladby nabídku ⋯ a jednotlivé možnosti Spotify se objeví tady.";
@@ -718,6 +732,15 @@
 "settings.artist.disc.reset_order" = "Obnovit pořadí vydání interpreta";
 "settings.artist.disc.type" = "Typ vydání";
 "settings.artist.disc.unlink" = "Odpojit album";
+"settings.artist.fanart.error" = "Klíč v Klíčence se nepodařilo aktualizovat. Zkuste to znovu.";
+"settings.artist.fanart.get" = "Získat osobní klíč";
+"settings.artist.fanart.lookup" = "Vyhledá chybějící loga pomocí veřejného odkazu interpreta na Spotify, MusicBrainz a fanart.tv.";
+"settings.artist.fanart.message" = "Přidejte svůj osobní klíč pro vyhledání odkazu interpreta na Spotify v MusicBrainz a loga na fanart.tv. Odebráním klíče tuto funkci vypnete.";
+"settings.artist.fanart.optional" = "Volitelné";
+"settings.artist.fanart.placeholder" = "Osobní klíč API";
+"settings.artist.fanart.project_message" = "Retrine obsahuje projektový klíč. Můžete sem přidat vlastní osobní klíč. Jeho odebráním se vrátíte k projektovému klíči.";
+"settings.artist.fanart.subtitle" = "Najde logo, když chybí vlastní logo nebo logo z Apple Music.";
+"settings.artist.fanart.title" = "Loga z fanart.tv";
 "settings.artist.follow_heart.title" = "Srdce jako ikona Sledovat";
 "settings.artist.header.header" = "Záhlaví";
 "settings.artist.header_style.circle" = "Kruh";
@@ -1646,6 +1669,20 @@
 "settings.home.hide.shortcuts.title" = "Mřížka zkratek";
 "settings.home.keep_title.subtitle" = "Název, avatar a panel s tlačítky zůstanou nahoře, když se domovská stránka posouvá pod nimi";
 "settings.home.keep_title.title" = "Název zůstává při posouvání";
+"settings.home.layout.choose_first" = "Vybrat první polici";
+"settings.home.layout.classic" = "Klasické";
+"settings.home.layout.classic_note" = "Čtvercové Nejlepší výběry a dva sloupce zkratek.";
+"settings.home.layout.focus" = "Zaměřené";
+"settings.home.layout.focus_note" = "Skleněné ovládací prvky, rychlé filtry a police, které můžete připnout nebo skrýt.";
+"settings.home.layout.gallery" = "Galerie";
+"settings.home.layout.gallery_note" = "Velké obaly s odpovídajícími popisky a rychlými filtry.";
+"settings.home.layout.pin" = "Ponechat nahoře";
+"settings.home.layout.restore" = "Obnovit polici";
+"settings.home.layout.shelf_menu" = "Možnosti pro %@";
+"settings.home.layout.showcase" = "Prezentace";
+"settings.home.layout.showcase_note" = "Široké obaly desek a čtyři zkratky na řádek.";
+"settings.home.layout.title" = "Rozvržení aplikace";
+"settings.home.layout.unpin" = "Použít pořadí Spotify";
 "settings.home.library.denser_rows.title" = "Hustší řádky";
 "settings.home.library.header" = "Knihovna";
 "settings.home.library.library_pro.title" = "Knihovna Pro";
@@ -1887,6 +1924,8 @@
 "settings.labs.title" = "Laboratoř";
 "settings.labs.widget.header" = "Widget na plochu";
 
+"settings.layout.later" = "Toto můžete později změnit v Retrine → Rozvržení aplikace.";
+"settings.layout.reopen" = "Po zavření Spotify aplikaci znovu otevřete, aby se použilo toto rozvržení.";
 "settings.library.compact.note" = "Složky si volby filtrů nechají. Když se nabídka nedostane k ovládání Spotify, volby zůstanou.";
 "settings.library.compact.subtitle" = "Skryje volby filtrů pod názvem. Nabídka vedle něj řadí, přepíná mezi seznamem a mřížkou a ruší filtr přes ovládání samotného Spotify.";
 "settings.library.compact.title" = "Kompaktní knihovna";
@@ -2643,7 +2682,7 @@
 "settings.mod.import_settings.title" = "Importovat nastavení";
 "settings.mod.include_betas.subtitle" = "Nabízet testovací sestavení před každým vydáním";
 "settings.mod.keychain.action.clear" = "Smazat";
-"settings.mod.keychain.alert.message" = "Odebere klíče k textům a překladům, ARL z Deezeru a přihlašovací údaje profilu WireGuard a proxy. Nastavení WireGuardu a proxy se vymaže. Pokud je některé připojení aktivní, Spotify se restartuje.";
+"settings.mod.keychain.alert.message" = "Retrine odebere klíče k textům a překladům, osobní klíč fanart.tv, ARL z Deezeru a přihlašovací údaje profilu WireGuard a proxy. Nastavení WireGuardu a proxy se vymaže. Pokud je některé připojení aktivní, Spotify se restartuje.";
 "settings.mod.keychain.alert.title" = "Smazat uložené klíče?";
 "settings.mod.keychain.delete.subtitle" = "Klíče API, ID SponsorBlock a síťové přihlašovací údaje";
 "settings.mod.keychain.delete.title" = "Smazat uložené klíče";
@@ -4065,6 +4104,12 @@ Copyright (c) GD Studio (README neuvádí rok)
 "settings.restart.message" = "Změny se projeví po dalším spuštění Spotify. Spotify se teď zavře; otevři ho znovu.";
 "settings.restart.one" = "1 změna vyžaduje restart";
 
+"settings.root.status.automix_off" = "AutoMix je vypnutý.";
+"settings.root.status.automix_on" = "AutoMix je zapnutý.";
+"settings.root.status.both_off" = "DJ i AutoMix jsou vypnuté.";
+"settings.root.status.both_on" = "DJ i AutoMix jsou zapnuté.";
+"settings.root.status.dj_off" = "DJ je vypnutý.";
+"settings.root.status.dj_on" = "DJ je zapnutý.";
 "settings.search.accept" = "Doplnit hledání";
 "settings.search.accessibility" = "Hledat v nastavení Retrine";
 "settings.search.action" = "Hledat v nastavení";

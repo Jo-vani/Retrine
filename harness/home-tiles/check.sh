@@ -49,3 +49,4 @@ check -spotifyglass.redesign.glass.tint 3
 check -spotifyglass.redesign.home.shortcutGlass NO
 check -harness.below26 YES
 check -harness.below26 YES -spotifyglass.redesign.legacyglass YES
+sh "$HERE/../launch-catalyst.sh" "$APP" 'PASS Home tiles poster' --args -spotifyglass.redesign.home.layout 1

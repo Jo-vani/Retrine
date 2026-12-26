@@ -248,6 +248,29 @@
 "folder.cover.edit" = "Edit folder cover";
 "folder.cover.error" = "Couldn’t update the folder cover. Check the photo and available storage.";
 
+"folderphoto.cancel" = "Cancel";
+
+"folderphoto.choose" = "Choose photo";
+
+"folderphoto.error" = "Couldn’t update the folder photo. Please try again.";
+
+"folderphoto.local" = "Only on this device. Folder photos don’t sync with Spotify.";
+
+"folderphoto.named" = "Photos stay on this device and don’t sync with Spotify. This folder is matched by name and parent. Renaming it can hide the photo, and matching folders can share it.";
+
+"folderphoto.ok" = "OK";
+
+"folderphoto.remove" = "Remove photo";
+
+"folderphoto.replace" = "Replace photo";
+
+"folderphoto.title" = "Folder photo";
+
+"home.welcome.afternoon" = "Good afternoon";
+"home.welcome.back" = "Welcome back";
+"home.welcome.evening" = "Good evening";
+"home.welcome.morning" = "Good morning";
+
 "library.pin.move_earlier" = "Move earlier";
 "library.pin.move_later" = "Move later";
 
@@ -340,6 +363,8 @@
 "menu.song_album.keywords" = "track context menu subtitle playlist player";
 "menu.song_album.subtitle" = "Show the album name next to the artist in a song’s More menu";
 "menu.song_album.title" = "Album in song menus";
+
+"menu.song_options" = "Song options";
 
 "menu.spotify" = "Spotify options";
 
@@ -799,6 +824,15 @@
 "settings.artist.disc.reset_order" = "Reset artist’s release order";
 "settings.artist.disc.type" = "Release type";
 "settings.artist.disc.unlink" = "Unlink album";
+"settings.artist.fanart.error" = "Couldn’t update the key in Keychain. Try again.";
+"settings.artist.fanart.get" = "Get a personal key";
+"settings.artist.fanart.lookup" = "Find missing logos using the artist’s public Spotify link, MusicBrainz and fanart.tv.";
+"settings.artist.fanart.message" = "Add your personal key to check MusicBrainz for the artist’s Spotify link and fanart.tv for a logo. Remove the key to turn this off.";
+"settings.artist.fanart.optional" = "Optional";
+"settings.artist.fanart.placeholder" = "Personal API key";
+"settings.artist.fanart.project_message" = "Retrine includes a project key. You can add your own personal key here. Remove it to go back to the project key.";
+"settings.artist.fanart.subtitle" = "Find a logo when there’s no custom or Apple Music logo.";
+"settings.artist.fanart.title" = "Fanart.tv logos";
 "settings.artist.follow_heart.title" = "Heart icon for Follow";
 "settings.artist.header.header" = "Header";
 "settings.artist.header_style.circle" = "Circle";
@@ -1876,6 +1910,20 @@
 "settings.home.hide.shortcuts.title" = "Shortcuts grid";
 "settings.home.keep_title.subtitle" = "The title, the avatar and the pill stay at the top as Home scrolls under them";
 "settings.home.keep_title.title" = "Title stays on scroll";
+"settings.home.layout.choose_first" = "Choose first shelf";
+"settings.home.layout.classic" = "Classic";
+"settings.home.layout.classic_note" = "Square Top picks and two columns of shortcuts.";
+"settings.home.layout.focus" = "Focus";
+"settings.home.layout.focus_note" = "Glass controls, quick filters and shelves you can pin or hide.";
+"settings.home.layout.gallery" = "Gallery";
+"settings.home.layout.gallery_note" = "Large covers with matching captions and quick filters.";
+"settings.home.layout.pin" = "Keep at the top";
+"settings.home.layout.restore" = "Restore shelf";
+"settings.home.layout.shelf_menu" = "Options for %@";
+"settings.home.layout.showcase" = "Showcase";
+"settings.home.layout.showcase_note" = "Wide record sleeves and four shortcuts per row.";
+"settings.home.layout.title" = "App layout";
+"settings.home.layout.unpin" = "Use Spotify’s order";
 "settings.home.library.denser_rows.title" = "Denser rows";
 "settings.home.library.header" = "Library";
 "settings.home.library.library_pro.title" = "Library Pro";
@@ -2141,6 +2189,9 @@
 "settings.labs.spotify_mix_menu" = "Spotify’s auto mix in the ⋯ menu";
 "settings.labs.title" = "Labs";
 "settings.labs.widget.header" = "Home screen widget";
+
+"settings.layout.later" = "You can change this later in Retrine → App layout.";
+"settings.layout.reopen" = "Reopen Spotify after it closes to use this layout.";
 
 "settings.library.compact.note" = "Folders keep their chips. Whenever the menu cannot reach Spotify's controls, the chips stay.";
 "settings.library.compact.subtitle" = "Hides the filter chips under the title. A menu beside it sorts, switches between list and grid, and clears a filter, through Spotify's own controls.";
@@ -2899,7 +2950,7 @@
 "settings.mod.import_settings.title" = "Import settings";
 "settings.mod.include_betas.subtitle" = "Offer test builds ahead of each release";
 "settings.mod.keychain.action.clear" = "Delete";
-"settings.mod.keychain.alert.message" = "Removes lyrics and translation keys, the Deezer ARL, and the WireGuard profile and proxy credentials. WireGuard and proxy settings are cleared. Spotify restarts if either connection is active.";
+"settings.mod.keychain.alert.message" = "Retrine removes lyrics and translation keys, the personal fanart.tv key, the Deezer ARL, and the WireGuard profile and proxy credentials. WireGuard and proxy settings are cleared. Spotify restarts if either connection is active.";
 "settings.mod.keychain.alert.title" = "Delete saved keys?";
 "settings.mod.keychain.delete.subtitle" = "API keys, SponsorBlock IDs and network credentials";
 "settings.mod.keychain.delete.title" = "Delete saved keys";
@@ -4319,6 +4370,13 @@
 "settings.restart.count" = "%d changes need a restart";
 "settings.restart.message" = "Your changes apply when Spotify starts again. Spotify closes now; open it again to see them.";
 "settings.restart.one" = "1 change needs a restart";
+
+"settings.root.status.automix_off" = "AutoMix is off.";
+"settings.root.status.automix_on" = "AutoMix is on.";
+"settings.root.status.both_off" = "The DJ and AutoMix are off.";
+"settings.root.status.both_on" = "The DJ and AutoMix are on.";
+"settings.root.status.dj_off" = "The DJ is off.";
+"settings.root.status.dj_on" = "The DJ is on.";
 
 "settings.search.accept" = "Complete search";
 "settings.search.accessibility" = "Search Retrine settings";

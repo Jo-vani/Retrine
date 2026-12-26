@@ -1,6 +1,19 @@
 /* Retrine's Korean. Historical license and Pixie lookup keys remain stable. Follow existing terminology and tone. */
 
 "common.hide" = "숨기기";
+"folderphoto.cancel" = "취소";
+"folderphoto.choose" = "사진 선택";
+"folderphoto.error" = "폴더 사진을 업데이트하지 못했습니다. 다시 시도해 주세요.";
+"folderphoto.local" = "이 기기에만 저장됩니다. 폴더 사진은 Spotify와 동기화되지 않습니다.";
+"folderphoto.named" = "사진은 이 기기에만 저장되며 Spotify와 동기화되지 않습니다. 이 폴더는 이름과 상위 폴더로 구분됩니다. 이름을 바꾸면 사진이 가려질 수 있으며, 같은 폴더끼리 사진을 공유할 수 있습니다.";
+"folderphoto.ok" = "확인";
+"folderphoto.remove" = "사진 제거";
+"folderphoto.replace" = "사진 바꾸기";
+"folderphoto.title" = "폴더 사진";
+"home.welcome.afternoon" = "좋은 오후입니다";
+"home.welcome.back" = "다시 오신 것을 환영합니다";
+"home.welcome.evening" = "좋은 저녁입니다";
+"home.welcome.morning" = "좋은 아침입니다";
 "library.pin.move_earlier" = "앞으로 이동";
 "library.pin.move_later" = "뒤로 이동";
 "menu.chapters" = "챕터";
@@ -19,6 +32,7 @@
 "menu.hidden" = "숨김";
 "menu.hidden_count" = "%lu개 숨김";
 "menu.sheet_hint" = "항목을 탭해 숨기거나 다시 표시하고 드래그해 순서를 바꿀 수 있어요. 표시할 항목이 없으면 원래 메뉴가 열려요.";
+"menu.song_options" = "곡 옵션";
 "menu.track" = "곡 메뉴";
 "menu.track_discover_hint" = "앨범이나 플레이리스트에서 곡 옆의 ⋯ 메뉴를 열면 여기에 항목이 표시돼요.";
 "menu.hide" = "곡 숨기기";
@@ -82,6 +96,15 @@
 "settings.appearance.explicit_badge.note" = "E 표시입니다. 콘텐츠 제한과 VoiceOver는 그대로 유지됩니다.";
 "settings.appearance.glass.bar_note" = "탭 막대 및 미니 플레이어에서 탭 막대의 글래스 색상을 선택하세요.";
 "settings.appearance.native.note" = "성인 콘텐츠 배지는 즉시 적용됩니다. 일부 색상 및 레이아웃 변경은 Spotify를 재시작해야 합니다.";
+"settings.artist.fanart.error" = "키체인에서 키를 업데이트하지 못했습니다. 다시 시도해 주세요.";
+"settings.artist.fanart.get" = "개인 키 받기";
+"settings.artist.fanart.lookup" = "아티스트의 공개 Spotify 링크, MusicBrainz 및 fanart.tv를 사용해 누락된 로고를 찾습니다.";
+"settings.artist.fanart.message" = "MusicBrainz에서 아티스트의 Spotify 링크를 찾고 fanart.tv에서 로고를 가져오려면 개인 키를 추가하세요. 끄려면 키를 제거하세요.";
+"settings.artist.fanart.optional" = "선택 사항";
+"settings.artist.fanart.placeholder" = "개인 API 키";
+"settings.artist.fanart.project_message" = "Retrine에는 프로젝트 키가 포함되어 있습니다. 여기에 개인 키를 추가할 수 있으며, 제거하면 프로젝트 키로 돌아갑니다.";
+"settings.artist.fanart.subtitle" = "사용자 지정 로고나 Apple Music 로고가 없을 때 로고를 찾습니다.";
+"settings.artist.fanart.title" = "fanart.tv 로고";
 "settings.audioeffects.graphiceq.reset.confirm" = "그래픽 EQ를 재설정할까요?";
 "settings.audioeffects.graphiceq.reset.note" = "텍스트를 바꾸고 곡선을 평탄하게 되돌립니다.";
 "settings.audioeffects.outputcontrol.note" = "효과가 켜져 있는 동안 게인, 밸런스 및 리미터가 적용됩니다. 밸런스와 프리셋은 현재 출력에 속합니다.";
@@ -106,6 +129,20 @@
 "settings.headgestures.chime.result" = "올라가는 두 음은 제스처가 확인되었음을 나타냅니다. 낮은 음은 작동하지 않았음을 의미합니다.";
 "settings.headgestures.help" = "재생 또는 일시 정지는 곡이 일시 정지된 상태에서도 동작합니다. 무음 모드에서도 알림음이 재생됩니다.";
 "settings.headgestures.requirements" = "AirPods Pro, AirPods Max, AirPods 3 이상 또는 일부 Beats가 필요합니다. iOS가 동작 및 피트니스 접근 권한을 한 번 요청합니다.";
+"settings.home.layout.choose_first" = "첫 번째 선반 선택";
+"settings.home.layout.classic" = "클래식";
+"settings.home.layout.classic_note" = "정사각형 추천 항목과 2열 바로가기.";
+"settings.home.layout.focus" = "포커스";
+"settings.home.layout.focus_note" = "글래스 컨트롤, 빠른 필터, 고정하거나 가릴 수 있는 선반.";
+"settings.home.layout.gallery" = "갤러리";
+"settings.home.layout.gallery_note" = "어울리는 캡션이 있는 큰 커버와 빠른 필터.";
+"settings.home.layout.pin" = "맨 위에 고정";
+"settings.home.layout.restore" = "선반 복원";
+"settings.home.layout.shelf_menu" = "%@ 옵션";
+"settings.home.layout.showcase" = "쇼케이스";
+"settings.home.layout.showcase_note" = "넓은 레코드 슬리브와 한 줄에 4개의 바로가기.";
+"settings.home.layout.title" = "앱 레이아웃";
+"settings.home.layout.unpin" = "Spotify 순서 사용";
 "settings.home.styled" = "스타일 적용된 홈";
 "settings.home.styled.note" = "인기 추천, 색상이 입혀진 단축키 및 글래스 제목";
 "settings.karaoke.lyrics_button" = "가사 화면의 노래방 버튼";
@@ -117,6 +154,8 @@
 "settings.labs.sleep_fade" = "Spotify 자체 페이드 아웃";
 "settings.labs.spotify_mix" = "DJ의 Spotify 자동 믹스";
 "settings.labs.spotify_mix_menu" = "⋯ 메뉴의 Spotify 자동 믹스";
+"settings.layout.later" = "나중에 Retrine → 앱 레이아웃에서 변경할 수 있습니다.";
+"settings.layout.reopen" = "이 레이아웃을 사용하려면 Spotify가 닫힌 뒤 다시 여세요.";
 "settings.library.pin_order.note" = "내 라이브러리에서 고정된 항목을 이동하려면 떠오를 때까지 길게 누른 다음 바로 드래그하세요. 순서는 이 기기에만 저장됩니다.";
 "settings.library.pinned_row" = "고정된 항목을 한 줄로";
 "settings.library.pinned_row.subtitle" = "내 라이브러리 목록 위에 큰 커버를 표시하고 옆으로 스크롤해요";
@@ -203,6 +242,12 @@
 "settings.redesign.help.off" = "각 화면에 추가 옵션이 있는 Spotify 기본 화면입니다.";
 "settings.redesign.help.on" = "Apple Music에서 영감을 받은 Retrine 플레이어, 가사 및 글래스 탭 막대입니다.";
 "settings.redesign.help.shared" = "각 모양은 자체 설정을 유지합니다. 공유 기능은 두 모양 모두에서 작동합니다. 모양을 전환하려면 Spotify를 재시작하세요.";
+"settings.root.status.automix_off" = "AutoMix가 꺼져 있습니다.";
+"settings.root.status.automix_on" = "AutoMix가 켜져 있습니다.";
+"settings.root.status.both_off" = "DJ와 AutoMix가 꺼져 있습니다.";
+"settings.root.status.both_on" = "DJ와 AutoMix가 켜져 있습니다.";
+"settings.root.status.dj_off" = "DJ가 꺼져 있습니다.";
+"settings.root.status.dj_on" = "DJ가 켜져 있습니다.";
 "settings.sponsorblock.ask_after_seek" = "탐색 또는 재개 후 묻기";
 "settings.sponsorblock.categories_help" = "자동 건너뛰기는 구간 끝으로 이동합니다. 묻기는 건너뛰기 버튼을 표시합니다. 표시만 하기는 진행 막대에 구간을 표시만 합니다. 끄기는 요청에서 해당 카테고리를 제외합니다.";
 "settings.sponsorblock.enabled" = "팟캐스트 구간 건너뛰기";
@@ -2477,7 +2522,7 @@
 "settings.mod.storage.profiles.unavailable" = "현재 계정의 아티스트 프로필 저장 공간을 사용할 수 없어요.";
 "settings.mod.storage.footer" = "Spotify가 설정한 크기에 맞춰 캐시를 정리하고 다운로드한 곡은 그대로 둡니다. 캐시가 작으면 Pixie가 스트리밍으로 들은 곡을 내보내기 전에 다시 다운로드해야 할 수 있습니다.";
 "settings.mod.keychain.action.clear" = "삭제";
-"settings.mod.keychain.alert.message" = "가사 및 번역 키, Deezer ARL, WireGuard 프로필과 프록시 자격 증명을 삭제합니다. WireGuard와 프록시 설정도 지워지며, 둘 중 하나가 사용 중이면 Spotify를 재시작합니다.";
+"settings.mod.keychain.alert.message" = "Retrine이 가사 및 번역 키, 개인 fanart.tv 키, Deezer ARL, WireGuard 프로필과 프록시 자격 증명을 삭제합니다. WireGuard와 프록시 설정도 지워지며, 둘 중 하나가 사용 중이면 Spotify를 재시작합니다.";
 "settings.mod.keychain.alert.title" = "저장된 키를 삭제할까요?";
 "settings.mod.keychain.title" = "키체인 비우기";
 "settings.mod.licenses.autoeq.subtitle" = "헤드폰 보정 · MIT License";

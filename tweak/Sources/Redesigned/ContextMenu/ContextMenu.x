@@ -27,6 +27,7 @@
 #import "PageURI.h"
 #import "Redesigned/BulkTranslation/BulkTranslation.h"
 #import "Redesigned/Kit/SGRKit.h"
+#import "Redesigned/Kit/SGRFocus.h"
 #import "Redesigned/Kit/SGRPass.h"
 #import "Shared/Player/SpeedPitch.h"
 #import "Shared/Player/PlayerState.h"
@@ -1139,7 +1140,10 @@ static UIMenuElement *withoutIcon(UIMenuElement *item) {
     NSMutableDictionary *slots = [NSMutableDictionary dictionary];
     for (UIAction *item in _leadItems) slots[item.identifier] = item;
     NSArray *spotify = rows ? [self arrangeRows:rows slots:slots] : @[[self deferredRows]];
-    if (spotify.count || defaultLayout) slots[@"spotify"] = [UIMenu menuWithTitle:@"" image:nil identifier:kMoreMenu options:UIMenuOptionsDisplayInline children:spotify];
+    if (self.items && SGRFocus() && [self.kind isEqual:@"track"] && defaultLayout && !unavailable) {
+        if (spotify.count) slots[@"spotify"] = [UIMenu menuWithTitle:SGL(@"menu.song_options", @"Song options")
+            image:SGRShowMenuIcons() ? [UIImage systemImageNamed:@"music.note"] : nil identifier:kMoreMenu options:0 children:spotify];
+    } else if (spotify.count || defaultLayout) slots[@"spotify"] = [UIMenu menuWithTitle:@"" image:nil identifier:kMoreMenu options:UIMenuOptionsDisplayInline children:spotify];
     NSMutableArray *main = [NSMutableArray array];
     UIMenu *quick = self.items && !unavailable ? [self quickRow] : nil;
     if (quick) [main addObject:quick];

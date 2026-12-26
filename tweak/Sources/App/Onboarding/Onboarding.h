@@ -13,6 +13,13 @@
 
 // Presents the tour over the top of the app; does nothing while it is already up.
 void SGShowOnboarding(void);
+void SGShowFirstOnboarding(void);
+NSArray<NSString *> *SGLayoutChoiceNames(void);
+@interface SGLayoutChoiceController : UIViewController
+@property (nonatomic) BOOL firstLaunch, restartRequired;
+@property (nonatomic, copy) void (^finishTour)(BOOL restart);
+@end
+SGLayoutChoiceController *SGLayoutChoicePage(BOOL firstLaunch);
 // The tour or What's new holds the screen; other sheets wait for it (App/About).
 BOOL SGOnboardingShowing(void);
 

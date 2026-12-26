@@ -23,6 +23,7 @@
 #import "Core/SGCore.h"
 #import "Redesigned/Kit/SGRAnimatedCovers.h"
 #import "Redesigned/Kit/SGRKit.h"
+#import "Redesigned/Kit/SGRFocus.h"
 #import "Redesigned/Kit/SGRPress.h"
 #import "Playlist.h"
 #import "Redesigned/Album/Album.h"
@@ -161,8 +162,9 @@ static BOOL applyRow(UIView *cell) {
         [row layoutIfNeeded];
     UIView *art = SGRFindByIdentifier(row, @"Encore.ImageView", &kArtKey) ?: artHolderIn(row);
     if (art) {
-        if (art.layer.cornerRadius != SGRRadiusThumb) {
-            art.layer.cornerRadius = SGRRadiusThumb;
+        CGFloat radius = SGRFocus() ? 5 : SGRRadiusThumb;
+        if (art.layer.cornerRadius != radius) {
+            art.layer.cornerRadius = radius;
             art.layer.cornerCurve = kCACornerCurveContinuous;
             art.clipsToBounds = YES;
         }
@@ -192,7 +194,7 @@ static BOOL applyRow(UIView *cell) {
         if (detail) fitLine(cell, &kSubtitleFit, row, detail, leading, end, rtl, marks, count);
     }
 
-    applyHairline(cell, row, leading, rtl);
+    if (!SGRFocus()) applyHairline(cell, row, leading, rtl);
     return YES;
 }
 

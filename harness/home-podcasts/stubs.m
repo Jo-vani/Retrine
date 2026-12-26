@@ -16,6 +16,7 @@ BOOL SGRedesignAvailable(void) { return YES; }
 SGPaneKind SGGlassPaneKind(void) { return SGPaneSystem; }
 BOOL SGRHomeLook(void) { return NO; }
 #ifndef SGRHomeLook
+UIMenu *SGRHomeOptionsMenu(UICollectionView *list) { return nil; }
 UIView *SGBarTab(NSString *ident) { return nil; }
 id SGRHomeFeedReceipt(UICollectionView *list) { return nil; }
 NSArray *SGRHomeFeedModel(UICollectionView *list) { return nil; }

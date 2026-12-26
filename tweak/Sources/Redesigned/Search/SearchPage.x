@@ -18,6 +18,7 @@
 // label's, so it follows the app's language.
 #import "Core/SGCore.h"
 #import "Redesigned/Kit/SGRKit.h"
+#import "Redesigned/Kit/SGRFocus.h"
 #import "Redesigned/Kit/SGRHeaderLayout.h"
 #import "Redesigned/Theme/SGRTheme.h"
 #import "Search.h"
@@ -168,7 +169,7 @@ static void layoutHeader(UIStackView *row) {
         title.text = text;
         title.accessibilityLabel = text;
     }
-    UIFont *font = SGCategoryCappedFont(UIFontTextStyleLargeTitle, UIFontWeightBold, UIContentSizeCategoryLarge);
+    UIFont *font = SGCategoryCappedFont(SGRFocus() ? UIFontTextStyleTitle2 : UIFontTextStyleLargeTitle, UIFontWeightBold, UIContentSizeCategoryLarge);
     if (![title.font isEqual:font]) title.font = font;
 
     CGRect group = codes ? CGRectInset(camera.frame, -kGroupPad, 0) : face.frame;

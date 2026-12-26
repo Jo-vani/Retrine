@@ -40,6 +40,7 @@ BOOL SGRedesignFellBack(void) { return NO; }
 BOOL SGRedesignedUIStored(void) { return NO; }
 BOOL SGRedesignedUI(void) { return NO; }
 BOOL SGNativeUI(void) { return YES; }
+UIView *SGRHomePreviewFeed(void) { return nil; }
 
 // App/Pages.m and App/About/Signing.m, which bring the rest of the tweak with them.
 void SGSetRedesignedUI(BOOL on) { NSLog(@"harness: redesign %@", on ? @"on" : @"off"); }

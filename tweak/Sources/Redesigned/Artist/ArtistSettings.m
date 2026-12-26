@@ -6,6 +6,7 @@
 #import "Settings/SGPage.h"
 #import "Settings/SGPageStyle.h"
 #import "Shared/AnimatedArtwork/AnimatedArtwork.h"
+#import "Shared/AnimatedArtwork/SGFanart.h"
 #import "Redesigned/Kit/SGRTokens.h"
 #import "Redesigned/Kit/SGRPagePreview.h"
 #import "Redesigned/Kit/SGRActionRow.h"
@@ -345,6 +346,43 @@ static SGRPagePreview *artistPreview(NSDictionary<NSString *, NSString *> *names
     return card;
 }
 
+static void fanartPrompt(void) {
+    NSString *title = SGL(@"settings.artist.fanart.title", @"Fanart.tv logos");
+    NSString *message = SGFanartProjectKey()
+        ? SGL(@"settings.artist.fanart.project_message", @"Retrine includes a project key. You can add your own personal key here. Remove it to go back to the project key.")
+        : SGL(@"settings.artist.fanart.message", @"Add your personal key to check MusicBrainz for the artist’s Spotify link and fanart.tv for a logo. Remove the key to turn this off.");
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:title message:message preferredStyle:UIAlertControllerStyleAlert];
+    __weak UIAlertController *weak = alert;
+    NSString *(^input)(void) = ^{ return [weak.textFields.firstObject.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]; };
+    UIViewController *presenter = SGTopController();
+    void (^store)(NSString *) = ^(NSString *key) {
+        if (!SGFanartSaveKey(key)) {
+            SGPresentInformation(presenter, title, SGL(@"settings.artist.fanart.error", @"Couldn’t update the key in Keychain. Try again."));
+        }
+    };
+    UIAlertAction *save = [UIAlertAction actionWithTitle:SGL(@"common.save", @"Save") style:UIAlertActionStyleDefault
+        handler:^(UIAlertAction *action) { store(input()); }];
+    save.enabled = NO;
+    __weak UIAlertAction *weakSave = save;
+    [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.placeholder = SGL(@"settings.artist.fanart.placeholder", @"Personal API key");
+        field.secureTextEntry = YES;
+        field.autocapitalizationType = UITextAutocapitalizationTypeNone;
+        field.autocorrectionType = UITextAutocorrectionTypeNo;
+        [field addAction:[UIAction actionWithHandler:^(UIAction *action) {
+            weakSave.enabled = SGFanartValidKey(input());
+        }] forControlEvents:UIControlEventEditingChanged];
+    }];
+    [alert addAction:save];
+    [alert addAction:[UIAlertAction actionWithTitle:SGL(@"settings.artist.fanart.get", @"Get a personal key")
+        style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) { SGOpenURL(@"https://fanart.tv/get-an-api-key/"); }]];
+    if (SGFanartHasPersonalKey()) [alert addAction:[UIAlertAction actionWithTitle:SGL(@"common.remove", @"Remove")
+        style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) { store(nil); }]];
+    [alert addAction:[UIAlertAction actionWithTitle:SGL(@"common.cancel", @"Cancel") style:UIAlertActionStyleCancel handler:nil]];
+    SGPresentDark(alert);
+    [presenter presentViewController:alert animated:YES completion:nil];
+}
+
 UIViewController *SGRArtistSettingsPage(void) {
     NSArray<SGModRow *> *appleMusic = @[
         SGRWithLooks(SGAppliesAtOnce(SGSwitchRow(SGL(@"settings.artist.logos.title", @"Use Apple Music logos"), SGL(@"settings.artist.logos.subtitle", @"Touch and hold an artist’s name or logo to choose your own."), SGRKeyArtistLogo)), SGRMiniatureArtistName, SGRMiniatureArtistLogo),
@@ -398,8 +436,19 @@ UIViewController *SGRArtistSettingsPage(void) {
         SGL(@"settings.artist.logo_tilt.subtitle", @"The logo effect’s light moves as you tilt the phone"), SGRKeyArtistLogoTilt);
     tilt.visible = ^BOOL { return SGRArtistLogoEffect() != SGRLogoEffectOff; };
     tilt.changed = ^(BOOL on) { applyLook(on); };
+    SGModRow *logos = SGAppliesAtOnce(SGSwitchRow(SGL(@"settings.artist.fanart.title", @"Fanart.tv logos"),
+        SGL(@"settings.artist.fanart.lookup", @"Find missing logos using the artist’s public Spotify link, MusicBrainz and fanart.tv."), SGKeyFanartLogos));
+    logos.changed = ^(BOOL on) { [NSNotificationCenter.defaultCenter postNotificationName:SGFanartKeyDidChange object:nil]; };
+    SGModRow *keyRow = SGStatActionRow(SGL(@"settings.artist.fanart.placeholder", @"Personal API key"),
+        SGL(@"settings.artist.fanart.subtitle", @"Find a logo when there’s no custom or Apple Music logo."),
+        ^NSString *{
+            if (SGFanartHasPersonalKey()) return SGL(@"common.on", @"On");
+            return SGFanartProjectKey() ? SGL(@"settings.artist.fanart.optional", @"Optional") : SGL(@"common.off", @"Off");
+        }, ^{ fanartPrompt(); });
+    keyRow.waitsOn = SGKeyFanartLogos;
     NSArray<SGModRow *> *header = @[
         SGAppliesAtOnce(style), SGAppliesAtOnce(effect), SGAppliesAtOnce(tilt),
+        logos, keyRow,
         SGSearchIdentified(SGArtistSourcesRow(), SGKeyArtistPhotoSources),
         SGOptionRow(SGL(@"settings.artist.adaptive_photo.title", @"Picture-aware photo"),
             SGL(@"settings.artist.adaptive_photo.subtitle", @"Picks the page colour from the photo, leaving faces out"), SGRKeyArtistAdaptivePhoto),

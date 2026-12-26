@@ -1905,7 +1905,87 @@ static void checkFridayListReplaced(void) {
 }
 @end
 
+static void checkShowcaseShortcuts(void) {
+    UICollectionViewFlowLayout *layout = [UICollectionViewFlowLayout new];
+    layout.itemSize = CGSizeMake(176, 48);
+    layout.sectionInset = UIEdgeInsetsMake(0, 16, 0, 16);
+    layout.minimumLineSpacing = layout.minimumInteritemSpacing = 8;
+    UICollectionView *grid = [[UICollectionView alloc] initWithFrame:CGRectMake(0, 0, 392, 216) collectionViewLayout:layout];
+    grid.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
+    grid.traitOverrides.displayScale = 2;
+    [grid registerClass:UICollectionViewCell.class forCellWithReuseIdentifier:@"cell"];
+    HarnessFeedList *source = [HarnessFeedList new];
+    NSMutableArray<HarnessCellContent> *tiles = [NSMutableArray array];
+    for (NSInteger i = 0; i < 8; i++) {
+        [tiles addObject:^(UIView *content) {
+            UIButton *tile = addCard(content, @"Shortcut.Card.Home", @"Mix", content.bounds, [UIImageView new]);
+            tile.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        }];
+    }
+    source.items = tiles;
+    grid.dataSource = source;
+    [host().view addSubview:grid];
+    [grid layoutIfNeeded];
+    drainMainQueue();
+    [grid layoutIfNeeded];
+    HARNESS_CHECK(grid.visibleCells.count == 8 && grid.dataSource == source);
+    NSMutableDictionary<NSNumber *, NSMutableSet *> *rows = [NSMutableDictionary dictionary];
+    for (UICollectionViewCell *cell in grid.visibleCells) {
+        NSNumber *y = @(CGRectGetMinY(cell.frame));
+        if (!rows[y]) rows[y] = [NSMutableSet set];
+        [rows[y] addObject:@(CGRectGetMinX(cell.frame))];
+    }
+    HARNESS_CHECK(rows.count == 2);
+    for (NSSet *columns in rows.allValues) HARNESS_CHECK(columns.count == 4);
+    [grid removeFromSuperview];
+    puts("PASS Showcase cold launch: two rows of four shortcuts");
+}
+
+static void checkAlternateLayout(NSInteger layout) {
+    BOOL focus = layout == 2, gallery = layout == 3;
+    CGSize size = focus ? CGSizeMake(140, 194) : gallery ? CGSizeMake(257, 321) : CGSizeMake(335, 208);
+    UIView *shelf = harnessTopPicksShelf(CGRectMake(0, 0, 390, 400));
+    UIImageView *source = [UIImageView new];
+    UIButton *card = addCard(shelf, @"Components.UI.HomeCard", @"Mix", (CGRect){CGPointZero, size}, source);
+    source.image = picture(UIColor.orangeColor);
+    HARNESS_CHECK(SGRHomeStyleLargeCard(card));
+    UIImageView *copy = harnessTopPicksCopy(card);
+    HARNESS_CHECK(copy.image == source.image && CGRectContainsRect(card.bounds, copy.frame));
+    if (!focus && !gallery) {
+        HARNESS_CHECK(copy.frame.origin.x > 120 && copy.frame.size.width == 144);
+        checkShowcaseShortcuts();
+        return;
+    }
+    HARNESS_CHECK(copy.frame.origin.y == (focus ? 8 : 0) && copy.frame.size.width == size.width);
+    HarnessHomePage *page = openPage(kPortrait, YES);
+    page.view.traitOverrides.displayScale = 2;
+    UIStackView *stack = page.element.header.stack;
+    NSMutableArray *actions = [NSMutableArray array];
+    UIControl *all = filterChip(@"home-feed-default", @"All", actions);
+    UIControl *music = filterChip(@"home-feed-music-chip", @"Music", actions);
+    all.selected = YES;
+    music.frame = CGRectMake(80, 0, 60, 44);
+    [stack addSubview:all];
+    [stack addSubview:music];
+    [stack setNeedsLayout];
+    [stack layoutIfNeeded];
+    UISegmentedControl *strip = (id)SGFirstView(page.element.header, ^BOOL(UIView *v) {
+        return [v isKindOfClass:UISegmentedControl.class] && !v.hidden;
+    });
+    HARNESS_CHECK(strip.numberOfSegments == 2 && strip.selectedSegmentIndex == 0);
+    strip.selectedSegmentIndex = 1;
+    [strip sendActionsForControlEvents:UIControlEventValueChanged];
+    HARNESS_CHECK([actions isEqual:@[@"Music"]]);
+    closePage(page);
+}
+
 static void run(void) {
+    NSInteger layout = [NSUserDefaults.standardUserDefaults integerForKey:SGRKeyHomeLayout];
+    if (layout) {
+        withPage(^{ checkAlternateLayout(layout); });
+        printf("PASS Home layout %ld\n", (long)layout);
+        exit(0);
+    }
     BOOL pinned = [NSUserDefaults.standardUserDefaults boolForKey:SGRKeyHomeKeepTitle];
     withPage(^{ checkScrollPill(pinned); });
     if (pinned) {

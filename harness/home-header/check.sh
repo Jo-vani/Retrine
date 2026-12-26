@@ -16,12 +16,14 @@ mkdir -p "$APP/Contents/MacOS"
 "$LOGOS" -c generator=internal "$SRC/Redesigned/Home/HomeHeadings.x" > "$OUT/HomeHeadings.gen.m"
 "$LOGOS" -c generator=internal "$SRC/Redesigned/ContextMenu/SGRDropdownButtons.x" > "$OUT/DropdownButtons.gen.m"
 SDK=$(xcrun --sdk macosx --show-sdk-path)
+# Keep HomeCards before HomeShelves: its hook installer asks for the layout before the shelf constructor.
 xcrun clang -target $(uname -m)-apple-ios17.0-macabi -fobjc-arc -g -O0 -isysroot "$SDK" \
     -iframework "$SDK/System/iOSSupport/System/Library/Frameworks" \
     -I"$SRC" -I"$SRC/Redesigned/Home" -I"$HERE/.." -I"$OUT" -Wall -Werror -Wno-unused-parameter -Wno-unused-function -Wno-deprecated-declarations \
     -include "$HERE/../system-menu/focus.h" "$HERE/../system-menu/focus.m" \
     -x objective-c "$HERE/../catalyst-start.c" -x none \
     "$HERE/check.m" "$HERE/../scene.m" "$HERE/stubs.m" "$OUT/HomeCards.gen.m" "$OUT/HomeHeadings.gen.m" \
+    "$SRC/Redesigned/Home/HomeShelves.m" \
     "$HERE/ambient.m" "$HERE/../shared/bars-player.m" "$SRC/Redesigned/Kit/SGRFlow.m" \
     "$SRC/Redesigned/Kit/SGRStretchHero.m" "$SRC/Redesigned/Kit/SGRHeroVeil.m" \
     -I"$SRC/Redesigned/ContextMenu" "$OUT/DropdownButtons.gen.m" "$SRC/Redesigned/ContextMenu/SGRDropdownController.m" \
@@ -54,3 +56,6 @@ codesign -f -s - "$APP" >/dev/null 2>&1
 sh "$HERE/../launch-catalyst.sh" "$APP" 'PASS shelf headings Title3, AX1–AX5, stacked/inline, info, Show all, RTL and reuse'
 sh "$HERE/../launch-catalyst.sh" "$APP" 'PASS pinned Home pill' --args -spotifyglass.redesign.home.keepTitle YES
 sh "$HERE/../launch-catalyst.sh" "$APP" '\[harness\] PASS Korean Home filter' --args -harness.below26 YES -AppleLanguages '(ko)'
+for layout in 1 2 3; do
+    sh "$HERE/../launch-catalyst.sh" "$APP" "PASS Home layout $layout" --args -spotifyglass.redesign.home.layout "$layout"
+done

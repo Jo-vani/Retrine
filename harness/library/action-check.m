@@ -1,5 +1,19 @@
 #import "LibraryRows.gen.m"
 #import "../harness-fail.h"
+#import "Shared/FolderPhoto/FolderPhoto.h"
+
+NSNotificationName const SGFolderPhotoChanged = @"SGFolderPhotoChanged";
+static UIImage *savedPhoto;
+static NSString *savedKey;
+UIImage *SGFolderPhoto(NSString *key) {
+    if (!savedKey) savedKey = [key copy];
+    return [savedKey isEqual:key] ? savedPhoto : nil;
+}
+static NSString *editedFolder;
+void SGEditFolderPhoto(UIView *anchor, NSString *key, NSString *title) {
+    HARNESS_CHECK(anchor.window && [anchor.accessibilityIdentifier isEqual:@"Retrine.FolderPhoto"]);
+    editedFolder = key;
+}
 
 @interface SGRLikedBackdrop : UIView
 @end
@@ -555,6 +569,63 @@ static void checkDetails(UICollectionViewCell *cell) {
         [cell layoutSubviews];
         HARNESS_CHECK(thumb.subviews.count == 1 && extraArt == thumb);
         puts("PASS four Add thumbnails, Kit transparency, reuse and reconfiguration, RTL hairline and ExtraCovers");
+        row.accessibilityIdentifier = @"Folder.Row.Library";
+        thumb.bounds = CGRectMake(0,0,64,64);
+        UILabel *title = [UILabel new];
+        title.text = @"Focus";
+        [row addSubview:title];
+        [cell layoutSubviews];
+        UIView *button = cell.contentView.subviews.lastObject;
+        HARNESS_CHECK([button.accessibilityIdentifier isEqual:@"Retrine.FolderPhoto"] && savedKey.length);
+        HARNESS_CHECK(thumb.subviews.count == 1 && CGRectContainsRect(thumb.frame, button.frame));
+        savedPhoto = [UIImage systemImageNamed:@"photo"];
+        [NSNotificationCenter.defaultCenter postNotificationName:SGFolderPhotoChanged object:savedKey];
+        [cell layoutSubviews];
+        UIImageView *overlay = (id)thumb.subviews.lastObject;
+        HARNESS_CHECK(overlay.image == savedPhoto && !overlay.userInteractionEnabled);
+        [cell layoutSubviews];
+        HARNESS_CHECK(thumb.subviews.count == 2 && overlay == thumb.subviews.lastObject);
+        title.text = @"Travel";
+        [cell layoutSubviews];
+        HARNESS_CHECK(!overlay.superview && button.superview);
+        title.text = @"Focus";
+        row.accessibilityIdentifier = @"Components.UI.CardLibrary";
+        thumb.accessibilityIdentifier = @"FolderArtwork.Container";
+        [cell layoutSubviews];
+        HARNESS_CHECK(overlay.superview == thumb && overlay.image == savedPhoto);
+        savedPhoto = nil;
+        [cell layoutSubviews];
+        HARNESS_CHECK(!overlay.superview && button.superview);
+        row.accessibilityIdentifier = @"Playlist.Row.Library";
+        thumb.accessibilityIdentifier = @"Artwork.Row.Library";
+        [cell layoutSubviews];
+        HARNESS_CHECK(!button.superview && !overlay.superview && fill.superview == thumb);
+        puts("PASS local folder photo, async refresh, reuse, grid, removal and original artwork");
+        row.accessibilityIdentifier = @"Components.UI.RowLibrary";
+        thumb.accessibilityIdentifier = @"Components.UI.RowLibrary.Artwork";
+        savedPhoto = [UIImage systemImageNamed:@"photo"];
+        [cell layoutSubviews];
+        HARNESS_CHECK(!button.superview && !overlay.superview);
+        UIView *icon = [[UIView alloc] initWithFrame:CGRectMake(17,17,30,30)];
+        icon.accessibilityIdentifier = @"Shared.Library.UI.FolderIcon";
+        [thumb addSubview:icon];
+        [cell layoutSubviews];
+        HARNESS_CHECK(button.superview == cell.contentView && overlay.superview == thumb && overlay.image == savedPhoto);
+        HARNESS_CHECK(CGRectEqualToRect(overlay.frame, thumb.bounds) && CGRectContainsRect(thumb.frame, button.frame));
+        row.accessibilityIdentifier = @"Playlist.Row.Library";
+        [cell layoutSubviews];
+        HARNESS_CHECK(!button.superview && !overlay.superview);
+        row.accessibilityIdentifier = @"Components.UI.RowLibrary";
+        icon.hidden = YES;
+        [cell layoutSubviews];
+        HARNESS_CHECK(!button.superview && !overlay.superview);
+        [icon removeFromSuperview];
+        row.accessibilityIdentifier = @"Folder.Row.Library";
+        [cell layoutSubviews];
+        HARNESS_CHECK(button.superview == cell.contentView && overlay.superview == thumb);
+        [cell prepareForReuse];
+        HARNESS_CHECK(!button.superview && !overlay.superview);
+        puts("PASS plain folder glyph, full thumbnail, hidden marker and conflicting playlist reuse");
         [row removeFromSuperview];
         checkDetails(cell);
         checkFilterReuse(cell, (UIWindowScene *)scene);

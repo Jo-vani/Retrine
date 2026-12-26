@@ -1,6 +1,8 @@
 #import "Core/SGCore.h"
 #import "Redesigned/Kit/SGRPass.h"
 #import "Redesigned/Kit/SGRKit.h"
+#import "Redesigned/Kit/SGRAdaptiveLayout.h"
+#import "Redesigned/Kit/SGRFocus.h"
 #import "Redesigned/Album/Album.h"
 #import "Redesigned/Artist/Artist.h"
 #import "Redesigned/Kit/SGRChips.h"
@@ -26,6 +28,7 @@ static void dressBar(UIView *bar) {
         if (page) SGRLayoutPinnedTitle(page, v, text);
         CGFloat side = SGRGlassCircleSize;
         CGFloat width = MIN(v.bounds.size.width, ceil([text sizeThatFits:CGSizeMake(CGFLOAT_MAX, side)].width) + 24);
+        if (SGRFocus()) width = MIN(width, SGRFitHorizontalSafeArea(v, v.bounds).size.width);
         if (width > 0) SGRGlassCapsuleInside(v, &title, CGSizeMake(width, side), NO);
     }
     bar.opaque = NO;

@@ -248,6 +248,19 @@
 "folder.cover.edit" = "Modifica copertina cartella";
 "folder.cover.error" = "Impossibile aggiornare la copertina della cartella. Controlla la foto e lo spazio disponibile.";
 
+"folderphoto.cancel" = "Annulla";
+"folderphoto.choose" = "Scegli foto";
+"folderphoto.error" = "Impossibile aggiornare la foto della cartella. Riprova.";
+"folderphoto.local" = "Solo su questo dispositivo. Le foto delle cartelle non si sincronizzano con Spotify.";
+"folderphoto.named" = "Le foto restano su questo dispositivo e non si sincronizzano con Spotify. Questa cartella è abbinata per nome e cartella superiore. Rinominandola la foto può nascondersi e le cartelle corrispondenti possono condividerla.";
+"folderphoto.ok" = "OK";
+"folderphoto.remove" = "Rimuovi foto";
+"folderphoto.replace" = "Sostituisci foto";
+"folderphoto.title" = "Foto cartella";
+"home.welcome.afternoon" = "Buon pomeriggio";
+"home.welcome.back" = "Bentornato";
+"home.welcome.evening" = "Buonasera";
+"home.welcome.morning" = "Buongiorno";
 "library.pin.move_earlier" = "Sposta prima";
 "library.pin.move_later" = "Sposta dopo";
 
@@ -341,6 +354,7 @@
 "menu.song_album.subtitle" = "Mostra il nome dell'album accanto all'artista nel menu Altro di un brano";
 "menu.song_album.title" = "Album nei menu dei brani";
 
+"menu.song_options" = "Opzioni brano";
 "menu.spotify" = "Opzioni Spotify";
 
 "menu.spotify_discover_hint" = "Apri una volta il menu ⋯ su un brano per elencare qui le singole opzioni di Spotify.";
@@ -799,6 +813,15 @@
 "settings.artist.disc.reset_order" = "Ripristina ordine uscite artista";
 "settings.artist.disc.type" = "Tipo di uscita";
 "settings.artist.disc.unlink" = "Scollega album";
+"settings.artist.fanart.error" = "Impossibile aggiornare la chiave nel Portachiavi. Riprova.";
+"settings.artist.fanart.get" = "Ottieni una chiave personale";
+"settings.artist.fanart.lookup" = "Trova i loghi mancanti usando il link pubblico Spotify dell’artista, MusicBrainz e fanart.tv.";
+"settings.artist.fanart.message" = "Aggiungi la tua chiave personale per cercare su MusicBrainz il link Spotify dell’artista e un logo su fanart.tv. Rimuovi la chiave per disattivarlo.";
+"settings.artist.fanart.optional" = "Facoltativo";
+"settings.artist.fanart.placeholder" = "Chiave API personale";
+"settings.artist.fanart.project_message" = "Retrine include una chiave di progetto. Puoi aggiungere qui la tua chiave personale. Rimuovila per tornare alla chiave di progetto.";
+"settings.artist.fanart.subtitle" = "Trova un logo quando non c’è un logo personalizzato o di Apple Music.";
+"settings.artist.fanart.title" = "Loghi fanart.tv";
 "settings.artist.follow_heart.title" = "Icona cuore per Segui";
 "settings.artist.header.header" = "Intestazione";
 "settings.artist.header_style.circle" = "Cerchio";
@@ -1876,6 +1899,20 @@
 "settings.home.hide.shortcuts.title" = "Griglia scorciatoie";
 "settings.home.keep_title.subtitle" = "Il titolo, l'avatar e la pillola restano in alto mentre Home scorre sotto di essi";
 "settings.home.keep_title.title" = "Il titolo resta durante lo scorrimento";
+"settings.home.layout.choose_first" = "Scegli la prima sezione";
+"settings.home.layout.classic" = "Classico";
+"settings.home.layout.classic_note" = "Scelte principali quadrate e due colonne di scorciatoie.";
+"settings.home.layout.focus" = "Focus";
+"settings.home.layout.focus_note" = "Controlli in vetro, filtri rapidi e sezioni che puoi fissare o nascondere.";
+"settings.home.layout.gallery" = "Galleria";
+"settings.home.layout.gallery_note" = "Copertine grandi con didascalie abbinate e filtri rapidi.";
+"settings.home.layout.pin" = "Tieni in alto";
+"settings.home.layout.restore" = "Ripristina sezione";
+"settings.home.layout.shelf_menu" = "Opzioni per %@";
+"settings.home.layout.showcase" = "Vetrina";
+"settings.home.layout.showcase_note" = "Custodie di dischi ampie e quattro scorciatoie per riga.";
+"settings.home.layout.title" = "Layout app";
+"settings.home.layout.unpin" = "Usa l’ordine di Spotify";
 "settings.home.library.denser_rows.title" = "Righe più dense";
 "settings.home.library.header" = "Libreria";
 "settings.home.library.library_pro.title" = "Library Pro";
@@ -2142,6 +2179,8 @@
 "settings.labs.title" = "Labs";
 "settings.labs.widget.header" = "Widget schermata Home";
 
+"settings.layout.later" = "Puoi cambiarlo più tardi in Retrine → Layout app.";
+"settings.layout.reopen" = "Riapri Spotify dopo la chiusura per usare questo layout.";
 "settings.library.compact.note" = "Le cartelle mantengono i loro chip. Ogni volta che il menu non riesce a raggiungere i controlli di Spotify, i chip restano.";
 "settings.library.compact.subtitle" = "Nasconde i chip filtro sotto il titolo. Un menu accanto ordina, passa tra elenco e griglia e cancella un filtro tramite i controlli di Spotify.";
 "settings.library.compact.title" = "Libreria compatta";
@@ -2899,7 +2938,7 @@
 "settings.mod.import_settings.title" = "Importa impostazioni";
 "settings.mod.include_betas.subtitle" = "Proponi versioni di test prima di ogni rilascio";
 "settings.mod.keychain.action.clear" = "Elimina";
-"settings.mod.keychain.alert.message" = "Rimuove le chiavi dei testi e di traduzione, l'ARL di Deezer, il profilo WireGuard e le credenziali proxy. Le impostazioni di WireGuard e proxy vengono azzerate. Spotify si riavvia se una delle due connessioni è attiva.";
+"settings.mod.keychain.alert.message" = "Retrine rimuove le chiavi dei testi e di traduzione, la chiave personale di fanart.tv, l'ARL di Deezer, il profilo WireGuard e le credenziali proxy. Le impostazioni di WireGuard e proxy vengono azzerate. Spotify si riavvia se una delle due connessioni è attiva.";
 "settings.mod.keychain.alert.title" = "Eliminare le chiavi salvate?";
 "settings.mod.keychain.delete.subtitle" = "Chiavi API, ID SponsorBlock e credenziali di rete";
 "settings.mod.keychain.delete.title" = "Elimina chiavi salvate";
@@ -4320,6 +4359,12 @@
 "settings.restart.message" = "Le modifiche si applicano al prossimo avvio di Spotify. Spotify si chiude ora; riaprilo per vederle.";
 "settings.restart.one" = "1 modifica richiede un riavvio";
 
+"settings.root.status.automix_off" = "AutoMix è disattivato.";
+"settings.root.status.automix_on" = "AutoMix è attivato.";
+"settings.root.status.both_off" = "DJ e AutoMix sono disattivati.";
+"settings.root.status.both_on" = "DJ e AutoMix sono attivati.";
+"settings.root.status.dj_off" = "DJ è disattivato.";
+"settings.root.status.dj_on" = "DJ è attivato.";
 "settings.search.accept" = "Completa ricerca";
 "settings.search.accessibility" = "Cerca nelle impostazioni di Retrine";
 "settings.search.action" = "Cerca impostazioni";

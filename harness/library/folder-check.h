@@ -325,6 +325,11 @@ static void checkLiveFolderEdits(UIWindow *window, FolderFixture *fixture) {
         UIView *icon = [[FolderArtworkView alloc] initWithFrame:art.bounds];
         icon.backgroundColor = UIColor.blueColor;
         [art addSubview:icon];
+        if (i == 1) {
+            UILabel *title = [UILabel new];
+            title.text = @"Alice";
+            [row addSubview:title];
+        }
         [hosts addObject:art];
         NSArray *stockLayers = cell.layer.sublayers.copy;
         [cell layoutSubviews];
@@ -334,13 +339,31 @@ static void checkLiveFolderEdits(UIWindow *window, FolderFixture *fixture) {
             HARNESS_CHECK(!extraCell && !extraArt);
         } else if (!pinned) HARNESS_CHECK(art.layer.cornerRadius > 0);
     }
+    UICollectionViewCell *gridCell = cells[1];
+    UIView *gridArt = hosts[1];
+    UIButton *(^gridEditor)(void) = ^UIButton *{
+        [gridCell layoutSubviews];
+        return (id)SGFirstView(gridCell.contentView, ^BOOL(UIView *v) {
+            return [v.accessibilityIdentifier isEqual:@"Retrine.FolderPhoto"];
+        });
+    };
+    void (^editGrid)(void) = ^{
+        UIButton *editor = gridEditor();
+        HARNESS_CHECK(gridArt.subviews.firstObject.alpha == 0);
+        HARNESS_CHECK(editor.isAccessibilityElement);
+        HARNESS_CHECK(editor.enabled);
+        HARNESS_CHECK([gridCell hitTest:[editor.superview convertPoint:editor.center toView:gridCell] withEvent:nil] == editor);
+        editedFolder = nil;
+        [editor sendActionsForControlEvents:UIControlEventTouchUpInside];
+        HARNESS_CHECK([editedFolder isEqual:firstFolder]);
+    };
     BOOL (^rendered)(NSUInteger) = ^BOOL(NSUInteger channel) {
         [window layoutIfNeeded];
         for (UIView *host in hosts) {
             if (!SGRedesignedUI()) HARNESS_CHECK(!host.layer.cornerRadius && !host.clipsToBounds);
             if (!folderPixel(host, channel)) return NO;
         }
-        return YES;
+        return gridEditor() != nil;
     };
     dispatch_block_t checkEmpty = ^{
         HARNESS_CHECK([SGFolderCovers knownEmpty]);
@@ -358,14 +381,20 @@ static void checkLiveFolderEdits(UIWindow *window, FolderFixture *fixture) {
         HARNESS_CHECK([[SGFolderEdit begin:uri] save:photoURL title:@"Alice"] == SGFolderEditCommitted);
     HarnessWhen(@"live green folder covers", ^BOOL { return rendered(1); }, ^{
         HARNESS_CHECK(reflections && ![SGFolderCovers knownEmpty]);
+        editGrid();
+        gridArt.hidden = YES;
+        HARNESS_CHECK(!gridEditor());
+        gridArt.hidden = NO;
         reflections = 0;
-        for (NSString *uri in uris)
+        for (NSString *uri in @[editedFolder, secondFolder])
             HARNESS_CHECK([[SGFolderEdit begin:uri] save:replacementURL title:@"Updated"] == SGFolderEditCommitted);
         HarnessWhen(@"live red replacements", ^BOOL { return rendered(0); }, ^{
             HARNESS_CHECK(reflections);
-            HARNESS_CHECK([SGFolderCovers remove:[NSSet setWithArray:uris] error:nil]);
+            editGrid();
+            HARNESS_CHECK(([SGFolderCovers remove:[NSSet setWithObjects:editedFolder, secondFolder, nil] error:nil]));
             HarnessWhen(@"live blue stock icons", ^BOOL { return rendered(2); }, ^{
                 checkEmpty();
+                puts("PASS accessible grid photo editor routes saved cover replacement and removal");
                 method_setImplementation(resolver, original);
                 imp_removeBlock(probe);
                 HARNESS_CHECK(sources.count == hosts.count && fixture);

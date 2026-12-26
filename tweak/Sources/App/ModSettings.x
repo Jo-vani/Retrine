@@ -60,6 +60,7 @@
 #endif
 #import "App/About/About.h"
 #import "App/Onboarding/Onboarding.h"
+#import "App/RootHeader.h"
 #import "Redesigned/Album/Album.h"
 #import "Redesigned/Artist/Artist.h"
 #import "Redesigned/Playlist/Playlist.h"
@@ -232,6 +233,16 @@ static NSArray *canonicalPlace(NSArray *place) {
 @end
 #endif
 
+@interface SGRootSettingsPage : SGModPage
+@end
+@implementation SGRootSettingsPage
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    [self leadWithPreview:[SGRootHeader new] below:nil];
+}
+- (BOOL)previewStays { return NO; }
+@end
+
 static UIViewController *modSettingsPage(void) {
     // Opening the page is the only thing that asks; the cache keeps it to once every six hours.
     SGCheckForUpdate(NO);
@@ -254,8 +265,14 @@ static UIViewController *modSettingsPage(void) {
         SGL(@"settings.tabbar.reset.title", @"Use Spotify's order"), SGL(@"settings.tabbar.use_spotify_tabs.title", @"Use Spotify's tabs"),
         SGL(@"settings.tabbar.old_mini", @"Now playing bar"), nil];
     if (SGBelowiOS26() && SGRedesignedUIStored()) [tabs addObject:SGL(@"settings.tabbar.lens_accent.title", @"Tabs in the accent")];
+    NSArray<NSString *> *layouts = SGLayoutChoiceNames();
+    SGModRow *layout = pageRow(SGL(@"settings.home.layout.title", @"App layout"), @"rectangle.grid.2x2.fill", look,
+        ^UIViewController *{ return SGLayoutChoicePage(NO); });
+    layout.visible = ^BOOL { return SGRedesignedUIStored(); };
+    layout.value = ^NSString *{ return layouts[SGRStoredLayout()]; };
     [sections addObject:SGNotedSection(SGL(@"settings.main.look.header", @"Look & navigation"), @[
         SGRedesignedUIRow(),
+        foundBy(layout, SGRKeyHomeLayout, [layouts componentsJoinedByString:@" "]),
         foundByLook(looked, pageRow(SGL(@"settings.main.appearance.title", @"Appearance"), @"paintpalette.fill", look, ^UIViewController *{ return SGAppearancePage(); }),
                 @"appearance",
                 SGL(@"settings.search.appearance.keywords", @"theme colour color typeface font amoled black dark icon")),
@@ -451,7 +468,7 @@ static UIViewController *modSettingsPage(void) {
             flags,
             mod,
     ])];
-    SGModPage *page = [[SGModPage alloc] initWithTitle:@"Retrine" intro:nil sections:sections footer:nil];
+    SGModPage *page = [[SGRootSettingsPage alloc] initWithTitle:@"Retrine" intro:nil sections:sections footer:nil];
     page.tiles = YES;
     page.searchable = YES;
     SGSettingsIndexMovesWith(page, ^NSArray *(NSArray *place) { return canonicalPlace(place); });

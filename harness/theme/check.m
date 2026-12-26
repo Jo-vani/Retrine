@@ -260,6 +260,7 @@ BOOL SGRHomeShelfHidden(NSString *identity) { return NO; }
 NSString *SGRHomeTopPicksFrom(void) { return nil; }
 void SGRHomeMeasureAgain(UIView *view) {}
 BOOL SGRHomeTopPicksActive(void) { return NO; }
+BOOL SGRHomeShowcase(void) { return NO; }
 UICollectionView *SGRHomeShelfList(UIView *shelf) { return nil; }
 NSArray *SGRHomeHiddenShelves(void) { return @[]; }
 void SGRHomeSelectShelf(NSString *identity) {}

@@ -504,8 +504,17 @@ BOOL SGRCoverBesideEligible(UIView *space) {
 
 // The stacked title's: the artist's Large Title (largeTitle) or Title 2, capped with the rest.
 - (UIFont *)sgr_stackedTitleFont {
-    return _largeTitle ? SGCategoryCappedFont(UIFontTextStyleLargeTitle, UIFontWeightBold, UIContentSizeCategoryAccessibilityExtraLarge)
-                       : infoFont(SGRInfoTitle);
+    if (!_largeTitle) return infoFont(SGRInfoTitle);
+    UIFont *base = SGCategoryCappedFont(UIFontTextStyleLargeTitle, UIFontWeightBold, UIContentSizeCategoryAccessibilityExtraLarge);
+    if (!_title.text.length) return base;
+    UIFontDescriptor *serif = [base.fontDescriptor fontDescriptorWithDesign:UIFontDescriptorSystemDesignSerif];
+    if (!serif) return base;
+    UIFontDescriptor *italic = [serif fontDescriptorWithSymbolicTraits:UIFontDescriptorTraitBold | UIFontDescriptorTraitItalic];
+    UIFont *face = [UIFont fontWithDescriptor:italic ?: serif size:base.pointSize] ?: base;
+    CGFloat width = [_title.text sizeWithAttributes:@{NSFontAttributeName:face}].width;
+    CGFloat target = 5 * face.pointSize;
+    if (width <= 0 || width >= target) return face;
+    return [face fontWithSize:round(face.pointSize * MIN(1.35, target / width))];
 }
 
 - (void)sgr_besideTypography:(BOOL)beside traits:(UITraitCollection *)traits {
@@ -881,6 +890,7 @@ BOOL SGRCoverBesideEligible(UIView *space) {
 - (BOOL)showTitle:(NSString *)title creator:(NSString *)creator length:(NSString *)length about:(NSString *)about {
     BOOL changed = NO;
     changed |= setText(_title, title);
+    if (changed && _largeTitle && !_besideFonts) _title.font = [self sgr_stackedTitleFont];
     changed |= setText(_creator, creator);
     changed |= setText(_length, length);
     if (changed) {

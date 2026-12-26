@@ -652,7 +652,9 @@ static void waitUntil(BOOL (^condition)(void), NSString *event) {
         [self.list layoutIfNeeded];
         return self.list.visibleCells.count && self.list.contentSize.height == 2688;
     }, @"restore every duplicate from a fully collapsed feed");
+    SGRHomeSelectShelf(@"Hidden shelf");
     SGRHomeSetShelfShown(@"Hidden shelf", NO);
+    HARNESS_CHECK(!SGRHomeTopPicksFrom());
     waitUntil(^BOOL{
         [self.list layoutIfNeeded];
         return !self.list.visibleCells.count && self.list.contentSize.height == 0;

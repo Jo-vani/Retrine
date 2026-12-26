@@ -30,6 +30,7 @@
 // fire Spotify's own concealed controls, so every action, state and language stays Spotify's.
 #import "Core/SGCore.h"
 #import "Redesigned/Kit/SGRKit.h"
+#import "PlaylistFocus.h"
 #import "Redesigned/NowPlayingBar/NowPlayingBar.h"
 #import "Redesigned/Kit/SGRDiscView.h"
 #import "Shared/ContextMenu/MenuLayout.h"
@@ -817,9 +818,9 @@ static void applyHero(UIView *layout, UIView *cover, UIImage *art, UIView *plane
     hero.besideFrame = pane ? pane.cover : (CGRectIsEmpty(beside) ? CGRectZero : [layout convertRect:beside toView:host]);
     CGRect frame = hero.besideFrame;
     BOOL disc = SGInt(SGRKeyPlaylistDisc, SGRPlaylistDiscOff) != SGRPlaylistDiscOff;
-    hero.drawnSquare = art && !disc && CGRectIsEmpty(frame) && !SGRPageFullCover(SGRKeyPlaylistFullCover);
+    hero.drawnSquare = art && !disc && CGRectIsEmpty(frame) && !SGRPlaylistFullCover();
     hero.layer.cornerRadius = hero.drawnSquare ? SGRRadiusHeaderCover : info.leading ? SGRRadiusCover : 0;
-    BOOL requestedCard = CGRectIsEmpty(frame) && !SGRPageFullCover(SGRKeyPlaylistFullCover) &&
+    BOOL requestedCard = CGRectIsEmpty(frame) && !SGRPlaylistFullCover() &&
         [cover.accessibilityIdentifier isEqualToString:@"Components.Header.UI.ArtworkImage"];
     hero.autoresizingMask = !art && CGRectIsEmpty(frame) ? UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight
                                                   : UIViewAutoresizingNone;
@@ -1234,7 +1235,7 @@ static CGFloat liftOverBar(UIView *block, UIView *root, UIViewController *contro
     static const CGFloat kOverBar = 12;
     CGFloat end = header.fullHeaderHeight - header.topAccessoryViewHeight - SGRHeaderInfoBottom;
     CGFloat lift = MAX(0, ceil(end + kOverBar - (CGRectGetMinY(bar) - shift)));
-    if ((!SGRPageFullCover(SGRKeyPlaylistFullCover) || SGInt(SGRKeyPlaylistDisc, SGRPlaylistDiscOff)) && !fullbleedIn(block.superview)) {
+    if ((!SGRPlaylistFullCover() || SGInt(SGRKeyPlaylistDisc, SGRPlaylistDiscOff)) && !fullbleedIn(block.superview)) {
         CGFloat rest = MAX(block.bounds.size.height, [objc_getAssociatedObject(block, &kBlockHeightKey) doubleValue]);
         lift = MIN(lift, MAX(0, floor(rest - SGRHeaderInfoBottom - [info contentHeightForWidth:width])));
     }
@@ -1244,7 +1245,7 @@ static CGFloat liftOverBar(UIView *block, UIView *root, UIViewController *contro
 
 static CGFloat stackedHeight(SGRHeaderInfo *info, UIView *block, CGFloat height, CGFloat width) {
     if ((!sg_creatorLine || !sg_description) && block.traitCollection.userInterfaceIdiom == UIUserInterfaceIdiomPhone &&
-        !SGRPageFullCover(SGRKeyPlaylistFullCover) &&
+        !SGRPlaylistFullCover() &&
         SGRFindByIdentifier(block.superview, @"Components.Header.UI.ArtworkImage", &kCoverKey))
         return MIN(height, [info stackedContentHeightForWidth:width] + SGRHeaderInfoBottom);
     return height;
@@ -1750,7 +1751,7 @@ static CGFloat squareOver(SGRPlaylistHeaderInfo *info, CGFloat height) {
 static BOOL wantsSquare(SGRPlaylistHeaderInfo *info) {
     return info.playlistCard && !info.leading && !info.sgr_coverBeside &&
         !SGRPageStyleFor(SGRKeyPlaylistHeaderStyle) &&
-        (!SGRPageFullCover(SGRKeyPlaylistFullCover) || SGInt(SGRKeyPlaylistDisc, SGRPlaylistDiscOff));
+        (!SGRPlaylistFullCover() || SGInt(SGRKeyPlaylistDisc, SGRPlaylistDiscOff));
 }
 
 static UIView *squareAnchors(UIView *cover, NSLayoutConstraint **cap, NSLayoutConstraint **pin) {

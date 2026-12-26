@@ -39,6 +39,11 @@ SGFlagCatalog SGGetFlagCatalog(void) {
 }
 #import "Shared/Gestures/Gestures.h"
 #import "App/About/About.h"
+#import "App/RootHeader.h"
+#import "App/Onboarding/Onboarding.h"
+#import "Redesigned/Kit/SGRLayout.h"
+#import "Shared/AutoMix/AutoMix.h"
+#import "Shared/VitrineDJ/VitrineDJ.h"
 #import "App/Pages.h"
 #import "Shared/LocalFiles/LocalAudioImport.h"
 #import "Shared/LocalFiles/LocalMusicStore.h"
@@ -462,6 +467,25 @@ static void refactorChecks(void) {
     UINavigationController *root = [[UINavigationController alloc] initWithRootViewController:home];
     SGOpenModSettings(home.view);
     HARNESS_CHECK([root.topViewController.title isEqualToString:@"Retrine"]);
+    SGModPage *page = (SGModPage *)root.topViewController;
+    page.view.traitOverrides.displayScale = 2;
+    SGRootHeader *header = (id)SGFirstView(page.tableView.tableHeaderView, ^BOOL(UIView *v) {
+        return [v isKindOfClass:SGRootHeader.class];
+    });
+    HARNESS_CHECK([header.accessibilityLabel hasPrefix:@"Retrine. "]);
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    id originalDJ = [defaults objectForKey:SGKeyVitrineDJ], originalMix = [defaults objectForKey:SGKeyAutoMix];
+    SGSetEnabled(SGKeyVitrineDJ, YES);
+    SGSetEnabled(SGKeyAutoMix, YES);
+    [header refresh];
+    HARNESS_CHECK([header.accessibilityLabel hasSuffix:SGL(@"settings.root.status.both_on", @"The DJ and AutoMix are on.")]);
+    [defaults setObject:originalDJ forKey:SGKeyVitrineDJ];
+    [defaults setObject:originalMix forKey:SGKeyAutoMix];
+    SGPrefsChanged();
+    SGModRow *layout = nil;
+    for (SGModSection *section in page.sections) for (SGModRow *row in section.rows)
+        if ([row.searchIdentifier isEqual:SGRKeyHomeLayout]) layout = row;
+    HARNESS_CHECK(layout && layout.visible() == SGRedesignedUIStored() && [layout.page() isKindOfClass:SGLayoutChoiceController.class]);
 
     // A deeper stack in the first child's subtree wins over a shallower later sibling.
     UIViewController *container = [UIViewController new], *wrapper = [UIViewController new];

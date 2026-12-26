@@ -19,7 +19,8 @@ CC=(xcrun clang -target "$(uname -m)-apple-ios17.0-macabi" -isysroot "$SDK" -ifr
 "${CC[@]}" -DSG_MOTION_TEST_STORE -DdictionaryWithContentsOfURL=fixtureCatalogDictionaryWithContentsOfURL \
     -c "$SRC/Shared/AnimatedArtwork/SGMotionCatalog.m" -o "$OUT/catalog.o"
 "${CC[@]}" -Drenameat=fixtureStudioRenameat -c "$SRC/Shared/ArtworkManager/SGArtworkStudio.m" -o "$OUT/studio.o"
-"${CC[@]}" '-DSG_VERSION="fixture"' "$SRC/App/About/AboutSettings.m" "$HERE/storage-fixture.m" "$HERE/check.m" \
+"${CC[@]}" -DephemeralSessionConfiguration=fixtureFanartSession -c "$SRC/Shared/AnimatedArtwork/SGFanart.m" -o "$OUT/fanart.o"
+"${CC[@]}" '-DSG_VERSION="fixture"' "$SRC/App/About/AboutSettings.m" "$HERE/storage-fixture.m" "$HERE/check.m" "$OUT/fanart.o" \
     "$OUT/catalog.o" "$HERE/../album-notes/catalog-boundary.m" "$SRC/Shared/AnimatedArtwork/SGMotionTicket.m" \
     -DSG_MOTION_TEST_STORE "$SRC/Core/SGFolderLimit.m" "$SRC/Shared/AnimatedArtwork/SGCatalogStore.m" \
     "$SRC/Core/SGLog.m" "$SRC/Shared/Lyrics/LyricsLanguage.m" -framework NaturalLanguage \

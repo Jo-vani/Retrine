@@ -46,7 +46,7 @@
 #import "Redesigned/Kit/SGRMotionBudget.h"
 #import "Redesigned/Kit/SGRFluid.h"
 #import "Redesigned/Kit/SGRFluidGPU.h"
-#import "Redesigned/Kit/SGRRefinements.h"
+#import "Redesigned/Kit/SGRAddChoice.h"
 #import "Redesigned/NowPlayingBar/NowPlayingBar.h"
 #import "Redesigned/Podcast/Podcast.h"
 #import "Shared/AnimatedArtwork/AnimatedArtwork.h"
@@ -477,7 +477,7 @@ static CGRect mixRect(CGRect a, CGRect b, CGFloat t) {
     _shuffle.alpha = _hideShuffle ? 0 : 1;
     _repeat.alpha = _hideRepeat ? 0 : 1;
     _chip.hidden = _hideVideo;
-    _starAdd = SGRPlayerAddStyleFrom(SGInt(SGRKeyPlayerAddStyle, -1), SGHidden(SGRKeyPlayerStarAdd));
+    _starAdd = SGRPreferredAddStyle();
     _star.hidden = _starAdd == SGRPlayerAddStyleOff;
     if (_starAdd != SGRPlayerAddStyleOff) setGlyph(_star, kAddGlyph[_starAdd]);
     [self setNeedsLayout];
@@ -1380,13 +1380,12 @@ UIViewController *SGRPlayerSettingsPage(NSArray *more) {
         SGRPlayerLookChanged();
         [weakPlayerPage.preview reloadLook];
     };
-    // Add button stores only its own key; nothing stored keeps Star add button's switch (SGRPlayerAddStyleFrom).
     NSArray<NSString *> *addStyles = @[SGL(@"settings.player.add_button.off", @"Off"), SGL(@"settings.player.add_button.star", @"Star"),
                                        SGL(@"settings.player.add_button.spotify", @"Spotify"), SGL(@"settings.player.add_button.heart", @"Heart")];
     SGModRow *addButton = SGWithNew(SGMenuRow(SGL(@"settings.player.add_button.title", @"Add button"), addStyles,
-        ^NSString *{ return addStyles[(NSUInteger)SGRPlayerAddStyleFrom(SGInt(SGRKeyPlayerAddStyle, -1), SGHidden(SGRKeyPlayerStarAdd))]; },
+        ^NSString *{ return addStyles[(NSUInteger)SGRPreferredAddStyle()]; },
         ^(NSInteger i) {
-            SGRestartWillChange(SGRKeyPlayerAddStyle, ^id { return @(SGRPlayerAddStyleFrom(SGInt(SGRKeyPlayerAddStyle, -1), SGHidden(SGRKeyPlayerStarAdd))); });
+            SGRestartWillChange(SGRKeyPlayerAddStyle, ^id { return @(SGRPreferredAddStyle()); });
             SGSetInt(SGRKeyPlayerAddStyle, i);
             [weakPlayerPage.preview reloadLook];
         }), @"playerAddButton");

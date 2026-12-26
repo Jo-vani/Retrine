@@ -175,6 +175,11 @@ static void check(UIWindow *window) {
     [header addSubview:stack];
     [wrapper addSubview:header];
     [home.view addSubview:wrapper];
+    if ([NSUserDefaults.standardUserDefaults integerForKey:SGRKeyHomeLayout] == 2) {
+        checkShortcuts(home, music, following);
+        puts("PASS Focus shelf menu");
+        exit(0);
+    }
 
     UICollectionView *inactive = addFeed(home, [UICollectionViewFlowLayout new]);
     UICollectionViewLayout *layout = [[UICollectionViewCompositionalLayout alloc]

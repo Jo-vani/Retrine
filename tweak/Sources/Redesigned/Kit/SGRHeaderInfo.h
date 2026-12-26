@@ -126,9 +126,8 @@ typedef struct { CGFloat titleTop, playTop; } SGRHeaderPlacement;
 // Where the content starts, from the top; 0 keeps it on the bottom edge. The gap before Play gives way
 // first, then the whole block moves up to keep the bottom inset.
 @property (nonatomic) CGFloat pinnedTop;
-// The artist's name the Music app's way on iOS 26 (Artist/ArtistHeader.x): Large Title bold (34pt at the default size,
-// capped at Accessibility Extra Large), the name, the logo standing for it and the lines under it centered like the
-// album's. NO is the album's and the playlist's centered Title 2.
+// Artist pages and the logo editor use a centered bold italic serif name, sized from Large Title.
+// Albums and playlists keep centered Title 2.
 @property (nonatomic) BOOL largeTitle;
 // Play a circle 72pt across with its glyph alone, its word only what VoiceOver reads, in a 72pt row, and the buttons
 // either side 48pt across, 20pt off it (the artist's, SGRKeyArtistRoundPlay). NO is the capsule in its 48pt row.

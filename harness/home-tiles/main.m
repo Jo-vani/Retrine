@@ -7,6 +7,8 @@
 #import "Core/SGCore.h"
 #import "Core/SGLegacyGlass.h"
 #import "Redesigned/Home/Home.h"
+#import "Redesigned/Home/HomeSizing.h"
+#import "Redesigned/Home/HomeArtwork.h"
 @class SGRLook;
 SGRLook *SGRLookNow(void) { return nil; }
 #import "Redesigned/Kit/SGRGlass.h"
@@ -331,11 +333,50 @@ static void checkThemeAccent(UIView *host) {
     }
 }
 
+static UIImage *storedCover;
+@interface SGStoredField : NSObject
+@end
+@implementation SGStoredField
++ (id)field:(NSString *)name on:(id)object ofClass:(Class)expected {
+    return [name isEqual:@"image"] && expected == UIImage.class ? storedCover : nil;
+}
+@end
+
+static void checkPoster(void) {
+    Tile parts = makeTile([[UIView alloc] initWithFrame:CGRectMake(0, 0, 82, 104)]);
+    UIImage *square = greenCover();
+    parts.cover.image = greenCover();
+    storedCover = square;
+    HARNESS_CHECK(SGRHomeSquareCover(parts.cover) == square);
+    SGRHomeStyleTile(parts.tile);
+    UIImageView *poster = (id)SGFirstView(parts.tile, ^BOOL(UIView *v) {
+        return [v isKindOfClass:UIImageView.class] && ((UIImageView *)v).image == square;
+    });
+    HARNESS_CHECK(poster && poster.frame.size.width == poster.frame.size.height && parts.title.alpha == 0);
+    parts.cover.accessibilityIdentifier = @"SGR.DJArtwork.custom";
+    HARNESS_CHECK(SGRHomeSquareCover(parts.cover) == parts.cover.image);
+    parts.cover.accessibilityIdentifier = nil;
+    parts.cover.image = nil;
+    HARNESS_CHECK(!SGRHomeSquareCover(parts.cover) && !poster.image);
+    SGRHomeUnstyleTile(parts.tile);
+    HARNESS_CHECK(parts.title.alpha == 1 && !poster.superview && parts.square.alpha == 1);
+}
+
 @interface HomeTilesController : UIViewController
 @end
 @implementation HomeTilesController
 - (void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear:animated];
+    if ([NSUserDefaults.standardUserDefaults integerForKey:SGRKeyHomeLayout] == 1) {
+        checkPoster();
+        puts("PASS Home tiles poster");
+        exit(0);
+    }
+    HARNESS_CHECK(SGRStoredLayout() == 0);
+    HARNESS_CHECK(SGRHomeCoverWidth(390, 0) == 140 && SGRHomeCoverHeight(390, 0) == 194);
+    HARNESS_CHECK(SGRHomeCoverWidth(390, 1) == 257 && SGRHomeCoverHeight(390, 1) == 321);
+    HARNESS_CHECK(SGRHomeShelfHeight(320, 305, 194, 202) == 202);
+    HARNESS_CHECK(SGRHomeShelfHeight(240, 275.5, 194, 0) == 276);
     // Launched with the shortcuts' glass set off, the preference's own checks would read that launch argument.
     if (![NSUserDefaults.standardUserDefaults objectForKey:SGRKeyHomeShortcutGlass]) checkShortcutGlassPreference();
     checkTintStrengths();

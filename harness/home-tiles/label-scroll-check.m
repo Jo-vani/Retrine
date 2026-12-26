@@ -13,6 +13,7 @@ static NSUInteger labels;
 static BOOL minimized;
 BOOL SGRedesignedUI(void) { return YES; }
 BOOL SGRHomeLook(void) { return YES; }
+BOOL SGRHomeShowcase(void) { return NO; }
 BOOL SGRSideways(UIView *view) { return NO; }
 BOOL SGRHomeShortcutGlass(void) { return YES; }
 void SGRequireClasses(NSArray *names) {}

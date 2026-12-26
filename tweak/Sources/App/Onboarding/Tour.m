@@ -1,6 +1,7 @@
 #import "Core/SGCore.h"
 #import "Settings/SGPageStyle.h"
 #import "Onboarding.h"
+#import "Redesigned/Kit/SGRLayout.h"
 #import "App/About/About.h"
 #import "App/Pages.h"
 #import "Shared/AdBlock/AdBlock.h"
@@ -387,6 +388,11 @@ static BOOL adFree(void) {
     UILabel *_footer;
     NSArray<UIView *> *_page;   // what comes in under the logo, in order
     BOOL _landed;
+    BOOL _chooseLayout;
+}
+
+- (void)offerLayout {
+    _chooseLayout = ![NSUserDefaults.standardUserDefaults objectForKey:SGRKeyHomeLayout];
 }
 
 - (instancetype)init {
@@ -663,6 +669,7 @@ static BOOL adFree(void) {
 - (void)refresh {
     UIButtonConfiguration *config = _primary.configuration;
     NSString *title = self.needsRestart ? SGL(@"settings.onboarding.restart", @"Restart Spotify") : SGL(@"settings.onboarding.start", @"Start listening");
+    if (_chooseLayout && _redesigned.selected) title = SGL(@"settings.home.layout.title", @"App layout");
     config.attributedTitle = [[NSAttributedString alloc] initWithString:title attributes:@{NSFontAttributeName: SGCategoryCappedFont(UIFontTextStyleBody, UIFontWeightSemibold, kBarLargestTextSize)}];
     _primary.configuration = config;
     _footer.font = SGCategoryCappedFont(UIFontTextStyleFootnote, UIFontWeightRegular, kBarLargestTextSize);
@@ -675,8 +682,7 @@ static BOOL adFree(void) {
 
 // Below iOS 26 the note above the button has said what the redesign risks there, so picking it and
 // going on is the warning accepted (SGSetRedesignedUI stores that).
-- (void)finish {
-    BOOL restart = self.needsRestart;
+- (void)completeTour:(BOOL)restart {
     SGSetEnabled(SGKeyOnboardingSeen, YES);
     SGSetRedesignedUI(_redesigned.selected);
     if (_ads.on) for (NSString *key in adKeys()) SGSetEnabled(key, YES);
@@ -686,6 +692,20 @@ static BOOL adFree(void) {
         return;
     }
     [self dismissViewControllerAnimated:YES completion:^{ SGShowSigningFixIfPending(); }];
+}
+
+- (void)finish {
+    if (!_chooseLayout || !_redesigned.selected) {
+        [self completeTour:self.needsRestart];
+        return;
+    }
+    SGLayoutChoiceController *picker = SGLayoutChoicePage(YES);
+    picker.restartRequired = self.needsRestart;
+    __weak typeof(self) weakSelf = self;
+    picker.finishTour = ^(BOOL restart) {
+        [weakSelf dismissViewControllerAnimated:NO completion:^{ [weakSelf completeTour:restart]; }];
+    };
+    [self presentViewController:picker animated:YES completion:nil];
 }
 
 @end
@@ -698,15 +718,19 @@ BOOL SGOnboardingShowing(void) {
     return sg_tour != nil || SGWhatsNewShowing();
 }
 
-void SGShowOnboarding(void) {
+static void showTour(BOOL firstLaunch) {
     if (sg_tour) return;
     UIViewController *top = SGTopController();
     // Presenting from an alert lands nowhere; the tour waits for it to go.
     if (!top || [top isKindOfClass:UIAlertController.class]) {
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ SGShowOnboarding(); });
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ showTour(firstLaunch); });
         return;
     }
     SGOnboardingController *tour = [SGOnboardingController new];
+    if (firstLaunch) [tour offerLayout];
     sg_tour = tour;
     [top presentViewController:tour animated:YES completion:nil];
 }
+
+void SGShowOnboarding(void) { showTour(NO); }
+void SGShowFirstOnboarding(void) { showTour(YES); }

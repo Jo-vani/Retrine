@@ -9,6 +9,7 @@ APP="$out/LibraryAction.app"
 mkdir -p "$APP/Contents/MacOS"
 "${THEOS:-$HOME/theos}/bin/logos.pl" -c generator=internal "$src/Redesigned/Library/LibraryRows.x" > "$out/LibraryRows.gen.m"
 "${THEOS:-$HOME/theos}/bin/logos.pl" -c generator=internal "$src/Shared/ArtworkManager/SGFolderRows.x" > "$out/SGFolderRows.m"
+"${THEOS:-$HOME/theos}/bin/logos.pl" -c generator=internal "$src/Shared/FolderPhoto/FolderRows.x" > "$out/FolderRows.gen.m"
 "${THEOS:-$HOME/theos}/bin/logos.pl" -c generator=internal "$src/Shared/ContextMenu/SGFolderMenu.x" > "$out/SGFolderMenu.m"
 sdk=$(xcrun --sdk macosx --show-sdk-path)
 target="$(uname -m)-apple-ios17.0-macabi"
@@ -26,7 +27,7 @@ xcrun clang -target "$target" -isysroot "$sdk" -iframework "$sdk/System/iOSSuppo
     "$src/Core/SGGlass.m" "$src/Core/SGLog.m" "$src/Core/SGViewTree.m" "$src/Redesigned/Kit/SGRGlass.m" "$src/Redesigned/Kit/SGRTokens.m" \
     "$src/Core/SGLegacyGlass.m" "$src/Core/SGGlassTouch.m" "$src/Redesigned/Kit/SGRRestyle.m" \
     "$out/SGFolderMenu.m" -I"$src/Shared/ContextMenu" "$out/folders.o" \
-    "$out/SGFolderRows.m" -I"$src/Shared/ArtworkManager" \
+    "$out/SGFolderRows.m" "$out/FolderRows.gen.m" -I"$src/Shared/ArtworkManager" \
     "$src/Shared/AnimatedArtwork/SGCoverMedia.m" -framework PhotosUI -framework UniformTypeIdentifiers \
     -framework ImageIO -framework AVFoundation -framework CoreMedia -framework CoreVideo \
     -framework UIKit -framework QuartzCore -framework CoreGraphics -framework Foundation \

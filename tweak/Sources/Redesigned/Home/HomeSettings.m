@@ -6,6 +6,7 @@
 #import "Redesigned/Kit/SGRPalette.h"
 #import "Redesigned/Kit/SGRPagePreview.h"
 #import "Home.h"
+#import "HomeSizing.h"
 #import "Redesigned/Radio/RadioPlacement.h"
 #import "SGRPageAmbientSettings.inc"
 
@@ -52,6 +53,7 @@ static SGRPagePreview *homePreview(NSArray<NSString *> *shelves, NSDictionary<NS
         [large addObject:@[body, cover, bar]];
     }
     __block BOOL headingShown = NO;
+    __block NSInteger layout = SGRLayoutClassic;
     __block NSUInteger topFirstCover = 0;
     UIView *topPicks = [card addPartWithLayout:^CGFloat(UIView *part, CGFloat width, CGFloat unit) {
         heading.font = SGRPreviewFont(kHeadingFont, UIFontWeightBold, unit);
@@ -59,11 +61,24 @@ static SGRPagePreview *homePreview(NSArray<NSString *> *shelves, NSDictionary<NS
         heading.frame = CGRectMake(SGRPagePreviewMargin, 0, width - 2 * SGRPagePreviewMargin, ceil(heading.font.lineHeight));
         heading.alpha = headingShown;
         CGFloat side = kLargeCard * unit, footer = kLargeFooter * unit;
+        BOOL showcase = layout == SGRLayoutShowcase;
+        if (showcase) {
+            side = SGRHomeSleeveWidth(width / unit) * unit;
+            footer = SGRHomeSleeveHeight(width / unit) * unit - side;
+        } else if (SGRLayoutWithFilters(layout)) {
+            side = SGRHomeCoverWidth(width / unit, layout == SGRLayoutGallery) * unit;
+            footer = SGRHomeCoverHeight(width / unit, layout == SGRLayoutGallery) * unit - side;
+        }
         [large enumerateObjectsUsingBlock:^(NSArray<UIView *> *views, NSUInteger i, BOOL *stop) {
             views[0].frame = CGRectMake(SGRPagePreviewMargin + i * (side + kLargeGap * unit), headingHeight, side, side + footer);
             views[0].layer.cornerRadius = kLargeRadius * unit;
             views[1].frame = CGRectMake(0, 0, side, side);
             views[2].frame = CGRectMake(kShortcutPad * unit, side + (footer - kFooterBar * unit) / 2, side * kFooterBarShare, kFooterBar * unit);
+            if (showcase) {
+                CGFloat h = side + footer;
+                views[1].frame = CGRectMake(side * 0.45, h * 0.15, h * 0.7, h * 0.7);
+                views[2].frame = CGRectMake(kShortcutPad * unit, h / 2, side * 0.32, kFooterBar * unit);
+            }
         }];
         return headingHeight + side + footer;
     }];
@@ -86,9 +101,12 @@ static SGRPagePreview *homePreview(NSArray<NSString *> *shelves, NSDictionary<NS
     __block BOOL glass = YES;
     UIView *shortcuts = [card addPartWithLayout:^CGFloat(UIView *part, CGFloat width, CGFloat unit) {
         CGFloat gap = kShortcutGap * unit, height = kShortcut * unit, pad = kShortcutPad * unit;
-        CGFloat tileWidth = (width - 2 * SGRPagePreviewMargin - (kShortcutColumns - 1) * gap) / kShortcutColumns;
+        BOOL posters = layout == SGRLayoutShowcase;
+        NSUInteger columns = posters ? 4 : kShortcutColumns;
+        CGFloat tileWidth = (width - 2 * SGRPagePreviewMargin - (columns - 1) * gap) / columns;
+        if (posters) height = 2 * height + gap;
         [tiles enumerateObjectsUsingBlock:^(NSArray<UIView *> *views, NSUInteger i, BOOL *stop) {
-            NSUInteger row = i / kShortcutColumns, column = i % kShortcutColumns;
+            NSUInteger row = i / columns, column = i % columns;
             UIColor *color = SGRFieldColorFor(SGRPreviewColor(i + kCoversPerShelf));
             views[0].frame = CGRectMake(SGRPagePreviewMargin + column * (tileWidth + gap), row * (height + gap), tileWidth, height);
             views[0].layer.cornerRadius = (glass ? kPillRadius : kTileRadius) * unit;
@@ -100,8 +118,14 @@ static SGRPagePreview *homePreview(NSArray<NSString *> *shelves, NSDictionary<NS
             CGFloat glyph = kPlaying * unit;
             views[3].frame = CGRectMake(tileWidth - pad - glyph, (height - glyph) / 2, glyph, glyph);
             views[3].tintColor = SGRAccent();
+            if (posters) {
+                CGFloat art = MIN(tileWidth - 2 * pad, height * 0.65);
+                views[1].alpha = 1;
+                views[1].frame = CGRectMake((tileWidth - art) / 2, pad, art, art);
+                views[2].frame = CGRectMake(pad, height * 0.8, tileWidth * 0.6, barHeight);
+            }
         }];
-        return kShortcutRows * height + (kShortcutRows - 1) * gap;
+        return posters ? height : kShortcutRows * height + (kShortcutRows - 1) * gap;
     }];
     for (NSArray<UIView *> *views in tiles) [shortcuts addSubview:views[0]];
     shortcuts.accessibilityLabel = names[SGRKeyHomeHideShortcuts];
@@ -144,11 +168,12 @@ static SGRPagePreview *homePreview(NSArray<NSString *> *shelves, NSDictionary<NS
     card.state = ^id<NSObject> {
         NSMutableDictionary *state = [NSMutableDictionary dictionary];
         state[SGRKeyHomeLook] = @(SGEnabled(SGRKeyHomeLook));
+        state[SGRKeyHomeLayout] = @(SGRStoredLayout());
         state[SGRKeyPageAmbient] = @(SGHidden(SGRKeyPageAmbient));
         state[SGRKeyHomeShortcutGlass] = @(SGRHomeShortcutGlassStored());
         state[SGRKeyHomeTopPicks] = @(SGEnabled(SGRKeyHomeTopPicks));
         state[SGRKeyHomeTopPicksColour] = @(SGEnabled(SGRKeyHomeTopPicksColour));
-        state[SGRKeyHomeTopPicksHeading] = @(SGHidden(SGRKeyHomeTopPicksHeading));
+        state[SGRKeyHomeTopPicksHeading] = @(SGFlag(SGRKeyHomeTopPicksHeading, SGRLayoutWithFilters(SGRStoredLayout())));
         state[SGRKeyHomeKeepTitle] = @(SGHidden(SGRKeyHomeKeepTitle));
         state[SGRKeyHomeHideShortcuts] = @(SGHidden(SGRKeyHomeHideShortcuts));
         state[SGRKeyHomeHideDJ] = @(SGHidden(SGRKeyHomeHideDJ));
@@ -170,6 +195,7 @@ static SGRPagePreview *homePreview(NSArray<NSString *> *shelves, NSDictionary<NS
             source = [identities indexOfObjectPassingTest:^BOOL(id identity, NSUInteger i, BOOL *stop) { return !shelfHidden(identity); }];
         }
         BOOL look = on(SGRKeyHomeLook);
+        layout = look ? [state[SGRKeyHomeLayout] integerValue] : SGRLayoutClassic;
         if (glass != on(SGRKeyHomeShortcutGlass)) [preview revealPart:shortcuts];
         glass = on(SGRKeyHomeShortcutGlass);
         BOOL topShown = look && on(SGRKeyHomeTopPicks) && source != NSNotFound;
@@ -231,6 +257,7 @@ UIViewController *SGRHomeSettingsPage(void) {
     colour.waitsOn = SGRKeyHomeTopPicks;
     SGModRow *heading = SGOptionRow(SGL(@"settings.home.top_picks_heading.title", @"Show Top picks heading"), SGL(@"settings.home.top_picks_heading.subtitle", @"The shelf's own heading over its cards"), SGRKeyHomeTopPicksHeading);
     heading.waitsOn = SGRKeyHomeTopPicks;
+    heading.defaultOn = SGRLayoutWithFilters(SGRStoredLayout());
     SGModRow *playing = SGOptionRow(SGL(@"settings.home.playing_color.title", @"Playing song's color"),
                                     SGL(@"settings.home.playing_color.subtitle", @"Use the current song's cover color behind the Home title"), SGRKeyHomePlayingColour);
     playing.waitsOn = SGRKeyHomeLook;

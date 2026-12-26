@@ -3,6 +3,7 @@
 #import "Shared/AnimatedArtwork/AnimatedArtwork.h"
 #import "Shared/AnimatedArtwork/SGCatalogStore.h"
 #import "Shared/AnimatedArtwork/SGArtistLogos.h"
+#import "Shared/AnimatedArtwork/SGFanart.h"
 #import "Shared/AnimatedArtwork/SGArtistLogoMedia.h"
 #import "Shared/ArtworkManager/SGArtworkStudio.h"
 #import "Redesigned/Artist/ArtistLogoBinding.h"
@@ -402,6 +403,8 @@ static void initialLayout(void) {
     ((LogoAnswer)lookups.lastObject)(nil, YES);
     HARNESS_CHECK(!empty.image && empty.chooseLogo);
 }
+#import "fanart-check.h"
+
 static void bindings(void) {
     appleOn = YES; lookups = [NSMutableArray array];
     LogoDisplay *display = [LogoDisplay new];
@@ -568,7 +571,7 @@ static void lifecycle(void) {
     if (display.image != apple) HARNESS_FAIL(@"detached Apple completion painted the reattached artist");
     HARNESS_CHECK(!opener());
     ((LogoAnswer)lookups.lastObject)(nil, YES);
-    HARNESS_CHECK(!display.image);
+    HARNESS_AWAIT(!display.image);
     for (NSNumber *bulk in @[@NO,@YES]) {
         HARNESS_CHECK(!save(begin(a))); HARNESS_AWAIT(display.image && display.image != apple);
         UIImage *customImage = display.image;
@@ -1259,6 +1262,7 @@ int main(int argc, const char **argv) {
         NSString *mode = @(argv[2]);
         if ([mode hasPrefix:@"album-"]) albumPair(mode);
         else if ([mode isEqual:@"binding"]) bindings();
+        else if ([mode isEqual:@"fanart"]) fanart();
         else if ([mode isEqual:@"cold-catalog"]) coldCatalog();
         else if ([mode isEqual:@"accent"]) accentChange();
         else if ([mode isEqual:@"full-size"]) fullSizeChoices();

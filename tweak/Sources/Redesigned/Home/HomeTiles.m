@@ -16,6 +16,8 @@
 #import "Core/SGCore.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "Home.h"
+#import "HomeArtwork.h"
+#import "Redesigned/Kit/SGRFocus.h"
 #import "Redesigned/Theme/AppLook.h"
 #import "Redesigned/Theme/SGRTheme.h"
 #import "Redesigned/Kit/SGRSurface.h"
@@ -26,6 +28,7 @@ static const CGFloat kInset = 5, kCoverRadius = 6, kCoverRadiusBefore = 4;   // 
 CGFloat SGRHomeTileRadius = 14;
 
 static char kSurfaceKey, kImageKey, kShownKey, kTitleKey, kMineKey, kPlayingKey, kPaneKey, kOwnershipKey;
+static char kPosterKey;
 static void glaze(UIView *tile, UIView *surface);
 static NSHashTable<UIView *> *surfaces(void);
 // The tile's trailing padding, after the title or the playing indicator.
@@ -52,6 +55,8 @@ static UIColor *surfaceColor(UIColor *color) {
     UIColor *card = SGRBackgroundCard(@"home");
     if (card) return card;
     color = color ?: untinted();
+    if (SGRFocus() && SGRHomeShortcutGlass() && !UIAccessibilityIsReduceTransparencyEnabled())
+        return [color colorWithAlphaComponent:SGRGallery() ? 0.34 : 0.54];
     return SGRHomeShortcutGlass() ? [color colorWithAlphaComponent:kGlassSurfaceAlpha] : color;
 }
 
@@ -207,7 +212,7 @@ static void inset(UIView *square) {
 // right after its own title, moves to the tile's trailing edge once Spotify has laid it out (HomeCards.x asks
 // for this pass again when it does; moved before that, the move and Spotify's own placing added up and put it
 // past the tile's edge), and the title ends before it.
-static void retitle(UIView *tile) {
+static void retitle(UIView *tile, BOOL poster) {
     UIView *theirs = SGRFindByIdentifier(tile, @"Shortcut.Card.Home.Content.title-internal", &kTitleKey);
     if (![theirs isKindOfClass:UILabel.class]) return;
     UILabel *mine = objc_getAssociatedObject(tile, &kMineKey);
@@ -228,10 +233,21 @@ static void retitle(UIView *tile) {
     if (theirs.alpha != 0) theirs.alpha = 0;
     if (mine.superview != tile) [tile addSubview:mine];
     if (SGRThemeStyle) SGRThemeStyle(mine, SGRThemeForPage(@"home").primary, nil);
+    mine.textAlignment = poster ? NSTextAlignmentCenter : NSTextAlignmentNatural;
 
     CGFloat x = CGRectGetMinX([theirs convertRect:theirs.bounds toView:tile]);
     CGFloat end = tile.bounds.size.width - kTrailing;
     UIView *playing = SGRFindByIdentifier(tile, @"Shortcut.Card.Home.Content.playback", &kPlayingKey);
+    if (poster) {
+        CGFloat h = MIN(tile.bounds.size.height / 3, ceil(font.lineHeight * 2));
+        mine.frame = CGRectMake(4, tile.bounds.size.height - h - 2, tile.bounds.size.width - 8, h);
+        if (playing && !playing.hidden) {
+            playing.transform = CGAffineTransformIdentity;
+            CGRect frame = [playing.superview convertRect:playing.frame toView:tile];
+            playing.transform = CGAffineTransformMakeTranslation(tile.bounds.size.width - 8 - CGRectGetMaxX(frame), 8 - frame.origin.y);
+        }
+        return;
+    }
     if (playing && !playing.hidden) {
         CGAffineTransform was = playing.transform;
         playing.transform = CGAffineTransformIdentity;
@@ -264,6 +280,11 @@ void SGRHomeUnstyleTile(UIView *button) {
     UIView *theirs = SGRFindByIdentifier(button, @"Shortcut.Card.Home.Content.title-internal", &kTitleKey);
     if (theirs.alpha == 0) theirs.alpha = 1;
     UIView *square = partsOf(button).square;
+    if (objc_getAssociatedObject(button, &kPosterKey)) {
+        [objc_getAssociatedObject(button, &kPosterKey) removeFromSuperview];
+        objc_setAssociatedObject(button, &kPosterKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        square.alpha = 1;
+    }
     setArtworkVisible(square, NO);
     for (UIView *sibling in square.superview.subviews) {
         if (!CGAffineTransformIsIdentity(sibling.transform)) sibling.transform = CGAffineTransformIdentity;
@@ -285,12 +306,39 @@ static void refresh(UIView *tile) {
     SGRTileParts *parts = partsOf(tile);
     UIImageView *cover = parts.cover;
     UIView *square = parts.square;
-    if (!cover || !square || square.bounds.size.width < 20 || tile.bounds.size.width <= square.bounds.size.width) return;
+    if (!cover || !square) return;
+    BOOL poster = SGRHomeShowcase() && tile.bounds.size.height >= 90 && tile.bounds.size.width >= 60;
+    if (!poster && (square.bounds.size.width < 20 || tile.bounds.size.width <= square.bounds.size.width)) return;
     UIView *surface = surfaceIn(tile, parts.fill);
-    inset(square);
-    if (SGRHomeShortcutGlass()) retitle(tile);
-
-    UIImage *image = cover.image;
+    UIImage *image = poster ? SGRHomeSquareCover(cover) : cover.image;
+    UIImageView *art = objc_getAssociatedObject(tile, &kPosterKey);
+    if (poster) {
+        if (!art) {
+            art = [UIImageView new];
+            art.layer.cornerRadius = kCoverRadius;
+            art.clipsToBounds = YES;
+            art.contentMode = UIViewContentModeScaleAspectFill;
+            art.accessibilityElementsHidden = YES;
+            objc_setAssociatedObject(tile, &kPosterKey, art, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            [tile insertSubview:art aboveSubview:surface];
+        }
+        CGFloat side = MIN(tile.bounds.size.width - 8, floor(tile.bounds.size.height * 2 / 3) - 6);
+        art.frame = CGRectMake((tile.bounds.size.width - side) / 2, 4, side, side);
+        art.image = image;
+        square.alpha = 0;
+    } else {
+        if (art) {
+            [art removeFromSuperview];
+            objc_setAssociatedObject(tile, &kPosterKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            square.alpha = 1;
+            if (!SGRHomeShortcutGlass()) {
+                [objc_getAssociatedObject(tile, &kMineKey) removeFromSuperview];
+                SGRFindByIdentifier(tile, @"Shortcut.Card.Home.Content.title-internal", &kTitleKey).alpha = 1;
+            }
+        }
+        inset(square);
+    }
+    if (SGRHomeShortcutGlass() || poster) retitle(tile, poster);
     setArtworkVisible(square, image != nil);
     if (!image) {
         objc_setAssociatedObject(tile, &kShownKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);

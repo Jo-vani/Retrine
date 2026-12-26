@@ -17,7 +17,7 @@
 #import <objc/runtime.h>
 #import "Core/SGCore.h"
 #import "SGRKit.h"
-#import "SGRRefinements.h"
+#import "SGRAddChoice.h"
 
 static const CGFloat kRowSize = 16, kCardSize = 22, kPlayerSize = 24;
 static const CGFloat kDotSize = 10, kSavedHeartSize = 18, kStarSize = 22;
@@ -39,7 +39,7 @@ BOOL SGRPlainCheckOn(void) {
 SGRPlayerAddStyle SGRPlayerAddStyleChosen(void) {
     static SGRPlayerAddStyle style;
     static dispatch_once_t once;
-    dispatch_once(&once, ^{ style = SGRPlayerAddStyleFrom(SGInt(SGRKeyPlayerAddStyle, -1), SGHidden(SGRKeyPlayerStarAdd)); });
+    dispatch_once(&once, ^{ style = SGRPreferredAddStyle(); });
     return style;
 }
 

@@ -1,5 +1,7 @@
 #import <UIKit/UIKit.h>
 
+UIImage *SGArtistLogoFromFanart(NSData *png);
+
 // Synchronous: call inside the provider's file-representation callback. The caller
 // owns the returned temporary copy and removes it after normalization completes.
 NSURL *SGArtistLogoCopyProviderFile(NSURL *source, NSProgress *progress, NSError **error);

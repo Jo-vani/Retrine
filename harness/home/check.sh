@@ -61,3 +61,4 @@ following -spotifyglass.redesign.home.playingColor YES
 following -harness.lookOff YES -spotifyglass.redesign.home.look NO
 following -spotifyglass.redesign.home.topPicks NO
 following -spotifyglass.redesign.home.hide.shortcuts YES -spotifyglass.redesign.home.topPicksHeading YES
+sh "$HERE/../launch-catalyst.sh" "$APP" 'PASS Focus shelf menu' --args -spotifyglass.redesign.home.layout 2

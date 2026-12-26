@@ -104,6 +104,12 @@ NSString *SGUpdateVersion(void) { return nil; }
 BOOL SGBuildIsBeta(void) { return NO; }
 NSArray<SGUpdateChange *> *SGWhatsNewChanges(void) { return @[]; }
 void SGShowOnboarding(void) {}
+UIView *SGRHomePreviewFeed(void) { return nil; }
+UIButton *SGOnboardingButton(NSString *title) {
+    UIButton *button = [UIButton buttonWithConfiguration:UIButtonConfiguration.filledButtonConfiguration primaryAction:nil];
+    button.translatesAutoresizingMaskIntoConstraints = NO;
+    return button;
+}
 void SGShowWhatsNew(void) {}
 void SGShowRedesignHelp(void) {}
 void SGExportSettings(void) {}

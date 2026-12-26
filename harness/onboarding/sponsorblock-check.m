@@ -3,6 +3,8 @@
 #import "Core/SGLocalize.h"
 #import "Settings/SGModPage.h"
 #import "Settings/SGSettingsIndex.h"
+#import "App/Onboarding/Onboarding.h"
+#import "Redesigned/Kit/SGRLayout.h"
 #import "Shared/AdBlock/AdBlock.h"
 #import "Shared/SponsorBlock/SponsorBlock.h"
 #import "../harness-fail.h"
@@ -55,7 +57,40 @@ static void renderPage(UIViewController *host, SGModPage *page) {
     [nav removeFromParentViewController];
 }
 
+static void checkLayoutChoice(UIWindow *window) {
+    NSUserDefaults *store = NSUserDefaults.standardUserDefaults;
+    [store removeObjectForKey:SGRKeyHomeLayout];
+    UIViewController *picker = SGLayoutChoicePage(NO);
+    mount(window.rootViewController, picker);
+    NSArray *names = SGLayoutChoiceNames();
+    NSMutableArray<UIButton *> *options = [NSMutableArray array];
+    UIButton *save = nil;
+    UIImageView *preview = nil;
+    for (UIView *view in descendants(picker.view)) {
+        if ([view isKindOfClass:UIImageView.class] && view.isAccessibilityElement) preview = (id)view;
+        if (![view isKindOfClass:UIButton.class]) continue;
+        UIButton *button = (id)view;
+        if ([names containsObject:button.currentTitle]) [options addObject:button];
+        if ([button.configuration.attributedTitle.string isEqual:SGL(@"common.save", @"Save")]) save = button;
+    }
+    HARNESS_CHECK(save && preview.image && options.count == 4 && options.firstObject.selected);
+    for (UIButton *option in options) {
+        [option sendActionsForControlEvents:UIControlEventTouchUpInside];
+        HARNESS_CHECK(option.selected && [preview.accessibilityValue isEqual:option.currentTitle]);
+        HARNESS_CHECK(![store objectForKey:SGRKeyHomeLayout]);
+    }
+    [options[3] sendActionsForControlEvents:UIControlEventTouchUpInside];
+    [save sendActionsForControlEvents:UIControlEventTouchUpInside];
+    HARNESS_CHECK([store integerForKey:SGRKeyHomeLayout] == 3 && SGRestartCount() == 1);
+    [store removeObjectForKey:SGRKeyHomeLayout];
+    SGPrefsChanged();
+    [picker.view removeFromSuperview];
+    [picker removeFromParentViewController];
+}
+
 void CheckSponsorBlockScreens(UIWindow *window) {
+    window.traitOverrides.displayScale = 2;
+    checkLayoutChoice(window);
     NSUserDefaults *store = NSUserDefaults.standardUserDefaults;
     [store removeObjectForKey:SGKeySponsorBlock]; SGPrefsChanged();
     SGModRow *entry = SGSponsorBlockSettingsSection().rows.firstObject;

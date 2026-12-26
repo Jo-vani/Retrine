@@ -15,7 +15,7 @@ UIView *SGBarTab(NSString *ident) { return nil; }
 BOOL SGRedesignedUI(void) { return YES; }
 BOOL SGRSidewaysWidth(CGFloat width) { return NO; }
 BOOL SGRedesignAvailable(void) { return ![NSUserDefaults.standardUserDefaults boolForKey:@"harness.below26"]; }
-BOOL SGRHomeLook(void) { return YES; }
+BOOL SGRHomeCanEditShelves(UICollectionView *list) { return NO; }
 UIView *SGRRadioHomeShelf(void) {
     UIView *shelf = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 0, 180)];
     shelf.accessibilityIdentifier = @"radio.shelf";
@@ -56,22 +56,12 @@ void SGRRollingDigitsMovedToWindow(UIView *view) {}
 void SGRRollingDigitsTextChanged(UIView *view) {}
 BOOL SGRRollingDigitsWatched(UIView *view) { return NO; }
 UIColor *SGRAccentColor(void) { return UIColor.whiteColor; }
-// What HomeCards.x and HomeHeadings.x link against beyond the Kit: no shortcut glass, no shelf named or hidden.
-BOOL SGRHomeShortcutGlass(void) { return NO; }
 void SGRHomeNoteMovingCard(UIView *card, BOOL entered) {}
 CGFloat SGRHomeTileRadius = 14;
-NSString *SGRHomeShelfIdentity(UIView *shelf) { return nil; }
-char SGRHomeHeadingAsideKey;
-void SGRHomeNoteShelf(NSString *identity) {}
-BOOL SGRHomeShelfHidden(NSString *identity) { return NO; }
-NSString *SGRHomeTopPicksFrom(void) { return nil; }
 void SGRHomeMeasureAgain(UIView *view) {}
 id SGRHomeFeedReceipt(UICollectionView *list) { return nil; }
 NSArray *SGRHomeFeedModel(UICollectionView *list) { return nil; }
 UICollectionView *SGRHomeShelfList(UIView *shelf) { return nil; }
-NSArray *SGRHomeHiddenShelves(void) { return @[]; }
-void SGRHomeSelectShelf(NSString *identity) {}
-void SGRHomeSetShelfShown(NSString *identity, BOOL shown) {}
 
 #import "Core/SGCore.h"
 #import "Settings/SGModPage.h"
@@ -79,8 +69,6 @@ BOOL harnessTopPicksColour = YES;
 #define SGEnabled(key) ([key isEqual:SGRKeyHomeTopPicksColour] && harnessTopPicksColour)
 #include "HomeTopPicks.gen.m"
 #undef SGEnabled
-NSString *SGRHomeShelfIdentityFrom(NSString *small, NSString *title) { return title; }
-NSString *SGRHomeShelfTitle(UIView *shelf) { return nil; }
 SGModRow *SGSwitchRow(NSString *title, NSString *subtitle, NSString *key) { return nil; }
 SGModRow *SGWithSymbol(SGModRow *row, NSString *symbol) { return row; }
 

@@ -254,6 +254,19 @@
 "folder.cover.edit" = "Редагувати обкладинку папки";
 "folder.cover.error" = "Не вдалося оновити обкладинку папки. Перевірте фото та вільне місце.";
 
+"folderphoto.cancel" = "Скасувати";
+"folderphoto.choose" = "Вибрати фото";
+"folderphoto.error" = "Не вдалося оновити фото папки. Спробуйте ще раз.";
+"folderphoto.local" = "Лише на цьому пристрої. Фото папок не синхронізуються зі Spotify.";
+"folderphoto.named" = "Фото залишаються на цьому пристрої та не синхронізуються зі Spotify. Ця папка визначається за назвою та батьківською папкою. Перейменування може приховати фото, а однакові папки можуть його використовувати.";
+"folderphoto.ok" = "ОК";
+"folderphoto.remove" = "Видалити фото";
+"folderphoto.replace" = "Замінити фото";
+"folderphoto.title" = "Фото папки";
+"home.welcome.afternoon" = "Добрий день";
+"home.welcome.back" = "З поверненням";
+"home.welcome.evening" = "Добрий вечір";
+"home.welcome.morning" = "Добрий ранок";
 "library.pin.move_earlier" = "Перемістити раніше";
 "library.pin.move_later" = "Перемістити пізніше";
 "liked.added" = "Додано до улюблених пісень";
@@ -344,6 +357,7 @@
 "menu.song_album.subtitle" = "Показувати назву альбому біля виконавця в меню «Ще» пісні";
 "menu.song_album.title" = "Альбом у меню пісень";
 
+"menu.song_options" = "Параметри треку";
 "menu.spotify" = "Параметри Spotify";
 
 "menu.spotify_discover_hint" = "Відкрийте меню ⋯ на пісні один раз, щоб перелічити тут окремі параметри Spotify.";
@@ -714,6 +728,15 @@
 "settings.artist.disc.reset_order" = "Скинути порядок релізів виконавця";
 "settings.artist.disc.type" = "Тип релізу";
 "settings.artist.disc.unlink" = "Від’єднати альбом";
+"settings.artist.fanart.error" = "Не вдалося оновити ключ у В’язці ключів. Спробуйте ще раз.";
+"settings.artist.fanart.get" = "Отримати особистий ключ";
+"settings.artist.fanart.lookup" = "Шукати відсутні логотипи через публічне посилання виконавця в Spotify, MusicBrainz і fanart.tv.";
+"settings.artist.fanart.message" = "Додайте особистий ключ, щоб шукати посилання виконавця в Spotify на MusicBrainz і логотип на fanart.tv. Видаліть ключ, щоб вимкнути цю функцію.";
+"settings.artist.fanart.optional" = "Необов’язково";
+"settings.artist.fanart.placeholder" = "Особистий API-ключ";
+"settings.artist.fanart.project_message" = "Retrine містить ключ проєкту. Ви можете додати власний особистий ключ тут. Видаліть його, щоб повернутися до ключа проєкту.";
+"settings.artist.fanart.subtitle" = "Шукати логотип, коли немає власного або логотипа Apple Music.";
+"settings.artist.fanart.title" = "Логотипи fanart.tv";
 "settings.artist.follow_heart.title" = "Значок серця для підписки";
 "settings.artist.header.header" = "Заголовок";
 "settings.artist.header_style.circle" = "Коло";
@@ -1624,6 +1647,20 @@
 "settings.home.hide.shortcuts.title" = "Сітка швидкого доступу";
 "settings.home.keep_title.subtitle" = "Заголовок, аватар і плашка залишаються вгорі, поки «Головна» прокручується під ними";
 "settings.home.keep_title.title" = "Заголовок залишається під час прокручування";
+"settings.home.layout.choose_first" = "Вибрати першу полицю";
+"settings.home.layout.classic" = "Класичний";
+"settings.home.layout.classic_note" = "Квадратні «Найкращі добірки» та два стовпці ярликів.";
+"settings.home.layout.focus" = "Фокус";
+"settings.home.layout.focus_note" = "Скляні елементи керування, швидкі фільтри та полиці, які можна закріпити або приховати.";
+"settings.home.layout.gallery" = "Галерея";
+"settings.home.layout.gallery_note" = "Великі обкладинки з відповідними підписами та швидкими фільтрами.";
+"settings.home.layout.pin" = "Закріпити вгорі";
+"settings.home.layout.restore" = "Відновити полицю";
+"settings.home.layout.shelf_menu" = "Параметри для %@";
+"settings.home.layout.showcase" = "Вітрина";
+"settings.home.layout.showcase_note" = "Широкі конверти платівок і чотири ярлики в рядку.";
+"settings.home.layout.title" = "Макет додатка";
+"settings.home.layout.unpin" = "Використовувати порядок Spotify";
 "settings.home.library.denser_rows.title" = "Щільніші рядки";
 "settings.home.library.header" = "Бібліотека";
 "settings.home.library.library_pro.title" = "Library Pro";
@@ -1862,6 +1899,8 @@
 "settings.labs.spotify_mix_menu" = "Автомікс Spotify у меню ⋯";
 "settings.labs.title" = "Лабораторія";
 "settings.labs.widget.header" = "Віджет на головному екрані";
+"settings.layout.later" = "Ви можете змінити це пізніше в Retrine → Макет додатка.";
+"settings.layout.reopen" = "Знову відкрийте Spotify після закриття, щоб застосувати цей макет.";
 "settings.library.compact.note" = "Папки зберігають свої плашки. Коли меню не може дістатися елементів керування Spotify, плашки залишаються.";
 "settings.library.compact.subtitle" = "Ховає плашки фільтрів під назвою. Меню біля неї сортує, перемикає список і сітку та знімає фільтр через власні елементи керування Spotify.";
 "settings.library.compact.title" = "Компактна бібліотека";
@@ -2605,7 +2644,7 @@
 "settings.mod.import_settings.title" = "Імпорт налаштувань";
 "settings.mod.include_betas.subtitle" = "Пропонувати тестові збірки перед кожним релізом";
 "settings.mod.keychain.action.clear" = "Видалити";
-"settings.mod.keychain.alert.message" = "Видаляє ключі текстів і перекладу, Deezer ARL, а також профіль WireGuard і дані проксі. Налаштування WireGuard і проксі очищаються. Spotify перезапускається, якщо будь-яке з'єднання активне.";
+"settings.mod.keychain.alert.message" = "Retrine видаляє ключі текстів і перекладу, особистий ключ fanart.tv, Deezer ARL, а також профіль WireGuard і дані проксі. Налаштування WireGuard і проксі очищаються. Spotify перезапускається, якщо будь-яке з'єднання активне.";
 "settings.mod.keychain.alert.title" = "Видалити збережені ключі?";
 "settings.mod.keychain.delete.subtitle" = "Ключі API, ідентифікатори SponsorBlock і мережеві облікові дані";
 "settings.mod.keychain.delete.title" = "Видалити збережені ключі";
@@ -4017,6 +4056,12 @@ Copyright (c) GD Studio (у README рік не вказано)
 "settings.restart.count" = "Змін, що потребують перезапуску: %d";
 "settings.restart.message" = "Зміни набудуть чинності після наступного запуску Spotify. Spotify зараз закриється — відкрийте його знову.";
 "settings.restart.one" = "1 зміна потребує перезапуску";
+"settings.root.status.automix_off" = "AutoMix вимкнено.";
+"settings.root.status.automix_on" = "AutoMix увімкнено.";
+"settings.root.status.both_off" = "DJ і AutoMix вимкнено.";
+"settings.root.status.both_on" = "DJ і AutoMix увімкнено.";
+"settings.root.status.dj_off" = "DJ вимкнено.";
+"settings.root.status.dj_on" = "DJ увімкнено.";
 "settings.search.accept" = "Завершити пошук";
 "settings.search.accessibility" = "Пошук у налаштуваннях Retrine";
 "settings.search.action" = "Пошук налаштувань";

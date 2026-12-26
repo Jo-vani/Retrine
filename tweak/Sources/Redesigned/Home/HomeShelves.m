@@ -14,6 +14,7 @@
 #import "Core/SGCore.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "Home.h"
+#import "Redesigned/Kit/SGRFocus.h"
 
 static const NSTimeInterval kSeenFor = 30 * 24 * 3600, kSeenWriteEvery = 3600;
 static char kHeadingKey;
@@ -91,7 +92,8 @@ static NSMutableDictionary<NSString *, NSDictionary<NSString *, NSDate *> *> *se
             NSDictionary *dates = stored[identity];
             if (![identity isKindOfClass:NSString.class] || ![dates isKindOfClass:NSDictionary.class]) continue;
             NSDate *first = dates[@"first"], *last = dates[@"last"];
-            if ([first isKindOfClass:NSDate.class] && [last isKindOfClass:NSDate.class] && [last compare:cutoff] == NSOrderedDescending) table[identity] = dates;
+            if ([first isKindOfClass:NSDate.class] && [last isKindOfClass:NSDate.class] &&
+                ([last compare:cutoff] == NSOrderedDescending || SGRHomeShelfHidden(identity))) table[identity] = dates;
         }
         // A preference outlives the history window and may have been restored without history.
         NSMutableArray *saved = [NSMutableArray array];
@@ -158,12 +160,15 @@ NSArray<NSString *> *SGRHomeHiddenShelves(void) {
 void SGRHomeSelectShelf(NSString *identity) {
     if (identity) {
         SGRHomeNoteShelf(identity);
+        if (SGRHomeShelfHidden(identity)) SGSetEnabled(SGRHomeShelfHideKey(identity), NO);
         [NSUserDefaults.standardUserDefaults setObject:identity forKey:SGRKeyHomeTopPicksFrom];
     } else [NSUserDefaults.standardUserDefaults removeObjectForKey:SGRKeyHomeTopPicksFrom];
     [NSNotificationCenter.defaultCenter postNotificationName:SGRHomeShelvesChanged object:nil];
 }
 
 void SGRHomeSetShelfShown(NSString *identity, BOOL shown) {
+    if (!shown && [identity isEqualToString:SGRHomeTopPicksFrom()])
+        [NSUserDefaults.standardUserDefaults removeObjectForKey:SGRKeyHomeTopPicksFrom];
     for (NSString *name in identity ? @[identity] : SGRHomeHiddenShelves()) {
         SGRHomeNoteShelf(name);
         SGSetEnabled(SGRHomeShelfHideKey(name), !shown);
@@ -175,6 +180,10 @@ BOOL SGRHomeLook(void) {
     static int state = -1;
     if (state < 0) state = SGEnabled(SGRKeyHomeLook) ? 1 : 0;
     return state == 1;
+}
+
+BOOL SGRHomeShowcase(void) {
+    return SGRHomeLook() && SGRLaunchLayout() == SGRLayoutShowcase;
 }
 
 BOOL SGRHomeShortcutGlassStored(void) {
