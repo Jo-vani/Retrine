@@ -139,11 +139,15 @@ static void pressCard(BOOL pressed, BOOL animated) {
 }
 
 // The card at rest at once, pressed or springing back: the player grows from the card at rest.
-static void settleCard(void) {
-    [sg_swipe reset];
+static void settlePress(void) {
     UIView *host = sg_container.viewIfLoaded;
     if (!host || (!sg_cardPressed && ![host.layer animationForKey:@"sublayerTransform"])) return;
     pressCard(NO, NO);
+}
+
+static void settleCard(void) {
+    [sg_swipe reset];
+    settlePress();
 }
 
 // Touches on the card press it; the card's own buttons (play, devices, add) and the Jam strip do not. Spotify's
@@ -184,7 +188,8 @@ static CGFloat cardRadius(CGFloat height) {
 }
 
 CGRect SGRNowPlayingCardFrameIn(UIView *host, CGFloat *radius) {
-    settleCard();
+    // Playlist layout measures the card while a native skip is still awaiting its player report.
+    settlePress();
     UIView *glass = sg_cardGlass;
     if (!glass.superview || !glass.window || !host) return CGRectNull;
     if (radius) *radius = cardRadius(glass.bounds.size.height);

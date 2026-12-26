@@ -25,13 +25,21 @@ static BOOL barDepth(void) {
     return SGEnabled(SGRKeyBarTrackDepth) && !SGRReduceMotion() && !SGPlayerTransitionEnds();
 }
 
-static BOOL singleNativeCover(UIView *view, UIImageView **host) {
-    if (view.hidden || view.alpha <= 0 || [view conformsToProtocol:@protocol(SGAlbumCoverPresentation)]) return YES;
+static BOOL singleBarCover(UIView *view, UIImageView **host) {
+    if (view.hidden || view.alpha <= 0) return YES;
     if ([view isKindOfClass:UIImageView.class]) {
         if (*host) return NO;
         *host = (UIImageView *)view;
+    } else {
+        // The bridge's current still covers Encore as a sibling, not a custom poster inside the native image.
+        UIView *front = view.subviews.lastObject;
+        if ([front conformsToProtocol:@protocol(SGAlbumCoverPresentation)] && !front.hidden && front.alpha > 0)
+            return singleBarCover(front, host);
     }
-    for (UIView *child in view.subviews) if (!singleNativeCover(child, host)) return NO;
+    for (UIView *child in view.subviews) {
+        if ([child conformsToProtocol:@protocol(SGAlbumCoverPresentation)]) continue;
+        if (!singleBarCover(child, host)) return NO;
+    }
     return YES;
 }
 
@@ -63,20 +71,20 @@ static BOOL singleNativeCover(UIView *view, UIImageView **host) {
 - (UIView *)preview { return _clip ?: _change.oldCover; }
 - (UIView *)metadataPreview { return _textClip ?: _change.oldText; }
 
-- (UIImageView *)nativeCover {
+- (UIImageView *)visibleCover {
     UIImageView *host = nil;
-    return singleNativeCover(_artwork, &host) ? host : nil;
+    return singleBarCover(_artwork, &host) ? host : nil;
 }
 
 - (UIImage *)ownedPicture:(SPTPlayerTrack *)track {
-    UIImageView *host = [self nativeCover];
+    UIImageView *host = [self visibleCover];
     if (!track || !host || [self ownershipOf:host forTrack:track] != SGRBarCoverOwned) return nil;
     return SGRTrackVisiblePicture(host, track);
 }
 
 - (SGRTrackContent)samplePresentationFrom:(SGRBarPresentation)old preview:(UIView *)preview {
     SPTPlayerTrack *track = _shownTrack;
-    UIImageView *host = [self nativeCover];
+    UIImageView *host = [self visibleCover];
     UIImage *picture = host ? SGRTrackVisiblePicture(host, track) : nil;
     BOOL cover = NO;
     if (picture) {
@@ -318,8 +326,12 @@ static BOOL singleNativeCover(UIView *view, UIImageView **host) {
                 return;
             }
             if (!_handoffDeadline && page && [SGRTrackQueueID(candidate) isEqual:identity]) {
-                // A native commit can arrive before deceleration ends. Finish the depth handoff first.
-                if (barDepth()) return;
+                // The player has committed even if a layout change interrupts the remaining spring.
+                if (barDepth()) {
+                    [_expected removeAllObjects];
+                    _playing = identity;
+                    return;
+                }
                 [self keepPage:page];
             } else {
                 ++_generation;
@@ -364,7 +376,7 @@ static BOOL singleNativeCover(UIView *view, UIImageView **host) {
     BOOL awaitingText = !expired && _outgoingText && barDepth() && !SGRBarShowsPreview(_pager, _outgoingText);
     if (!awaitingText) [self releaseMetadata];
     UIImageView *host = nil;
-    BOOL unique = singleNativeCover(_artwork, &host);
+    BOOL unique = singleBarCover(_artwork, &host);
     SGRBarCoverOwnership ownership = !unique ? SGRBarCoverMismatch :
         host ? [self ownershipOf:host forTrack:track] : SGRBarCoverUntagged;
     if (_pending && ownership != SGRBarCoverOwned && [identity isEqual:SGRTrackQueueID(_destination)]) {
@@ -475,7 +487,8 @@ static void drawPair(UIView *clip, UIView *outgoing, UIView *incoming, CGFloat p
     [self drawProgress:page restoring:1];
     if (page != 0) {
         _destination = page > 0 ? _next : _previous;
-        [_expected addObject:SGRTrackQueueID(_destination)];
+        NSString *identity = SGRTrackQueueID(_destination);
+        if (_expected.count || ![_playing isEqual:identity]) [_expected addObject:identity];
         _pending = page > 0 ? _forward : _back;
         if (barDepth() && !_pending.image) {
             [_outgoing removeFromSuperview];

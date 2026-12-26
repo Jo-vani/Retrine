@@ -310,6 +310,7 @@ static void checkDepth(UIScrollView *pager, UIView *art, UIImageView *native, Ha
     awaitShift(art, 165);
     fixtureTime += .30;
     [pan advanceFrame];
+    HARNESS_CHECK(!CGRectIsNull(SGRNowPlayingCardFrameIn(host.window, NULL)) && old.window);
     HARNESS_CHECK(old.transform.tx < -125 && fabs(old.transform.a - .8) < .001 && blurOf(old) == 6);
     fixtureTime += .85;
     HARNESS_AWAIT(old.alpha == 0 && pager.layer.presentationLayer.opacity > .99);
@@ -912,6 +913,68 @@ static void checkSwipes(void) {
         beginCommit(YES);
         held(@"B");
     };
+    harnessMotion = allowMotion;
+    SGSetEnabled(SGRKeyBarTrackDepth, YES);
+    beginCommit(YES);
+    fixtureTime += 1;
+    held(@"B");
+    HARNESS_CHECK(!CGRectIsNull(SGRNowPlayingCardFrameIn(host.window, NULL)));
+    native.image = nil;
+    play(second);
+    held(@"B");
+    HARNESS_CHECK(!sg_swipe.metadataPreview && [text.title.text isEqual:@"Next"]);
+    native.image = picture(UIColor.greenColor, @"B");
+    released();
+    puts("PASS playlist header measurement preserves settled cover through delayed skip without replay");
+
+    beginCommit(YES);
+    play(second);
+    native.image = picture(UIColor.greenColor, @"B");
+    UIView *replacement = [[UIView alloc] initWithFrame:art.frame];
+    [host addSubview:replacement];
+    [replacement addSubview:native];
+    [sg_swipe followPager:pager artwork:replacement];
+    play(second);
+    HARNESS_CHECK(!sg_swipe.metadataPreview && !sg_swipe.preview && !replacement.layer.animationKeys.count &&
+                  !pager.layer.animationKeys.count && !art.layer.mask && !pager.layer.mask);
+    [art addSubview:native];
+    [replacement removeFromSuperview];
+    [sg_swipe followPager:pager artwork:art];
+    puts("PASS acknowledged skip interrupted by artwork replacement does not replay on the next report");
+
+    beginCommit(YES);
+    fixtureTime += 1;
+    held(@"B");
+    HarnessPoster *still = [[HarnessPoster alloc] initWithFrame:art.bounds];
+    [art addSubview:still];
+    coverOwner = start.URI;
+    still.image = playingCover = original;
+    play(second);
+    held(@"B");
+    native.alpha = 0;
+    coverOwner = second.URI;
+    still.image = playingCover = picture(UIColor.greenColor, nil);
+    released();
+    native.alpha = 1;
+    play(third);
+    HARNESS_CHECK(barPixel(sg_swipe.preview).g == 255 &&
+                  [((SGRBarText *)sg_swipe.metadataPreview).title.text isEqual:@"Next"]);
+    text.title.text = @"Previous";
+    fixtureTime += .4;
+    HARNESS_AWAIT(pager.layer.presentationLayer.opacity > 0 && art.layer.presentationLayer.opacity == 0);
+    coverOwner = third.URI;
+    still.image = playingCover = picture(UIColor.blueColor, nil);
+    HARNESS_AWAIT(art.layer.presentationLayer.opacity > 0);
+    fixtureTime += .75;
+    HARNESS_AWAIT(!sg_swipe.preview && !sg_swipe.metadataPreview);
+    HARNESS_CHECK(barPixel(art).b == 255);
+    [still removeFromSuperview];
+    playingCover = nil;
+    coverOwner = nil;
+    text.title.text = @"Next";
+    SGSetEnabled(SGRKeyBarTrackDepth, NO);
+    puts("PASS current sibling still releases swipe and supplies outgoing and incoming button artwork");
+
     for (NSNumber *reduced in @[@NO, @YES]) {
         harnessMotion = reduced.boolValue ? reduceMotion : allowMotion;
         UIView *heldArtwork = beginCommit(NO);
