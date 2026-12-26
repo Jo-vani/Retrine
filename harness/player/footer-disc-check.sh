@@ -17,7 +17,8 @@ xcrun clang -target $(uname -m)-apple-ios17.0-macabi -fobjc-arc -g -O0 -isysroot
     "$HERE/../catalyst-start.c" "$OUT/PlayerFooter.m" "$HERE/footer-disc-check.m" "$SRC/Shared/Navigation/TabIcons.m" \
     "$SRC/Diagnostics/SGPlayerLayout.m" "$SRC/Core/SGDataRoot.m" \
     "$SRC/Redesigned/Player/PlayerRouteModel.m" -framework CoreBluetooth \
-    "$SRC/Redesigned/Kit/SGRGlyph.m" "$SRC/Redesigned/Kit/SGRTokens.m" \
+    "$SRC/Redesigned/Kit/SGRGlyph.m" "$SRC/Redesigned/Kit/SGRTokens.m" "$SRC/Redesigned/Kit/SGRPress.m" \
+    "$HERE/../tabbar/touch.m" -framework IOKit \
     -framework UIKit -framework QuartzCore -framework CoreGraphics -framework Foundation -framework Symbols -framework AVFoundation \
     -o "$APP/Contents/MacOS/Check"
 cat > "$APP/Contents/Info.plist" <<'PLIST'

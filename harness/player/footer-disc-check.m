@@ -20,6 +20,7 @@
 #import "Shared/Player/PlayerState.h"
 #import "Shared/Navigation/Links.h"
 #import "../harness-fail.h"
+#import "../tabbar/touch.h"
 
 #pragma mark - what the footer reaches outside the file
 
@@ -104,7 +105,11 @@ BOOL SGIsRow(UIView *view) { return [view isKindOfClass:UIStackView.class]; }
 UIView *SGFindRemembered(UIView *root, const void *key, BOOL (^match)(UIView *view)) { return SGFirstView(root, match); }
 BOOL SGLogFirst(NSMutableSet<NSString *> *__strong *logged, NSString *key) { return NO; }
 #endif
+#if defined(SGR_PLAYER_ACCENT_CHECK) || defined(SGR_ROUTE_CHECK)
 void SGRPressGlyph(UIView *control, UIView *glyph, UIView *platterHost, CGFloat diameter, SGRPressOptions options) {}
+#else
+UIScrollView *SGRHeroVeilScrollAbove(UIView *view) { return nil; }
+#endif
 void SGRVanish(UIView *view) { view.alpha = 0; view.userInteractionEnabled = NO; view.accessibilityElementsHidden = YES; }
 #if !defined(SGR_PLAYER_ACCENT_CHECK) && !defined(SGR_ROUTE_CHECK)
 BOOL SGClassNamed(Class cls, NSString *marker) { return [NSStringFromClass(cls) containsString:marker]; }
@@ -502,17 +507,67 @@ static void checkSharedBy(UIWindow *window) {
 @interface QueueElement : UIView @end
 @implementation QueueElement @end
 
+@interface _TtC19MainUI_TabBarUIImpl25CompactGestureCoordinator : NSObject <UIGestureRecognizerDelegate> {
+    UIPanGestureRecognizer *$__lazy_storage_$_dismissPanGesture;
+}
+@property(nonatomic) NSUInteger pans, taps;
+@end
+
+@implementation _TtC19MainUI_TabBarUIImpl25CompactGestureCoordinator
+- (void)attachTo:(UIView *)player list:(UICollectionView *)list {
+    UIPanGestureRecognizer *dismiss = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(panned:)];
+    $__lazy_storage_$_dismissPanGesture = dismiss;
+    dismiss.delegate = self;
+    [player addGestureRecognizer:dismiss];
+    [dismiss requireGestureRecognizerToFail:list.panGestureRecognizer];
+    [list.panGestureRecognizer addTarget:self action:@selector(panned:)];
+}
+- (void)panned:(UIPanGestureRecognizer *)pan {
+    if (pan.state == UIGestureRecognizerStateBegan) self.pans++;
+}
+- (void)tapped { self.taps++; }
+@end
+
+static void footerDrag(UIControl *button, CGPoint start, CGPoint delta, BOOL delivered) {
+    UIWindow *window = button.window;
+    UITouch *touch = SGHarnessTouchDown(window, start);
+    HARNESS_CHECK(touch.view == button);
+    if (delivered) {
+        NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:2];
+        while (!button.tracking && deadline.timeIntervalSinceNow > 0)
+            [NSRunLoop.mainRunLoop runMode:NSDefaultRunLoopMode beforeDate:deadline];
+    }
+    HARNESS_CHECK(button.tracking == delivered);
+    CGPoint end = CGPointMake(start.x + delta.x, start.y + delta.y);
+    if (!CGPointEqualToPoint(delta, CGPointZero)) {
+        SGHarnessTouchMove(touch, CGPointMake(start.x + delta.x / 2, start.y + delta.y / 2));
+        SGHarnessTouchMove(touch, end);
+    }
+    SGHarnessTouchUp(touch, end);
+}
+
 static void checkQueueTouches(UIWindow *window) {
     _TtC20NowPlaying_ModesImpl18FooterElementsUnit *unit = [_TtC20NowPlaying_ModesImpl18FooterElementsUnit new];
-    UIView *host = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 400, 44)];
+    UIView *player = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 400, 320)];
+    [window.rootViewController.view addSubview:player];
+    UICollectionView *list = [[UICollectionView alloc] initWithFrame:player.bounds collectionViewLayout:[UICollectionViewFlowLayout new]];
+    list.accessibilityIdentifier = @"scrolling_npv_collection_view_accessibility_identifier";
+    list.delaysContentTouches = YES;
+    list.alwaysBounceVertical = YES;
+    [player addSubview:list];
+    _TtC19MainUI_TabBarUIImpl25CompactGestureCoordinator *coordinator = [_TtC19MainUI_TabBarUIImpl25CompactGestureCoordinator new];
+    [coordinator attachTo:player list:list];
+    UIView *host = [[UIView alloc] initWithFrame:CGRectMake(0, 140, 400, 44)];
     unit.view = host;
-    [window.rootViewController.view addSubview:host];
+    [list addSubview:host];
+    [player layoutIfNeeded];
     UIStackView *row = [[UIStackView alloc] initWithFrame:host.bounds];
     [host addSubview:row];
     UIView *holder = [[QueueElement alloc] initWithFrame:CGRectMake(353, 6, 47, 32)];
     [row addSubview:holder];
     UIControl *queue = [[UIControl alloc] initWithFrame:holder.bounds];
     queue.accessibilityIdentifier = @"QueueButtonNowPlaying";
+    [queue addTarget:coordinator action:@selector(tapped) forControlEvents:UIControlEventTouchUpInside];
     [holder addSubview:queue];
     UIView *content = queue;
     for (int depth = 0; depth < 5; depth++) {
@@ -529,6 +584,7 @@ static void checkQueueTouches(UIWindow *window) {
     for (NSNumber *style in @[@(SGRPlayerQueueStyleSpotify), @(SGRPlayerQueueStyleMusic), @(SGRPlayerQueueStyleSpotify)]) {
         queueStyle = style.integerValue;
         [unit viewDidLayoutSubviews];
+        [unit viewDidLayoutSubviews];
         UIControl *button = queueStyle == SGRPlayerQueueStyleMusic
             ? (UIControl *)SGRFindByIdentifier(host, @"retrine.player.queue", NULL) : queue;
         CGPoint center = button == queue ? [icon convertPoint:CGPointMake(9, 9) toView:host] : button.center;
@@ -538,15 +594,38 @@ static void checkQueueTouches(UIWindow *window) {
             HARNESS_CHECK(button && [host hitTest:point withEvent:nil] == button);
             HARNESS_CHECK([button pointInside:[host convertPoint:point toView:button] withEvent:nil]);
         }
+        CGPoint start = [host convertPoint:center toView:window];
         if (button == queue) {
             for (NSNumber *dx in @[@-25, @25]) {
                 CGPoint outside = CGPointMake(center.x + dx.doubleValue, center.y + 20);
                 HARNESS_CHECK([host hitTest:outside withEvent:nil] != queue);
                 HARNESS_CHECK(![queue pointInside:[host convertPoint:outside toView:queue] withEvent:nil]);
             }
+            NSUInteger taps = coordinator.taps;
+            footerDrag(button, CGPointMake(start.x, start.y + 21), CGPointZero, NO);
+            HARNESS_CHECK(coordinator.taps == taps + 1);
+            for (NSNumber *delivered in @[@NO, @YES]) {
+                for (NSNumber *dy in @[@-15, @15]) {
+                    taps = coordinator.taps;
+                    footerDrag(button, start, CGPointMake(0, dy.doubleValue), delivered.boolValue);
+                    HARNESS_CHECK(coordinator.taps == taps + 1 && !coordinator.pans);
+                }
+            }
+        } else {
+            // Catalyst's UIControl has no lift tolerance outside bounds; keep both ends on the button.
+            footerDrag(button, CGPointMake(start.x, start.y - 12), CGPointMake(12, 24), NO);
+            HARNESS_CHECK(queuePage && !coordinator.pans);
+            queuePage = NO;
         }
     }
-    [host removeFromSuperview];
+    NSUInteger taps = coordinator.taps;
+    for (NSNumber *delivered in @[@YES, @NO]) {
+        NSUInteger pans = coordinator.pans;
+        CGPoint start = [icon convertPoint:CGPointMake(9, 9) toView:window];
+        footerDrag(queue, start, CGPointMake(0, 52), delivered.boolValue);
+        HARNESS_CHECK(coordinator.pans == pans + 1 && coordinator.taps == taps);
+    }
+    [player removeFromSuperview];
 }
 
 static void runChecks(UIWindow *window) {

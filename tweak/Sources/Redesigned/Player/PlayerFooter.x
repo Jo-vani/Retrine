@@ -46,6 +46,8 @@
 #import "Shared/Navigation/TabItems.h"
 #import "Shared/SpotifyControls/SGControlActivation.h"
 #import "PlayerQueue.h"
+#import "PlayerPan.h"
+#import <UIKit/UIGestureRecognizerSubclass.h>
 #import "PlayerConnectVolume.h"
 #import "PlayerRouteModel.h"
 #import "Shared/Navigation/TabIcons.h"
@@ -187,6 +189,52 @@ static CGFloat moveTo(UIView *arranged, UIView *view, CGPoint point, UIView *hos
 }
 
 #import "Redesigned/Player/PlayerFooterGlyphs.inc"
+
+// The list can take a delayed touch; once the button tracks, the overlay pan can take it instead.
+// Keep both waiting through thumb drift, but release a deliberate pull while the finger is down.
+static const CGFloat kFooterTapDriftPt = 32;
+
+@interface SGRFooterTapBoundary : UIGestureRecognizer
+@end
+
+@implementation SGRFooterTapBoundary {
+    CGPoint _start;
+}
+- (BOOL)shouldBeRequiredToFailByGestureRecognizer:(UIGestureRecognizer *)other {
+    return SGRPlayerAncestorPan(self.view, other);
+}
+- (BOOL)canPreventGestureRecognizer:(UIGestureRecognizer *)other { return NO; }
+- (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    if (!((UIControl *)self.view).enabled || [event touchesForGestureRecognizer:self].count != 1) {
+        self.state = UIGestureRecognizerStateFailed;
+        return;
+    }
+    _start = [touches.anyObject locationInView:nil];
+}
+- (BOOL)withinTapDrift:(UITouch *)touch {
+    CGPoint point = [touch locationInView:nil];
+    return hypot(point.x - _start.x, point.y - _start.y) <= kFooterTapDriftPt;
+}
+- (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    if (![self withinTapDrift:touches.anyObject]) self.state = UIGestureRecognizerStateFailed;
+}
+- (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    self.state = [self withinTapDrift:touches.anyObject] ? UIGestureRecognizerStateRecognized : UIGestureRecognizerStateFailed;
+}
+- (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    self.state = UIGestureRecognizerStateFailed;
+}
+@end
+
+static void reserveFooterTap(UIView *button) {
+    for (UIGestureRecognizer *gesture in button.gestureRecognizers)
+        if ([gesture isKindOfClass:SGRFooterTapBoundary.class]) return;
+    SGRFooterTapBoundary *boundary = [[SGRFooterTapBoundary alloc] initWithTarget:nil action:nil];
+    boundary.cancelsTouchesInView = NO;
+    boundary.delaysTouchesBegan = NO;
+    boundary.delaysTouchesEnded = NO;
+    [button addGestureRecognizer:boundary];
+}
 
 #define SGRFooterEncoreClass %c(SPTEncoreIconView)
 #import "Redesigned/Player/PlayerFooterDisc.inc"

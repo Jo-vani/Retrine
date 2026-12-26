@@ -45,6 +45,7 @@ void SGRPlayerCoverConnect(UIView *arranged, UIView *glyph) {
 
 static void coverQueue(UIView *queue, UIView *glyph, UIView *arranged) {
     if (!arranged || ![queue isKindOfClass:UIControl.class]) return;
+    reserveFooterTap(queue);
     // The native button is only 32pt high. Its ElementView must admit the same touches as the button.
     CGRect area = footerPlatterIn(queue, glyph ?: queue);
     for (UIView *view = queue; view; view = view.superview) {

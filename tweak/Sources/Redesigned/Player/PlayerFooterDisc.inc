@@ -225,6 +225,7 @@ static void tintFooterGlyph(SGRGlyphButton *button, BOOL on, BOOL animated) {
 // app icons off, with it. While the disc is up the label is clear and the hole is what fills back in: the disc's mask
 // is swapped for its pressed one at once and back on release. Under Increase Contrast the black label dims instead.
 static void footerPress(SGRGlyphButton *button) {
+    reserveFooterTap(button);
     button.pressedAlpha = kFooterPressedAlpha;
     __weak SGRGlyphButton *weakButton = button;
     button.onPress = ^(BOOL pressed) {
