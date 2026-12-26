@@ -65,6 +65,9 @@ def setting(name):
 
 
 DEFAULT_PORT = 8085
+STARTUP_WINDOW_SECONDS = 3
+STARTUP_RETRY_SECONDS = 0.2
+TOKEN_PATH = "pref?key=spotifyglass.driver.token"
 PORT = int(setting("PHONE_PORT") or DEFAULT_PORT)
 DEVICE_PORT_SETTING = setting("PHONE_DEVICE_PORT")
 DEVICE_PORT = int(DEVICE_PORT_SETTING or DEFAULT_PORT)
@@ -84,8 +87,7 @@ def token():
     if os.environ.get("PHONE_TOKEN"):
         return checked_token(os.environ["PHONE_TOKEN"])
     try:
-        query = urllib.parse.urlencode({"key": "spotifyglass.driver.token"})
-        answer = json.loads(fetch(f"pref?{query}", 20, loopback=True))
+        answer = json.loads(fetch(TOKEN_PATH, 20, loopback=True))
     except (OSError, ValueError):
         sys.exit("no PHONE_TOKEN and the USB/loopback token lookup failed: connect and trust the iPhone "
                  "with a FLEX build open in the foreground, or set PHONE_TOKEN")
@@ -163,18 +165,56 @@ def ensure_tunnel():
         verify_listener()
 
 
+def open_read_only(request, timeout, *, local):
+    # iproxy can accept connections before the app binds its driver port.
+    started = time.monotonic()
+    window = min(timeout, STARTUP_WINDOW_SECONDS)
+    elapsed = 0
+    while True:
+        try:
+            return urllib.request.urlopen(request, timeout=timeout - elapsed)
+        except urllib.error.HTTPError:
+            raise
+        except OSError as error:
+            cause = error.reason if isinstance(error, urllib.error.URLError) else error
+            if not isinstance(cause, (ConnectionResetError, ConnectionRefusedError, BrokenPipeError)):
+                raise
+            if time.monotonic() - started + STARTUP_RETRY_SECONDS >= window:
+                raise
+            time.sleep(STARTUP_RETRY_SECONDS)
+            if local and UDID:
+                verify_listener()
+            elapsed = time.monotonic() - started
+            if elapsed >= window:
+                raise
+
+
 def fetch(path, timeout, *, loopback=False):
     # The header the app asks of a driver command, which a web page on the phone cannot send.
     headers = {"X-Phone-Driver": "1"}
     try:
-        if HOST and not loopback:
+        local = loopback or not HOST
+        if not local:
             headers["X-Phone-Token"] = token()
-            url = f"http://{HOST}:{DEVICE_PORT}/{path}"
+            base = f"http://{HOST}:{DEVICE_PORT}/"
         else:
             ensure_tunnel()
-            url = f"http://127.0.0.1:{PORT}/{path}"
-        request = urllib.request.Request(url, headers=headers)
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+            base = f"http://127.0.0.1:{PORT}/"
+        request = urllib.request.Request(base + path, headers=headers)
+        if path.partition("?")[0] == "state" or (loopback and path == TOKEN_PATH):
+            with open_read_only(request, timeout, local=local) as response:
+                return response.read().decode("utf-8")
+
+        # A reset before headers can still follow execution. Probe readiness, then send once.
+        started = time.monotonic()
+        with open_read_only(urllib.request.Request(base + "state", headers=headers), timeout, local=local) as probe:
+            probe.read()
+        if local and UDID:
+            verify_listener()
+        remaining = timeout - (time.monotonic() - started)
+        if remaining <= 0:
+            raise TimeoutError
+        with urllib.request.urlopen(request, timeout=remaining) as response:
             return response.read().decode("utf-8")
     except urllib.error.HTTPError:
         sys.exit("the driver rejected the HTTP request; check the connection and credential")
