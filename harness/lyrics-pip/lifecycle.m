@@ -4,6 +4,41 @@
 #import <objc/runtime.h>
 #import "../dispatch-clock.h"
 #import "Shared/LyricsPiP/LyricsPiPText.h"
+#import <AVKit/AVKit.h>
+
+static NSUInteger impacts;
+@interface PiPImpact : NSObject
+@end
+@implementation PiPImpact
+- (instancetype)initWithStyle:(UIImpactFeedbackStyle)style { return [super init]; }
+- (void)impactOccurred { impacts++; }
+@end
+
+@interface PiPApplication : NSObject
+@property (nonatomic) UIApplicationState applicationState;
+@property (nonatomic) NSTimeInterval backgroundTimeRemaining, systemUptime;
+@property (nonatomic, copy) dispatch_block_t expiration;
+@property (nonatomic) BOOL unavailable;
+@property (nonatomic) NSUInteger ended;
+@end
+@implementation PiPApplication
++ (instancetype)sharedApplication {
+    static PiPApplication *app;
+    if (!app) app = [PiPApplication new];
+    return app;
+}
++ (instancetype)processInfo { return self.sharedApplication; }
+- (UIBackgroundTaskIdentifier)beginBackgroundTaskWithName:(NSString *)name expirationHandler:(dispatch_block_t)block {
+    if (_unavailable) return UIBackgroundTaskInvalid;
+    self.expiration = block;
+    return 42;
+}
+- (void)endBackgroundTask:(UIBackgroundTaskIdentifier)task {
+    SGTestAssert(task == 42 && _expiration, @"only an outstanding application task ends");
+    self.expiration = nil;
+    _ended++;
+}
+@end
 static NSUInteger selections;
 static NSInteger countedLead(NSArray *lines, NSInteger ms) { selections++; return SGKaraokeLeadLine(lines, ms); }
 #define SGKaraokeLeadLine countedLead
@@ -29,7 +64,13 @@ static OSStatus countedTimebaseSetRate(CMTimebaseRef tb, Float64 rate) {
 #define CMTimebaseSetRate countedTimebaseSetRate
 #define dispatch_time HarnessTime
 #define dispatch_after HarnessAfter
+#define UIApplication PiPApplication
+#define NSProcessInfo PiPApplication
+#define UIImpactFeedbackGenerator PiPImpact
 #import "../../tweak/Sources/Shared/LyricsPiP/LyricsPiP.m"
+#undef UIImpactFeedbackGenerator
+#undef NSProcessInfo
+#undef UIApplication
 #undef dispatch_after
 #undef dispatch_time
 #undef CMTimebaseSetRate
@@ -106,7 +147,12 @@ NSString *SGKaraokePlayingTrack(void) {
 id SGKaraokePlayer(void) { return player; }
 static NSUInteger clockReads;
 NSInteger SGKaraokePositionMs(void) { clockReads++; return position; }
-NSInteger SGKaraokeDelayMs(void) { return 0; }
+static NSInteger delay;
+NSInteger SGKaraokeDelayMs(void) { return delay; }
+static BOOL playerOpen;
+BOOL SGPlayerIsOpen(void) { return playerOpen; }
+NSString *const SGPlayerTransitionEndedNotification = @"test.player.transition";
+NSNotificationName const SGLyricsWordTimingDidChangeNotification = @"test.word.timing";
 void SGKaraokeSeek(NSInteger ms) { requestedSeek = ms; loading = YES; }
 NSArray *SGKaraokeLinesForTrack(NSString *track) { return testLines; }
 static NSString *pairedSong, *translatedSong, *pronouncedSong;
@@ -177,8 +223,12 @@ static UIAlertAction *lyricsRetry;
 static UIAlertController *retryAlert;
 @interface TestPresenter : UIViewController
 @property (nonatomic, strong) UIAlertController *lastAlert;
+@property (nonatomic, strong) UIViewController *modal;
+@property (nonatomic, weak) UIView *surface;
 @end
 @implementation TestPresenter
+- (UIView *)viewIfLoaded { return self.surface ?: super.viewIfLoaded; }
+- (UIViewController *)presentedViewController { return self.modal; }
 - (void)presentViewController:(UIViewController *)controller animated:(BOOL)animated completion:(void (^)(void))completion {
     if ([controller isKindOfClass:UIAlertController.class]) {
         UIAlertController *alert = (id)controller;
@@ -202,9 +252,15 @@ UIViewController *SGTopController(void) { return presenter; }
 // The engine needs only window identity and a presenter; creating a real UIWindow would require
 // NSApplication/UIApplicationMain and turn this host-only lifecycle check into an application run.
 @interface TestWindow : NSObject
+@property (nonatomic, weak) UIView *hit;
+@property (nonatomic, weak) UIView *secondHit;
 @end
 @implementation TestWindow
 - (UIViewController *)rootViewController { return presenter; }
+- (BOOL)isKeyWindow { return YES; }
+- (BOOL)isHidden { return NO; }
+- (CGRect)bounds { return CGRectMake(0, 0, 390, 844); }
+- (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event { return point.x > 100 && _secondHit ? _secondHit : _hit; }
 @end
 static TestWindow *window;
 @interface TestOverlay : NSObject <SGLyricsPiPOverlay>
@@ -218,6 +274,37 @@ static TestWindow *window;
 @end
 @implementation TestSource
 - (UIWindow *)window { return self.overlay ? (id)self.overlay : (id)window; }
+- (CGRect)convertRect:(CGRect)rect toView:(UIView *)view { return view == (id)window ? rect : [super convertRect:rect toView:view]; }
+- (CGPoint)convertPoint:(CGPoint)point toView:(UIView *)view { return view == (id)window ? point : [super convertPoint:point toView:view]; }
+@end
+@interface SPTNowPlayingView : TestSource
+@property (nonatomic) BOOL covered;
+@end
+@implementation SPTNowPlayingView
+- (BOOL)isHidden { return self.covered; }
+@end
+
+@interface TestHit : UIView
+@property (nonatomic, weak) UIView *parent;
+@end
+@implementation TestHit
+- (UIView *)superview { return _parent; }
+@end
+@interface EmbeddedQueue : TestHit <SGLyricsPiPPinchExcluded>
+@end
+@implementation EmbeddedQueue
+@end
+
+@interface TestPinch : UIPinchGestureRecognizer
+@property (nonatomic) UIGestureRecognizerState phase;
+@property (nonatomic) CGFloat distance;
+@property (nonatomic, weak) UIView *source;
+@end
+@implementation TestPinch
+- (UIGestureRecognizerState)state { return _phase; }
+- (NSUInteger)numberOfTouches { return 2; }
+- (UIView *)view { return _source; }
+- (CGPoint)locationOfTouch:(NSUInteger)i inView:(UIView *)view { return CGPointMake(50 + i * _distance, 150); }
 @end
 UIView *SGTestSourceView(void) { return [TestSource new]; }
 NSUInteger SGTestDisabledAlerts(void) { return alerts; }
@@ -239,6 +326,7 @@ NSUInteger SGTestDisabledAlerts(void) { return alerts; }
 @property (nonatomic, copy) NSData *pixels;
 @property (nonatomic) BOOL blocked;
 @property (nonatomic, copy) dispatch_block_t ready;
+@property (nonatomic, strong) NSMutableArray *samples;
 @end
 @implementation TestLayer
 - (BOOL)isReadyForMoreMediaData { return !_blocked; }
@@ -246,6 +334,7 @@ NSUInteger SGTestDisabledAlerts(void) { return alerts; }
 - (void)stopRequestingMediaData { self.ready = nil; }
 - (AVQueuedSampleBufferRenderingStatus)status { return AVQueuedSampleBufferRenderingStatusRendering; }
 - (void)enqueueSampleBuffer:(CMSampleBufferRef)sample {
+    [_samples addObject:(__bridge id)sample];
     SGTestAssert(CMSampleBufferGetImageBuffer(sample) != NULL, @"real engine enqueues a rendered pixel buffer");
     CVPixelBufferRef pixel = CMSampleBufferGetImageBuffer(sample);
     _raster = CGSizeMake(CVPixelBufferGetWidth(pixel), CVPixelBufferGetHeight(pixel));
@@ -254,7 +343,8 @@ NSUInteger SGTestDisabledAlerts(void) { return alerts; }
     CVPixelBufferUnlockBaseAddress(pixel, kCVPixelBufferLock_ReadOnly);
     _frames++;
 }
-- (void)flushAndRemoveImage { _flushes++; }
+- (void)flush { [_samples removeAllObjects]; _flushes++; }
+- (void)flushAndRemoveImage { [self flush]; }
 @end
 
 @interface TestEngine : SGLyricsPiPEngine
@@ -331,6 +421,295 @@ static void checkOverlay(void) {
     source.overlay = nil;
     [engine pictureInPictureController:engine.pip failedToStartPictureInPictureWithError:[NSError errorWithDomain:@"test" code:1 userInfo:nil]];
     SGTestAssert([presenter.lastAlert.message hasPrefix:@"Picture in Picture could not start."], @"late start failure still appears after exit");
+}
+
+static void checkReadiness(void) {
+    SGTestAssert(pinchThreshold(200, 144) && !pinchThreshold(200, 144.1) && !pinchThreshold(150, 95) &&
+        !pinchThreshold(300, 220) && !pinchThreshold(0, 0) && !pinchThreshold(200, -1), @"pinch needs both inclusive thresholds");
+    SPTNowPlayingView *source = [[SPTNowPlayingView alloc] initWithFrame:window.bounds];
+    window.hit = source;
+    presenter.surface = source;
+    testLines = @[];
+    paused = NO;
+    playerOpen = YES;
+    SGTestPiPState(NO, NO, NO);
+    playerTransitionEnded();
+    SGTestAssert(!source.gestureRecognizers.count && !sg_engine.ready, @"disabled player installs nothing");
+    sg_enabled = YES;
+    playerTransitionEnded();
+    TestEngine *engine = (id)sg_engine;
+    TestPiP *pip = (id)engine.pip;
+    SGTestAssert(SGTestPump(^BOOL { return engine.shown != nil; }) && engine.ready && !engine.timer && !pip.starts,
+        @"visible player primes a frame without starting or polling");
+    UIPinchGestureRecognizer *gesture = source.gestureRecognizers.firstObject;
+    SGTestAssert(gesture && !gesture.cancelsTouchesInView && !gesture.delaysTouchesBegan && !gesture.delaysTouchesEnded &&
+        [gesture.delegate gestureRecognizer:gesture shouldRecognizeSimultaneouslyWithGestureRecognizer:[UITapGestureRecognizer new]],
+        @"pinch leaves other controls and gestures intact");
+    TestPinch *pinch = [TestPinch new];
+    pinch.source = source;
+    pinch.phase = UIGestureRecognizerStateBegan;
+    pinch.distance = 144;
+    pinch.scale = .72;
+    presenter.modal = [UIViewController new];
+    [engine handlePinch:pinch];
+    presenter.modal = nil;
+    UIView *overlay = [UIView new];
+    window.hit = overlay;
+    [engine handlePinch:pinch];
+    window.hit = source;
+    NSUInteger notices = alerts;
+    sg_enabled = NO;
+    [engine handlePinch:pinch];
+    sg_enabled = YES;
+    source.covered = YES;
+    [engine handlePinch:pinch];
+    source.covered = NO;
+    SGTestAssert(!pip.starts && notices == alerts, @"modal, overlay, disabled and invisible player cannot trigger");
+    EmbeddedQueue *queue = [EmbeddedQueue new];
+    queue.parent = source;
+    TestHit *row = [TestHit new];
+    row.parent = queue;
+    window.secondHit = row;
+    [engine handlePinch:pinch];
+    SGTestAssert(!pip.starts && !impacts, @"one finger on an embedded queue row suppresses both haptic and start");
+    row.parent = source;
+    [engine handlePinch:pinch];
+    SGTestAssert(pip.starts == 1 && impacts == 1 && engine.starting && !engine.ready,
+        @"ordinary player descendants permit synchronous start and one haptic");
+    pinch.phase = UIGestureRecognizerStateChanged;
+    [engine handlePinch:pinch];
+    SGTestAssert(!pip.stops && engine.starting, @"continued pinch cannot cancel a pending start");
+    SGLyricsPiPToggle(source);
+    SGTestAssert(SGTestPump(^BOOL { return engine.ready && engine.shown; }) && !engine.timer && engine.pip != (id)pip,
+        @"cancelling alone prepares a new hidden frame without polling");
+    TestPiP *next = (id)engine.pip;
+    SGLyricsPiPToggle(source);
+    SGTestAssert(next.starts == 1 && engine.starting, @"first tap after cancellation starts synchronously");
+    SGLyricsPiPToggle(source);
+    window.secondHit = nil;
+    TestSource *lyrics = [[TestSource alloc] initWithFrame:window.bounds];
+    window.hit = lyrics;
+    presenter.surface = lyrics;
+    SGLyricsPiPLyricsPageMoved(lyrics);
+    SGTestAssert(SGTestPump(^BOOL { return lyrics.gestureRecognizers.count && engine.ready && engine.shown; }),
+        @"full screen lyrics receives the pinch");
+    pinch.source = lyrics;
+    pinch.phase = UIGestureRecognizerStateBegan;
+    [engine handlePinch:pinch];
+    SGTestAssert(impacts == 2 && engine.starting && [(TestPiP *)engine.pip starts] == 1,
+        @"ordinary lyrics pinch still gives feedback and starts synchronously");
+    SGLyricsPiPToggle(lyrics);
+    [engine resign:nil];
+    SGTestAssert(!engine.ready && !engine.pip && !engine.timer, @"leaving foreground dismantles unused readiness");
+    presenter.surface = source;
+    engine.lyricsPage = nil;
+    [engine foreground:nil];
+    SGTestAssert(SGTestPump(^BOOL { return engine.ready && engine.shown; }), @"returning to the player restores readiness");
+    playerOpen = NO;
+    playerTransitionEnded();
+    SGTestAssert(!engine.ready && !source.gestureRecognizers.count && !engine.pip, @"closing player removes readiness and gesture");
+    presenter.surface = nil;
+}
+
+static void checkSuspension(void) {
+    PiPApplication *app = PiPApplication.sharedApplication;
+    SGTestSetTrack(@"spotify:track:timeline", nil);
+    SGTestPiPState(YES, YES, NO);
+    TestEngine *engine = (id)sg_engine;
+    NSMutableArray *verses = [NSMutableArray array];
+    for (NSInteger i = 0; i < 30; i++) {
+        SGKaraokeWord *word = [SGKaraokeWord new];
+        word.start = 1000 + 2000 * i;
+        word.end = word.start + 2000;
+        word.text = [NSString stringWithFormat:@"Verse %ld", (long)i];
+        SGKaraokeLine *verse = [SGKaraokeLine new];
+        verse.start = word.start;
+        verse.end = word.end;
+        verse.words = @[word];
+        [verses addObject:verse];
+    }
+    testLines = verses;
+    controlledPiPClock = YES;
+    position = 1500;
+    delay = 100;
+    paused = NO;
+    loading = NO;
+    [engine refresh];
+    SGTestAssert(SGTestPump(^BOOL { return engine.shown != nil; }) && engine.timer.timeInterval >= 1.0 / 30 &&
+        engine.timer.timeInterval <= 1.0 / 20, @"playing timed words arm bounded refresh");
+    TestLayer *layer = engine.testLayer;
+    NSData *early = layer.pixels;
+    NSUInteger before = selections;
+    position = 2400;
+    [engine.timer fire];
+    SGTestAssert(![early isEqual:layer.pixels] && before == selections, @"karaoke tick advances pixels without selecting again");
+    controlledPiPTime = CMTimeMake(position, 1000);
+    layer.samples = [NSMutableArray array];
+    app.applicationState = UIApplicationStateBackground;
+    app.backgroundTimeRemaining = 20;
+    app.systemUptime = 100;
+    [engine background:nil];
+    SGTestAssert(SGTestPump(^BOOL { return app.expiration != nil; }) && !layer.samples.count,
+        @"engaged background starts a task before scheduling");
+    if (app.expiration) app.expiration();
+    NSUInteger bytes = 0;
+    BOOL timestamps = YES;
+    for (NSUInteger i = 0; i < layer.samples.count; i++) {
+        CMSampleBufferRef sample = (__bridge CMSampleBufferRef)layer.samples[i];
+        bytes += CVPixelBufferGetDataSize(CMSampleBufferGetImageBuffer(sample));
+        NSArray *attachments = (__bridge NSArray *)CMSampleBufferGetSampleAttachmentsArray(sample, true);
+        BOOL immediate = [attachments.firstObject[(__bridge NSString *)kCMSampleAttachmentKey_DisplayImmediately] boolValue];
+        timestamps &= (immediate == (i == 0)) &&
+            CMTimeCompare(CMSampleBufferGetPresentationTimeStamp(sample), CMTimeMake(i ? 1100 + i * 2000 : 2400, 1000)) == 0;
+    }
+    SGTestAssert(layer.samples.count > 3 && layer.samples.count <= 16 && bytes <= 20 * 1024 * 1024 &&
+        !engine.timer && app.ended == 1 && timestamps, @"expiration queues retained samples with track-relative PTS and bounded memory");
+    NSUInteger flushes = layer.flushes;
+    app.backgroundTimeRemaining = 5;
+    void (^report)(void) = ^{
+        controlledPiPTime = CMTimeMake(position, 1000);
+        [engine playerStateDidReport:SGPlayerState()];
+        __block BOOL drained = NO;
+        dispatch_async(dispatch_get_main_queue(), ^{ drained = YES; });
+        SGTestAssert(SGTestPump(^BOOL { return drained; }), @"position-only background report drained");
+    };
+    for (int i = 0; i < 10; i++) {
+        app.systemUptime++;
+        position += 1000;
+        report();
+    }
+    SGTestAssert(layer.flushes > flushes && engine.timer && layer.samples.count == 1 &&
+        [engine.shown[0] isEqual:@"Verse 5"] && [engine.shown[2] isEqual:credit],
+        @"position reports hand the queue back to the current sung line even with low background time");
+    NSData *handoff = layer.pixels;
+    position += 400;
+    app.systemUptime += .4;
+    report();
+    [engine.timer fire];
+    SGTestAssert(engine.timer && !app.expiration && layer.samples.count == 2 && ![handoff isEqual:layer.pixels],
+        @"live word pixels keep advancing without requeueing stills after handback");
+    NSString *previousCredit = credit;
+    credit = @"Updated background provider";
+    report();
+    SGTestAssert(!engine.timer && !app.expiration && layer.samples.count > 3 && [engine.shown[2] isEqual:credit],
+        @"a real provider credit change on a report rearms suspension with the new attribution");
+    delay = 200;
+    report();
+    SGTestAssert(layer.samples.count > 3 && !app.expiration &&
+        CMTimeCompare(CMSampleBufferGetPresentationTimeStamp((__bridge CMSampleBufferRef)layer.samples[1]), CMTimeMake(13200, 1000)) == 0,
+        @"delay update in low background time queues the adjusted timeline proactively");
+    paused = YES;
+    [engine refresh];
+    SGTestAssert(layer.samples.count == 1 && !engine.timer, @"pause immediately replaces queued samples with one still");
+    credit = previousCredit;
+    paused = NO;
+    delay = 100;
+    app.unavailable = YES;
+    [engine refresh];
+    SGTestAssert(layer.samples.count > 3 && !engine.timer, @"background resume queues immediately when the task is invalid");
+    app.unavailable = NO;
+    app.backgroundTimeRemaining = 20;
+    app.systemUptime += 40;
+    position += 40000;
+    controlledPiPTime = CMTimeMake(position, 1000);
+    [engine refresh];
+    SGTestAssert([engine.shown[0] isEqual:@"Verse 25"] && engine.timer && layer.samples.count == 1,
+        @"resuming beyond the memory-bounded schedule shows the current line immediately");
+    position = 2400;
+    [engine refresh];
+    if (app.expiration) app.expiration();
+    SGTestAssert(layer.samples.count > 3 && !engine.timer, @"background clock jump rearms an expiring schedule");
+    [engine pictureInPictureController:engine.pip skipByInterval:CMTimeMake(2, 1) completionHandler:^{}];
+    SGTestAssert(!layer.samples.count && !app.expiration, @"seek flushes before acknowledgement without arming on the old clock");
+    loading = NO;
+    position = requestedSeek;
+    [engine refresh];
+    if (app.expiration) app.expiration();
+    SGTestAssert(layer.samples.count > 3 &&
+        CMTimeCompare(CMSampleBufferGetPresentationTimeStamp((__bridge CMSampleBufferRef)layer.samples[0]), CMTimeMake(4400, 1000)) == 0,
+        @"settled seek schedules from its acknowledged position without a second background event");
+    SGTestSetTrack(@"spotify:track:replacement", @"https://example.org/replacement");
+    [engine refresh];
+    SGTestAssert(!layer.samples.count, @"track replacement flushes scheduled lyrics immediately");
+    SGTestAssert(SGTestPump(^BOOL { return [engine.shown[0] isEqual:@"Verse 1"] && app.expiration; }),
+        @"replacement track arms after publishing its frame");
+    if (app.expiration) app.expiration();
+    SGTestAssert(layer.samples.count > 3 && !engine.timer, @"replacement task expiry prequeues the new song");
+    UIImage *late = SGTestCover();
+    SGTestTakeArtwork()(late);
+    SGTestAssert(SGTestPump(^BOOL { return engine.background.cover == late && app.expiration && engine.timer; }),
+        @"late artwork refreshes and rearms the background schedule");
+    if (app.expiration) app.expiration();
+    SGTestAssert(layer.samples.count > 3 && !engine.timer, @"late artwork task expiry queues replacement frames");
+    testLines = SGKaraokeEstimatedLines(@[@3000,@6000,@10000], @[@"New verse",@"Refrain",@"Final"]);
+    [NSNotificationCenter.defaultCenter postNotificationName:SGKaraokeLinesKeptNotification object:@"replacement"];
+    SGTestAssert(SGTestPump(^BOOL { return [engine.shown[0] isEqual:@"New verse"] && app.expiration; }),
+        @"late lyrics publish and arm while still backgrounded");
+    if (app.expiration) app.expiration();
+    SGTestAssert(layer.samples.count == 3 &&
+        CMTimeCompare(CMSampleBufferGetPresentationTimeStamp((__bridge CMSampleBufferRef)layer.samples[1]), CMTimeMake(6100, 1000)) == 0,
+        @"expiration uses replacement lyrics and discards the old verse boundaries");
+    app.applicationState = UIApplicationStateActive;
+    [engine foreground:nil];
+    SGTestAssert(SGTestPump(^BOOL { return engine.timer && layer.samples.count == 1; }), @"foreground flushes future samples");
+    paused = YES;
+    [engine refresh];
+    app.applicationState = UIApplicationStateBackground;
+    [engine background:nil];
+    __block BOOL entered = NO;
+    dispatch_async(dispatch_get_main_queue(), ^{ entered = YES; });
+    SGTestAssert(SGTestPump(^BOOL { return entered; }) && !app.expiration, @"paused background entry does not arm");
+    paused = NO;
+    [engine refresh];
+    if (app.expiration) app.expiration();
+    SGTestAssert(layer.samples.count == 3 && !engine.timer, @"play after paused background entry arms the first schedule");
+    SGKaraokeLine *estimated = [verses[2] copy];
+    estimated.timing = SGKaraokeTimingLine;
+    testLines = @[estimated];
+    position = 5400;
+    app.applicationState = UIApplicationStateActive;
+    [engine refresh];
+    SGTestAssert(SGTestPump(^BOOL { return [engine.shown[0] isEqual:@"Verse 2"]; }) && !engine.timer,
+        @"estimated final lyric uses no cadence by default");
+    SGTestSetting(SGKeyLyricsSimulateWords, @YES);
+    [NSNotificationCenter.defaultCenter postNotificationName:SGLyricsWordTimingDidChangeNotification object:nil];
+    SGTestAssert(SGTestPump(^BOOL { return engine.timer && engine.timer.timeInterval <= .05; }),
+        @"word timing switch enables the live sweep");
+    SGTestSetting(SGKeyLyricsSimulateWords, nil);
+    [NSNotificationCenter.defaultCenter postNotificationName:SGLyricsWordTimingDidChangeNotification object:nil];
+    SGTestAssert(SGTestPump(^BOOL { return !engine.timer; }), @"disabling estimated times stops the sweep");
+    [engine finish];
+    app.unavailable = NO;
+    controlledPiPClock = NO;
+    delay = 0;
+    paused = YES;
+    position = 1500;
+}
+
+static void checkStaticPixels(void) {
+    SGLyricsPiPStyle *style = SGLyricsPiPReadStyle();
+    NSArray *content = @[@"Visible", @"Next", @"Provider", @"", @"", @"Title", @"Artist"];
+    NSArray *key = @[@"track", style.identity, @1];
+    UIImage *cover = SGTestCover();
+    NSUInteger width = style.raster.width, height = style.raster.height;
+    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+    CGContextRef c = CGBitmapContextCreate(NULL, width, height, 8, width * 4, space,
+        kCGBitmapByteOrder32Little | kCGImageAlphaPremultipliedFirst);
+    CGColorSpaceRelease(space);
+    SGPiPStaticPixels *cache = [SGPiPStaticPixels new];
+    SGTestAssert(![cache restoreIn:c key:key cover:cover], @"empty pixel cache misses");
+    SGLyricsPiPDrawStaticFrame(c, content, style, NULL, cover.CGImage);
+    [cache store:c key:key cover:cover];
+    SGTestAssert(![cache restoreIn:c key:@[@"track", style.identity, @2] cover:cover] &&
+        ![cache restoreIn:c key:key cover:nil], @"background revision or cover identity invalidates the static base");
+    SGLyricsPiPDrawStyledFrame(c, content, style, NULL, cover.CGImage);
+    NSData *uncached = [NSData dataWithBytes:CGBitmapContextGetData(c) length:width * height * 4];
+    memset(CGBitmapContextGetData(c), 0, uncached.length);
+    SGTestAssert([cache restoreIn:c key:key cover:cover], @"identical key restores the static layer");
+    SGLyricsPiPLyricLayer *lyrics = [[SGLyricsPiPLyricLayer alloc] initWithContent:content voices:nil style:style];
+    [lyrics drawIn:c lyricsMs:0 animated:NO];
+    SGTestAssert(!memcmp(CGBitmapContextGetData(c), uncached.bytes, uncached.length), @"restored BGRA plus lyrics equals uncached pixels");
+    CGContextRelease(c);
 }
 
 void SGTestLifecycle(void) {
@@ -776,6 +1155,9 @@ void SGTestLifecycle(void) {
     SGTestAssert(engine.pip == (id)newAttempt && engine.starting && !engine.active, @"stale delegate cannot start or tear down next attempt");
     [engine finish];
     checkOverlay();
+    checkStaticPixels();
+    checkReadiness();
+    checkSuspension();
     SGTestPiPState(NO, NO, NO);
     SGTestSetTrack(@"spotify:track:menus", nil);
 }

@@ -114,7 +114,8 @@ NSString *SGLyricsPiPFontName(NSString *identifier) {
     return identifier;
 }
 CTFontRef SGLyricsPiPCreateFont(SGLyricsPiPStyle *style, NSUInteger role, CGFloat size) {
-    CGFloat weight = role < 3 ? (CGFloat[]){0, .23, .3, .4}[MIN(3, style.weights[role].unsignedIntegerValue)] : 0;
+    CGFloat weight = role < 3 ? (CGFloat[]){0, .23, .3, .4}[MIN(3, style.weights[role].unsignedIntegerValue)] :
+        role == 4 ? UIFontWeightBold : UIFontWeightRegular;
     NSString *family = style.font;
     NSDictionary *designs = @{@"system": UIFontDescriptorSystemDesignDefault, @"rounded": UIFontDescriptorSystemDesignRounded,
         @"serif": UIFontDescriptorSystemDesignSerif, @"mono": UIFontDescriptorSystemDesignMonospaced};

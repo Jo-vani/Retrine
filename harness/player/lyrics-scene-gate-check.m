@@ -401,6 +401,7 @@ BOOL SGLyricsPiPEnabled(void) { return NO; }
 BOOL SGLyricsPiPActive(void) { return NO; }
 BOOL SGLyricsPiPStarting(void) { return NO; }
 void SGLyricsPiPToggle(UIView *from) {}
+void SGLyricsPiPLyricsPageMoved(UIView *page) {}
 NSNotificationName const SGLyricsPiPDidChangeNotification = @"gate.pip";
 SGSingState SGSingCurrentState(void) { return SGSingStateOff; }
 NSString *SGSingStatusText(void) { return @"Off"; }

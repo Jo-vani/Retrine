@@ -208,7 +208,7 @@ static BOOL mixToggleActive(void) {
     return settings.automix || (settings.crossfade && settings.milliseconds > 0);
 }
 
-@interface SGRQueuePageView : UIView
+@interface SGRQueuePageView : UIView <SGLyricsPiPPinchExcluded>
 @property (nonatomic, copy) void (^visibilityChanged)(void);
 @end
 

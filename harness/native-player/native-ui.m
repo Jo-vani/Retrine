@@ -130,6 +130,7 @@ BOOL SGLyricsPiPEnabled(void) { return YES; }
 BOOL SGLyricsPiPActive(void) { return NO; }
 BOOL SGLyricsPiPStarting(void) { return NO; }
 void SGLyricsPiPToggle(UIView *view) {}
+void SGLyricsPiPLyricsPageMoved(UIView *page) {}
 
 static void checkOverlays(UIWindow *window) {
     [NSUserDefaults.standardUserDefaults setBool:NO forKey:SGKeyLyricsCard];

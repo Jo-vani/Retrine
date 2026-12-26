@@ -16,3 +16,25 @@ typedef NS_ENUM(NSInteger, SGLyricsPiPTextKind) {
 SGLyricsPiPTextKind SGLyricsPiPTextFor(NSArray<SGKaraokeLine *> *lines, NSInteger positionMs,
                                        NSString **current, NSString **next, SGKaraokeLine **selected,
                                        NSInteger *intervalStartMs, NSInteger *nextBoundaryMs);
+
+@interface SGLyricsPiPVoice : NSObject
+@property (nonatomic, copy) NSString *text, *backing, *pronunciation, *translation;
+@property (nonatomic, copy) NSArray<SGKaraokeWord *> *words, *backingWords;
+@property (nonatomic) SGKaraokeAlign align;
+@end
+
+@interface SGLyricsPiPSelection : NSObject
+@property (nonatomic) SGLyricsPiPTextKind kind;
+@property (nonatomic) NSInteger positionMs, startMs, boundaryMs;
+@property (nonatomic, copy) NSString *current, *next;
+@property (nonatomic, copy) NSArray<SGLyricsPiPVoice *> *voices;
+@property (nonatomic) BOOL animated;
+- (NSArray *)renderIdentityAnimated:(BOOL)animated;
+@end
+
+@interface SGLyricsPiPTimeline : NSObject
+- (instancetype)initWithLines:(NSArray<SGKaraokeLine *> *)lines simulate:(BOOL)simulate
+    pronunciation:(BOOL)pronunciation translation:(BOOL)translation;
+- (SGLyricsPiPSelection *)selectionAt:(NSInteger)ms;
+- (NSArray<SGLyricsPiPSelection *> *)changesFrom:(NSInteger)ms through:(NSInteger)end limit:(NSUInteger)limit;
+@end

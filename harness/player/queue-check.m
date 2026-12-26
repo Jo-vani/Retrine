@@ -10,6 +10,7 @@ void SGFixtureTag(UIImage *, NSString *);
 #endif
 #import "Core/SGCore.h"
 #import "Shared/Player/PlayerState.h"
+#import "Shared/LyricsPiP/LyricsPiPOverlay.h"
 #import "Shared/Player/DJQueue.h"
 #import "Shared/Player/SleepTimer.h"
 #import "Redesigned/Player/PlayerMix.h"
@@ -1012,6 +1013,7 @@ static void checkSleepMenu(UIControl *toggle) {
 
 static void checkSearch(UIView *host) {
     UIViewController *page = SGRPlayerQueuePage();
+    check([page.view conformsToProtocol:@protocol(SGLyricsPiPPinchExcluded)], @"embedded queue page excludes player pinch");
     page.view.frame = host.bounds;
     [host addSubview:page.view];
     SGRPlayerQueuePageConfigure(page, queueHeadHeight, nil);
@@ -1031,6 +1033,7 @@ static void checkSearch(UIView *host) {
     [NSNotificationCenter.defaultCenter postNotificationName:UIKeyboardWillHideNotification object:page.view.window.screen];
     check(CGRectGetMaxY(bar.frame) == fullHeight, @"keyboard dismissal restores the full page");
     SGRPlayerQueueController *side = (id)SGRPlayerQueueList();
+    check([side.view conformsToProtocol:@protocol(SGLyricsPiPPinchExcluded)], @"side queue list excludes player pinch");
     side.view.frame = CGRectMake(0, 0, 320, 360);
     side.traitOverrides.displayScale = 2;
     [host addSubview:side.view];

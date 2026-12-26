@@ -81,6 +81,99 @@ static void writeFrame(NSString *directory, NSString *name, NSArray<NSString *> 
     printf("  frame: %s (%lu bytes)\n", path.UTF8String, (unsigned long)png.length);
 }
 
+static NSData *ink(SGLyricsPiPSelection *selection, NSInteger ms, BOOL animate) {
+    SGLyricsPiPStyle *style = SGLyricsPiPReadStyle();
+    style.info = NO;
+    style.font = @"system";
+    SGLyricsPiPLyricLayer *layer = [[SGLyricsPiPLyricLayer alloc]
+        initWithContent:@[selection.current, selection.next] voices:selection.voices style:style];
+    NSMutableData *pixels = [NSMutableData dataWithLength:640 * 640 * 4];
+    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+    CGContextRef c = CGBitmapContextCreate(pixels.mutableBytes, 640, 640, 8, 640 * 4, space,
+        kCGBitmapByteOrder32Little | kCGImageAlphaPremultipliedFirst);
+    CGColorSpaceRelease(space);
+    [layer drawIn:c lyricsMs:ms animated:animate];
+    CGContextRelease(c);
+    return pixels;
+}
+
+static NSUInteger light(NSData *bitmap, CGRect area) {
+    NSUInteger sum = 0;
+    const uint8_t *bytes = bitmap.bytes;
+    for (NSInteger y = CGRectGetMinY(area); y < CGRectGetMaxY(area); y++)
+        for (NSInteger x = CGRectGetMinX(area); x < CGRectGetMaxX(area); x++)
+            sum += bytes[((639 - y) * 640 + x) * 4];
+    return sum;
+}
+
+static SGLyricsPiPTimeline *timeline(NSArray *lines, BOOL simulate) {
+    return [[SGLyricsPiPTimeline alloc] initWithLines:lines simulate:simulate pronunciation:NO translation:NO];
+}
+
+static void checkVocalTimeline(void) {
+    CGRect left = CGRectMake(0, 0, 320, 640), right = CGRectMake(320, 0, 320, 640);
+    for (NSString *text in @[@"MUSIC", @"العربية"]) {
+        SGKaraokeLine *lyric = line(text, 1000, 2000, SGKaraokeTimingWords);
+        SGLyricsPiPSelection *s = [timeline(@[lyric], NO) selectionAt:1000];
+        NSData *start = ink(s, 1000, YES), *mid = ink(s, 1500, YES), *end = ink(s, 2000, YES);
+        CGRect first = [text isEqual:@"MUSIC"] ? left : right;
+        CGRect last = [text isEqual:@"MUSIC"] ? right : left;
+        SGTestAssert(s.animated && light(start, first) < light(mid, first) && light(mid, last) < light(end, last),
+            @"the first half fills before the second in the script's direction");
+        SGTestAssert(light(mid, first) - light(start, first) > light(mid, last) - light(start, last),
+            @"sung pixels advance left-to-right or right-to-left rather than fading together");
+        SGTestAssert([ink(s, 1000, NO) isEqual:ink(s, 1800, NO)], @"whole-line playback ignores sweep position");
+        lyric.timing = SGKaraokeTimingLine;
+        SGLyricsPiPSelection *still = [timeline(@[lyric], NO) selectionAt:1500];
+        SGLyricsPiPSelection *simulated = [timeline(@[lyric], YES) selectionAt:1500];
+        SGTestAssert(!still.animated && [ink(still, 1500, YES) isEqual:ink(s, 1000, NO)] &&
+            simulated.animated && [ink(simulated, 1500, YES) isEqual:mid], @"line-only simulation uses estimated word times only by choice");
+    }
+    SGKaraokeLine *a = line(@"Lead", 1000, 4000, SGKaraokeTimingLine);
+    SGKaraokeLine *b = line(@"Duet", 2000, 5000, SGKaraokeTimingWords);
+    b.align = SGKaraokeAlignTrailing;
+    a.backing = line(@"Echo", 1500, 3500, SGKaraokeTimingWords);
+    SGKaraokeLine *mark = line(@"♪", 2000, 3000, SGKaraokeTimingLine);
+    SGLyricsPiPTimeline *t = timeline(@[a, b, mark], NO);
+    SGLyricsPiPSelection *single = [t selectionAt:1600], *duet = [t selectionAt:2000];
+    SGTestAssert(single.animated && [single.next isEqual:@"Duet"] && [single.voices.firstObject.backing isEqual:@"Echo"],
+        @"backing alone drives karaoke while the following lead is a hint");
+    SGTestAssert(duet.voices.count == 2 && !duet.next.length && [duet.voices.lastObject.text isEqual:@"Duet"],
+        @"both overlapping leads survive a simultaneous break marker");
+    NSData *early = ink(duet, 2000, YES), *late = ink(duet, 3000, YES);
+    CGRect top = CGRectMake(0, 347, 320, 269), bottom = CGRectMake(320, 78, 320, 269);
+    SGTestAssert(light(late, top) > light(early, top) && light(late, bottom) > light(early, bottom) &&
+        !light(late, CGRectOffset(top, 320, 0)) && !light(late, CGRectOffset(bottom, -320, 0)),
+        @"echo and second singer sweep independently in separate, opposite bands");
+    SGTestAssert(![t selectionAt:3500].voices.firstObject.backing && [t selectionAt:4000].voices.count == 1 &&
+        ![t selectionAt:5000].animated, @"backing, lead, then duet exit at their own ends");
+    NSArray *changes = [t changesFrom:1100 through:4000 limit:10];
+    SGTestAssert([[changes valueForKey:@"positionMs"] isEqual:@[@1100,@1500,@2000,@3500,@4000]],
+        @"only visible changes survive: backing and duet edges, but not a marker ending under both voices");
+    SGTestAssert([t changesFrom:1100 through:5000 limit:2].count == 2 &&
+        ![t changesFrom:1100 through:5000 limit:0].count, @"changes respect the caller's frame limit");
+    NSArray *spaced = @[line(@"One", 10000, 14000, SGKaraokeTimingLine),
+        line(@"Two", 14500, 18500, SGKaraokeTimingLine), line(@"Three", 19000, 23000, SGKaraokeTimingLine),
+        line(@"Four", 23500, 27500, SGKaraokeTimingLine)];
+    for (NSNumber *simulate in @[@NO, @YES]) {
+        SGLyricsPiPTimeline *solo = timeline(spaced, simulate.boolValue);
+        SGTestAssert([[[solo changesFrom:12000 through:30000 limit:4] valueForKey:@"positionMs"]
+            isEqual:@[@12000,@14500,@19000,@23500]], @"held solo ends do not spend limited whole-line slots");
+    }
+    SGLyricsPiPTimeline *repeat = timeline(@[line(@"Again", 0, 1000, SGKaraokeTimingWords),
+        line(@"Again", 1000, 2000, SGKaraokeTimingWords), line(@"Last", 3000, 4000, SGKaraokeTimingWords)], NO);
+    SGTestAssert([[[repeat changesFrom:500 through:3000 limit:4] valueForKey:@"positionMs"]
+        isEqual:@[@500,@1000,@2000,@3000]], @"different next hints and visible instrumental gaps retain their frames");
+    SGKaraokeLine *joined = line(@"하", 0, 500, SGKaraokeTimingWords);
+    SGKaraokeWord *second = line(@"늘", 500, 1000, SGKaraokeTimingWords).words.firstObject;
+    second.joined = YES;
+    joined.words = @[joined.words.firstObject, second];
+    joined.end = 1000;
+    SGLyricsPiPSelection *s = [timeline(@[joined], NO) selectionAt:250];
+    SGTestAssert([s.current isEqual:@"하늘"] && light(ink(s, 500, YES), right) < light(ink(s, 1000, YES), right),
+        @"joined syllables stay flush and keep distinct clocks");
+}
+
 int main(void) {
     @autoreleasepool {
         if ([NSProcessInfo.processInfo.arguments containsObject:@"--intent"]) {
@@ -187,6 +280,7 @@ int main(void) {
         frames = NSProcessInfo.processInfo.environment[@"SG_PIP_FRAMES"] ?: frames;
         [files createDirectoryAtPath:frames withIntermediateDirectories:YES attributes:nil error:NULL];
         SGTestTypography(frames);
+        checkVocalTimeline();
         SGTestRTLEllipsis(frames);
         writeFrame(frames, @"short", @[@"One short line", @"The next one", @"Lyrics by Someone"]);
         writeFrame(frames, @"long", @[medium, @"The next one", @"Lyrics by Someone"]);

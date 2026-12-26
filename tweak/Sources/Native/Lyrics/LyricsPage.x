@@ -187,6 +187,7 @@ static void applyNativeLyricsPage(UIView *host) {
 
 - (void)didMoveToWindow {
     %orig;
+    SGLyricsPiPLyricsPageMoved((UIView *)self);
     SGViewFlushPendingRefresh((UIView *)self, &kPageRefreshKey);
 }
 

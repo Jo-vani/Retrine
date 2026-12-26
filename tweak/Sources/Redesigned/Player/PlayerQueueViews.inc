@@ -223,7 +223,7 @@ static NSArray<NSString *> *signatureOf(NSArray<SPTPlayerTrack *> *tracks) {
 
 @class SGRQueueToggle;
 
-@interface SGRQueueAttachedTable : UITableView
+@interface SGRQueueAttachedTable : UITableView <SGLyricsPiPPinchExcluded>
 @property (nonatomic, copy) void (^visibilityChanged)(void);
 @end
 

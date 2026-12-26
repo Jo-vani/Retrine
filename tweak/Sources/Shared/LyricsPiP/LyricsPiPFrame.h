@@ -24,6 +24,14 @@ NSArray<NSValue *> *SGLyricsPiPFrameRects(NSArray<NSString *> *content, SGLyrics
 SGLyricsPiPTextFit SGLyricsPiPFitRole(NSString *text, CGSize box, SGLyricsPiPStyle *style, NSUInteger role);
 void SGLyricsPiPDrawStyledFrame(CGContextRef context, NSArray<NSString *> *content,
     SGLyricsPiPStyle *style, CGImageRef background, CGImageRef cover);
+void SGLyricsPiPDrawStaticFrame(CGContextRef context, NSArray<NSString *> *content,
+    SGLyricsPiPStyle *style, CGImageRef background, CGImageRef cover);
+@class SGLyricsPiPVoice;
+@interface SGLyricsPiPLyricLayer : NSObject
+- (instancetype)initWithContent:(NSArray<NSString *> *)content voices:(NSArray<SGLyricsPiPVoice *> *)voices
+    style:(SGLyricsPiPStyle *)style;
+- (void)drawIn:(CGContextRef)context lyricsMs:(NSInteger)ms animated:(BOOL)animated;
+@end
 NSData *SGLyricsPiPStyledPNG(NSArray<NSString *> *content, SGLyricsPiPStyle *style, CGImageRef cover);
 // The PiP background preferences, read once into a value a render can use on any thread.
 SGLyricsBackgroundStyle SGLyricsPiPReadBackground(void);

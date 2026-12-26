@@ -55,9 +55,46 @@ static void visibleRoles(NSArray *content, SGLyricsPiPStyle *style) {
     }
     CGContextRelease(context);
 }
+static void checkMetadata(SGLyricsPiPStyle *s, NSArray *content, NSArray *rects) {
+        NSInteger layout = s.layout;
+        CGRect cover = [rects[7] CGRectValue], title = [rects[5] CGRectValue], artist = [rects[6] CGRectValue];
+        CGRect text = CGRectUnion(title, artist);
+        if (layout == 1) {
+            SGTestAssert(CGRectGetMidY(CGRectUnion(cover, text)) == 252 && CGRectGetWidth(cover) == 150 &&
+                CGRectGetMaxX(text) + 24 == CGRectGetMinX([rects[0] CGRectValue]),
+                @"landscape art and metadata center on the lyric region above credit");
+        } else {
+            SGTestAssert(CGRectGetMidY(text) == CGRectGetMidY(cover) && CGRectGetMaxX(cover) + 16 == CGRectGetMinX(text) &&
+                CGRectGetMinY(cover) - CGRectGetMaxY([rects[0] CGRectValue]) >= 24,
+                @"stacked layouts center metadata beside cover and leave room for lyrics");
+        }
+        for (NSUInteger slot = 5; slot <= 6; slot++) {
+            NSString *longText = [@"الفنان" stringByPaddingToLength:150 withString:@" الفنان" startingAtIndex:0];
+            SGLyricsPiPTextFit fit = SGLyricsPiPFitRole(longText, [rects[slot] CGRectValue].size, s, slot);
+            SGTestAssert(fit.lines == 1 && fit.truncated, @"RTL metadata tail truncates to a single line");
+        }
+        CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+        CGContextRef bitmap = CGBitmapContextCreate(NULL, s.raster.width, s.raster.height, 8, s.raster.width * 4, space,
+            kCGBitmapByteOrder32Little | kCGImageAlphaPremultipliedFirst);
+        CGColorSpaceRelease(space);
+        SGLyricsPiPDrawStyledFrame(bitmap, content, s, NULL, NULL);
+        uint8_t *pixels = CGBitmapContextGetData(bitmap);
+        NSInteger stride = CGBitmapContextGetBytesPerRow(bitmap);
+        NSInteger edge = (s.raster.height - CGRectGetMidY(cover)) * stride + 4 * cover.origin.x;
+        SGTestAssert(pixels[edge] > pixels[edge + 8] + 20 && pixels[edge] < pixels[edge + 8] + 40,
+            @"one pixel translucent artwork outline");
+        CGPoint center = CGPointMake(CGRectGetMidX(cover), s.raster.height - CGRectGetMidY(cover));
+        NSUInteger note = 0;
+        for (NSInteger y = center.y - 20; y < center.y + 20; y++)
+            for (NSInteger x = center.x - 20; x < center.x + 20; x++)
+                note += pixels[y * stride + x * 4] > 100;
+        SGTestAssert(note > 0, @"missing artwork still paints a light note at card center");
+        CGContextRelease(bitmap);
+}
 static void checkPositions(SGLyricsPiPStyle *s) {
     NSArray *content = @[@"Original", @"Next", @"Credit", @"Pronunciation", @"Translation", @"Song", @"Artist"];
-    CGFloat ceiling = s.info && s.layout != 1 ? s.raster.height - 128 : s.raster.height - 24;
+    CGFloat ceiling = s.raster.height - 24;
+    if (s.info && s.layout != 1) ceiling -= s.layout == 2 ? 136 : 120;
     CGFloat previous = ceiling;
     NSMutableSet *images = [NSMutableSet set];
     for (NSInteger position = 0; position <= 2; position++) {
@@ -110,6 +147,7 @@ void SGTestTypography(NSString *directory) {
         s.layout = layout;
         SGTestAssert(CGSizeEqualToSize(s.raster, [sizes[layout] CGSizeValue]), @"aspect dimensions follow independent contract");
         NSArray *rects = SGLyricsPiPFrameRects(content, s);
+        checkMetadata(s, content, rects);
         CGRect bounds = (CGRect){CGPointZero, s.raster};
         for (NSUInteger i = 0; i < rects.count; i++) {
             CGRect box = [rects[i] CGRectValue];
@@ -139,6 +177,7 @@ void SGTestTypography(NSString *directory) {
         SGTestAssert(CGRectIsEmpty([hidden[7] CGRectValue]) && CGRectIsEmpty([hidden[5] CGRectValue]) &&
             CGRectIsEmpty([hidden[6] CGRectValue]), @"hiding info removes all cover and metadata boxes");
         CGRect a = [SGLyricsPiPFrameRects(overflowing, s)[0] CGRectValue];
+        SGTestAssert(a.size.width == s.raster.width - 48, @"hiding info restores full inset width");
         SGTestAssert(a.size.width * a.size.height > b.size.width * b.size.height, @"hidden info gives space back to lyrics");
         s.info = YES;
     }

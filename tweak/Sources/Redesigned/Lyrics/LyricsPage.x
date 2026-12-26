@@ -12,6 +12,7 @@
 // FullscreenView is asked not to keep it at all instead. The pane goes inside FullscreenView, in
 // front of whatever that view still fills itself with, rather than behind the whole page.
 #import "Core/SGCore.h"
+#import "Shared/LyricsPiP/LyricsPiP.h"
 #import "Redesigned/Kit/SGRRepaint.h"
 #if SG_CLOVER
 #import "Shared/ShaderPort/SGShaderPort.h"
@@ -60,6 +61,7 @@ static void applyLyricsPageGlass(UIView *page) {
 
 - (void)didMoveToWindow {
     %orig;
+    SGLyricsPiPLyricsPageMoved((UIView *)self);
     SGViewFlushPendingRefresh((UIView *)self, &kPageRefreshKey);
 }
 

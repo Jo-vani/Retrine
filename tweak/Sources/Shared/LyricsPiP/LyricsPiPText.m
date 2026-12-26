@@ -64,3 +64,144 @@ SGLyricsPiPTextKind SGLyricsPiPTextFor(NSArray<SGKaraokeLine *> *lines, NSIntege
     if (nextBoundaryMs) *nextBoundaryMs = boundary;
     return kind;
 }
+
+@implementation SGLyricsPiPVoice
+@end
+@implementation SGLyricsPiPSelection
+- (NSArray *)renderIdentityAnimated:(BOOL)animated {
+    NSMutableArray *key = [NSMutableArray arrayWithObjects:@(_kind), _current, _next, nil];
+    for (SGLyricsPiPVoice *row in _voices) {
+        [key addObject:@[row.text, row.backing ?: @"", row.translation, row.pronunciation,
+            @(_voices.count > 1 ? row.align : SGKaraokeAlignLeading)]];
+        if (animated) [key addObject:@[row.words ?: @[], row.backingWords ?: @[]]];
+    }
+    return key;
+}
+@end
+
+static NSInteger vocalEnd(SGKaraokeLine *line) {
+    return MAX(line.end, line.words.lastObject.end);
+}
+
+static void boundaryAt(SGLyricsPiPSelection *selection, NSInteger ms) {
+    if (ms <= selection.positionMs) selection.startMs = MAX(selection.startMs, ms);
+    else selection.boundaryMs = MIN(selection.boundaryMs, ms);
+}
+
+@implementation SGLyricsPiPTimeline {
+    NSArray<SGKaraokeLine *> *_lines;
+    BOOL _simulate, _pronunciation, _translation;
+}
+
+- (instancetype)initWithLines:(NSArray<SGKaraokeLine *> *)lines simulate:(BOOL)simulate
+    pronunciation:(BOOL)pronunciation translation:(BOOL)translation {
+    if ((self = [super init])) {
+        _lines = lines;
+        _simulate = simulate;
+        _pronunciation = pronunciation;
+        _translation = translation;
+    }
+    return self;
+}
+
+- (SGLyricsPiPVoice *)voice:(SGKaraokeLine *)line text:(NSString *)text at:(NSInteger)ms {
+    SGLyricsPiPVoice *voice = [SGLyricsPiPVoice new];
+    voice.text = text;
+    voice.align = line.align;
+    voice.pronunciation = _pronunciation ? SGKaraokeLineText(line.pronunciation) : @"";
+    voice.translation = _translation ? SGLyricsShownTranslationFor(line.translation, text) ?: @"" : @"";
+    if (line.start <= ms && ms < vocalEnd(line) &&
+        (line.timing == SGKaraokeTimingWords || (_simulate && line.timing == SGKaraokeTimingLine)))
+        voice.words = line.words;
+    SGKaraokeLine *backing = line.backing;
+    if (backing && (backing.timing == SGKaraokeTimingNone || (backing.start <= ms && ms < vocalEnd(backing)))) {
+        NSString *back = SGKaraokeLineText(backing);
+        if (!SGKaraokeIsBreak(back)) {
+            voice.backing = back;
+            if (backing.timing == SGKaraokeTimingWords || (_simulate && backing.timing == SGKaraokeTimingLine))
+                voice.backingWords = backing.words;
+        }
+    }
+    return voice;
+}
+
+- (SGLyricsPiPSelection *)selectionAt:(NSInteger)ms {
+    SGLyricsPiPSelection *s = [SGLyricsPiPSelection new];
+    s.positionMs = ms;
+    NSString *current, *next;
+    SGKaraokeLine *lead;
+    s.kind = SGLyricsPiPTextFor(_lines, ms, &current, &next, &lead, NULL, NULL);
+    s.current = current;
+    s.next = next;
+    s.startMs = NSIntegerMin;
+    s.boundaryMs = NSIntegerMax;
+    NSMutableArray *voices = [NSMutableArray array];
+    if (s.kind == SGLyricsPiPTextUntimed) {
+        [voices addObject:[self voice:lead text:current at:ms]];
+    } else {
+        SGKaraokeLine *following = nil;
+        for (NSUInteger i = 0; i < _lines.count; i++) {
+            SGKaraokeLine *line = _lines[i];
+            if (line.timing == SGKaraokeTimingNone) continue;
+            boundaryAt(s, line.start);
+            if (line.start > ms) {
+                if (!following || following.start > line.start) following = line;
+                continue;
+            }
+            NSInteger stop = vocalEnd(line);
+            SGKaraokeLine *back = line.backing;
+            NSInteger sungEnd = back ? MAX(stop, vocalEnd(back)) : stop;
+            // Estimated solo ends do not remove the last lyric between verses.
+            if (_simulate || line.timing == SGKaraokeTimingWords || back ||
+                (i && SGKaraokeSungEnd(_lines[i - 1]) > line.start) ||
+                (i + 1 < _lines.count && _lines[i + 1].start < sungEnd))
+                boundaryAt(s, stop);
+            if (back) {
+                boundaryAt(s, back.start);
+                boundaryAt(s, vocalEnd(back));
+            }
+            if (ms >= sungEnd) continue;
+            NSString *text = line == lead ? current : SGKaraokeLineText(line);
+            if (SGKaraokeIsBreak(text)) continue;
+            SGLyricsPiPVoice *voice = [self voice:line text:text at:ms];
+            [voices addObject:voice];
+            s.animated |= voice.words.count || voice.backingWords.count;
+        }
+        if (voices.count) {
+            s.kind = SGLyricsPiPTextLine;
+            s.current = [voices.firstObject text];
+            s.next = voices.count == 1 ? SGKaraokeLineText(following) : @"";
+            if (SGKaraokeIsBreak(s.next)) s.next = @"";
+        } else if (lead && lead.timing == SGKaraokeTimingLine && !SGKaraokeIsBreak(current)) {
+            [voices addObject:[self voice:lead text:current at:ms]];
+        } else if (lead) {
+            s.kind = SGLyricsPiPTextInstrumental;
+            s.current = @"";
+        }
+    }
+    s.voices = voices;
+    return s;
+}
+
+- (NSArray<SGLyricsPiPSelection *> *)changesFrom:(NSInteger)ms through:(NSInteger)end limit:(NSUInteger)limit {
+    if (!limit) return @[];
+    SGLyricsPiPSelection *current = [self selectionAt:ms];
+    NSMutableArray *changes = [NSMutableArray arrayWithObject:current];
+    NSArray *previous = [current renderIdentityAnimated:NO];
+    NSMutableIndexSet *times = [NSMutableIndexSet indexSet];
+    for (SGKaraokeLine *line in _lines) {
+        if (line.timing == SGKaraokeTimingNone) continue;
+        NSInteger edges[] = {line.start, vocalEnd(line), line.backing.start, vocalEnd(line.backing)};
+        for (NSUInteger i = 0; i < (line.backing ? 4 : 2); i++)
+            if (edges[i] >= 0 && edges[i] > ms && edges[i] <= end) [times addIndex:edges[i]];
+    }
+    for (NSUInteger t = times.firstIndex; t != NSNotFound && changes.count < limit; t = [times indexGreaterThanIndex:t]) {
+        SGLyricsPiPSelection *selection = [self selectionAt:t];
+        NSArray *key = [selection renderIdentityAnimated:NO];
+        if ([key isEqual:previous]) continue;
+        [changes addObject:selection];
+        previous = key;
+    }
+    return changes;
+}
+@end

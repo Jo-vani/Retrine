@@ -16,6 +16,7 @@
 #import "Redesigned/Theme/SGRTheme.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "Shared/Player/PlayerState.h"
+#import "Shared/LyricsPiP/LyricsPiPOverlay.h"
 #import "Shared/Player/DJQueue.h"
 #import "Shared/AnimatedArtwork/SGAlbumCovers.h"
 #import "Shared/AutoMix/AutoMix.h"

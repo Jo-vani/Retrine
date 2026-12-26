@@ -4,3 +4,6 @@
 @protocol SGLyricsPiPOverlay <NSObject>
 @property (nonatomic, readonly) UIWindow *lyricsPiPWindow;
 @end
+
+@protocol SGLyricsPiPPinchExcluded <NSObject>
+@end
