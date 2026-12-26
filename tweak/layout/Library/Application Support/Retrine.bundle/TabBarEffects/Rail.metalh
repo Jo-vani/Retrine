@@ -1,0 +1,49 @@
+#include <metal_stdlib>
+using namespace metal;
+
+struct Frame {
+    float4 railRect, miniRect, splitRect, paneRadii, barViewport, railSelection, barHits;
+    float4 color0, color1, paramSlots;
+    float time, playing, level, bass, beat, beatCount, railOrigin;
+};
+vertex float4 cloverVertex(uint id [[vertex_id]]) {
+    return float4(float2((id<<1)&2u,id&2u)*2-1,0,1);
+}
+struct Pane {
+    float2 screen, local, size, center;
+    float4 span;
+    float edge, clip;
+    bool mini;
+};
+float soft(float x) { return exp2(-x*x); }
+Pane paneAt(float4 pos,constant Frame &f) {
+    int i = int(f.barViewport.z);
+    float4 box = i == 1 ? f.miniRect : i == 2 ? f.splitRect : f.railRect;
+    float2 uv = pos.xy / f.barViewport.xy;
+    float2 local = float2(uv.x,1-uv.y)*box.zw;
+    float radius = min(f.paneRadii[i],min(box.z,box.w)*.5f);
+    float2 q = abs(local-box.zw*.5f)-box.zw*.5f+radius;
+    float edge = radius-length(max(q,0.f))-min(max(q.x,q.y),0.f);
+    float2 start = f.railRect.xy, end = start+f.railRect.zw;
+    if (f.splitRect.z>0) {
+        start=min(start,f.splitRect.xy);
+        end=max(end,f.splitRect.xy+f.splitRect.zw);
+    }
+    if (f.miniRect.z>0) {
+        start=min(start,f.miniRect.xy);
+        end=max(end,f.miniRect.xy+f.miniRect.zw);
+    }
+    bool split = f.railSelection.w>=1;
+    float4 tab = split ? f.splitRect : f.railRect;
+    float destination = f.railSelection.w<0 ? .5f : f.railSelection.w-float(split);
+    float2 center = tab.xy+tab.zw*float2(destination,.5f);
+    return {box.xy+local,local,box.zw,center,float4(start,end-start),edge,smoothstep(-.5f,.5f,edge),i==1};
+}
+float beatFront(float radius,float width,float span,constant Frame &f) {
+    float crest=0;
+    for (int i=0;i<3;i++) {
+        float left=f.barHits[i];
+        crest+=soft((radius-13.f-(1.f-left)*span)/width)*smoothstep(0.f,.28f,left);
+    }
+    return saturate(crest);
+}

@@ -267,13 +267,13 @@ static BOOL writeReady(AVAssetWriter *writer, AVAssetWriterInput *input, CMTime 
 static BOOL writeLayoutPartial(NSURL *partial, CGImageRef backdrop, CGImageRef cover, NSString *previous, NSString *line,
                                  NSString *translation, NSString *next, CGSize size, SGLyricsClipStyle style,
                                  SGLyricsClipLayout layout, SGLyricsClipTextSize textSize, SGLyricsClipFont face,
-                                 int32_t fps, BOOL (^current)(void)) {
+                                 int32_t fps, int32_t seconds, SGLyricsCardOverlay overlay, BOOL (^current)(void)) {
     if (current && !current()) return NO;
     AVAssetWriter *writer = [AVAssetWriter assetWriterWithURL:partial fileType:AVFileTypeMPEG4 error:nil];
     if (!writer) return NO;
     // A scene has no backdrop to breathe: one frame, held as long as the loop.
-    int32_t frames = style == SGLyricsClipAnimated && !SGLyricsClipIsScene(layout) ? kLoopSeconds * fps : 1;
-    CMTime length = CMTimeMake(style == SGLyricsClipAnimated ? kLoopSeconds : kStillSeconds, 1);
+    int32_t frames = style == SGLyricsClipAnimated && !SGLyricsClipIsScene(layout) ? seconds * fps : 1;
+    CMTime length = CMTimeMake(style == SGLyricsClipAnimated ? seconds : kStillSeconds, 1);
     AVAssetWriterInput *input = [AVAssetWriterInput assetWriterInputWithMediaType:AVMediaTypeVideo outputSettings:@{
         AVVideoCodecKey: AVVideoCodecTypeH264,
         AVVideoWidthKey: @(size.width),
@@ -297,12 +297,13 @@ static BOOL writeLayoutPartial(NSURL *partial, CGImageRef backdrop, CGImageRef c
     [writer addInput:input];
     if (![writer startWriting]) return NO;
     [writer startSessionAtSourceTime:kCMTimeZero];
-    CGImageRef words;
-    if (!SGLyricsClipNewPicture(backdrop, cover, previous, line, translation, next, size, style, layout, face, textScale(textSize), &words)) {
+    CGImageRef words = NULL;
+    if (!overlay && !SGLyricsClipNewPicture(backdrop, cover, previous, line, translation, next, size, style, layout, face, textScale(textSize), &words)) {
         [writer cancelWriting];
         return NO;
     }
-    CGImageRef background = SGLyricsClipHasDesign(style) ? NULL : newBackdrop(backdrop, cover, size, layout);
+    CGImageRef background = overlay ? CGImageRetain(backdrop) :
+        SGLyricsClipHasDesign(style) ? NULL : newBackdrop(backdrop, cover, size, layout);
     __block int32_t i = 0;
     BOOL ok = writeReady(writer, input, length, current, ^NSInteger {
         if (i == frames) return 0;
@@ -310,14 +311,25 @@ static BOOL writeLayoutPartial(NSURL *partial, CGImageRef backdrop, CGImageRef c
         BOOL allocated = adaptor.pixelBufferPool
             && CVPixelBufferPoolCreatePixelBuffer(NULL, adaptor.pixelBufferPool, &buffer) == kCVReturnSuccess;
         if (!allocated) return -1;
-        CVPixelBufferLockBaseAddress(buffer, 0);
+        if (CVPixelBufferLockBaseAddress(buffer, 0) != kCVReturnSuccess) {
+            CVPixelBufferRelease(buffer);
+            return -1;
+        }
         CGContextRef context = SGLyricsClipNewContext(size, CVPixelBufferGetBaseAddress(buffer), CVPixelBufferGetBytesPerRow(buffer));
         if (!context) {
             CVPixelBufferUnlockBaseAddress(buffer, 0);
             CVPixelBufferRelease(buffer);
             return -1;
         }
-        drawFrame(context, background, words, size, (double)i / frames);
+        CGFloat phase = (CGFloat)i / frames;
+        if (overlay) {
+            CGContextSetBlendMode(context, kCGBlendModeCopy);
+            CGContextDrawImage(context, (CGRect){CGPointZero, size}, background);
+            CGContextSetBlendMode(context, kCGBlendModeNormal);
+            CGContextTranslateCTM(context, 0, size.height);
+            CGContextScaleCTM(context, 1, -1);
+            overlay(context, phase);
+        } else drawFrame(context, background, words, size, phase);
         CGContextRelease(context);
         CVPixelBufferUnlockBaseAddress(buffer, 0);
         CVBufferSetAttachment(buffer, kCVImageBufferColorPrimariesKey, kCVImageBufferColorPrimaries_ITU_R_709_2, kCVAttachmentMode_ShouldPropagate);
@@ -358,7 +370,7 @@ BOOL SGLyricsClipWriteWithFont(NSURL *file, CGImageRef backdrop, CGImageRef cove
                                  NSString *translation, NSString *next, CGSize size, SGLyricsClipStyle style,
                                  SGLyricsClipLayout layout, SGLyricsClipTextSize textSize, SGLyricsClipFont face, BOOL (^current)(void)) {
     return publishClip(file, ^BOOL(NSURL *partial) {
-        return writeLayoutPartial(partial, backdrop, cover, previous, line, translation, next, size, style, layout, textSize, face, kFPS, current);
+        return writeLayoutPartial(partial, backdrop, cover, previous, line, translation, next, size, style, layout, textSize, face, kFPS, kLoopSeconds, nil, current);
     });
 }
 
@@ -366,7 +378,17 @@ BOOL SGLyricsClipWriteBackdrop(NSURL *file, CGImageRef backdrop, CGSize size, in
     if (!backdrop || fps <= 0) return NO;
     return publishClip(file, ^BOOL(NSURL *partial) {
         return writeLayoutPartial(partial, backdrop, NULL, nil, nil, nil, nil, size, SGLyricsClipAnimated,
-                                  SGLyricsClipLeft, SGLyricsClipTextMedium, (SGLyricsClipFont){0}, fps, current);
+                                  SGLyricsClipLeft, SGLyricsClipTextMedium, (SGLyricsClipFont){0}, fps, kLoopSeconds, nil, current);
+    });
+}
+
+BOOL SGLyricsClipWriteTimedCard(NSURL *file, CGImageRef card, int32_t seconds, SGLyricsCardOverlay draw,
+                                BOOL (^current)(void)) {
+    if (!card || !draw || seconds < 1 || seconds > 8) return NO;
+    CGSize size = CGSizeMake(CGImageGetWidth(card), CGImageGetHeight(card));
+    return publishClip(file, ^BOOL(NSURL *partial) {
+        return writeLayoutPartial(partial, card, NULL, nil, nil, nil, nil, size, SGLyricsClipAnimated,
+                                  SGLyricsClipLeft, SGLyricsClipTextMedium, (SGLyricsClipFont){0}, 18, seconds, draw, current);
     });
 }
 

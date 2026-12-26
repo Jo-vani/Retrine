@@ -44,8 +44,9 @@ static FixtureFiles *filesPicker;
 #define UIDocumentPickerViewController FixtureFiles
 #define SGTopController() ((UIViewController *)nil)
 #import "Shared/ShaderPort/SGPortImport.m"
-#undef SGTopController
 #undef UIDocumentPickerViewController
+#import "Shared/ShaderPort/SGSceneVideo.m"
+#undef SGTopController
 NSData *CloverDraftPackage(NSData *zip, NSString **problem) { HARNESS_FAIL(@"unexpected draft"); }
 NSURL *SGDataRoot(NSSearchPathDirectory directory) { return root; }
 NSString *SGL(NSString *key, NSString *english) { return english; }
@@ -155,14 +156,24 @@ static void checkPack(NSString *path) {
         withDestinationURL:[NSURL fileURLWithPath:path] error:nil]);
     checkColdPicks();
     NSMutableSet *images = [NSMutableSet set];
+    NSUInteger visualisers = 0, bars = 0;
     for (SGPortShader *shader in SGShaderPortLibrary()) {
         if (shader.problem) HARNESS_FAIL(@"%@: %@", shader.name, shader.problem);
         if (shader.builtInPrism) continue;
         if (shader.spot == SGShaderPortSpotTabBar) {
             HARNESS_CHECK(shader.plates && shader.params.count);
+            if (shader.bundledTabEffect) bars++;
             continue;
         }
-        if ([shader.identifier isEqual:@"builtin:lyrics"]) {
+        if (shader.bundledLyricVisualiser) {
+            SGPortRenderer *renderer = [[SGPortRenderer alloc] initWithShader:shader];
+            if (renderer.problem) HARNESS_FAIL(@"%@ pipeline: %@",shader.name,renderer.problem);
+            HARNESS_CHECK(shader.backgroundPass && shader.linePass && renderer.wantsSound);
+            HARNESS_CHECK(renderer.wantsWave == [shader.name isEqual:@"Trace"]);
+            HARNESS_CHECK(renderer.wantsSpectrum != renderer.wantsWave);
+            visualisers++;
+        }
+        if ([shader.identifier hasPrefix:@"builtin:"] && shader.spot == SGShaderPortSpotLockScreen) {
             HARNESS_CHECK(shader.lockStyle);
             continue;
         }
@@ -180,8 +191,9 @@ static void checkPack(NSString *path) {
         }
     }
     HARNESS_CHECK(SGShaderPortShadersForSpot(SGShaderPortSpotPlayer).count == 164);
-    HARNESS_CHECK(SGShaderPortShadersForSpot(SGShaderPortSpotLyrics).count == 37);
-    HARNESS_CHECK(SGShaderPortShadersForSpot(SGShaderPortSpotLockScreen).count == 29);
+    HARNESS_CHECK(visualisers == 3 && bars == 5);
+    HARNESS_CHECK(SGShaderPortShadersForSpot(SGShaderPortSpotLyrics).count == 40);
+    HARNESS_CHECK(SGShaderPortShadersForSpot(SGShaderPortSpotLockScreen).count == 33);
     HARNESS_CHECK(images.count == 12 && SGShaderPortFontFiles().count == 46);
     NSLog(@"Bundled pack: 163 Player, 36 Lyrics, 27 Lock Screen, 12 images, 46 fonts");
     HARNESS_CHECK([NSFileManager.defaultManager removeItemAtURL:pack error:nil]);
@@ -291,6 +303,70 @@ static NSURL *clipFor(SGPortShader *shader, SGShaderPortFeed *feed, BOOL allowRe
     return result;
 }
 
+@interface MovieFixture : SGScenePicker
+@property (atomic) NSNumber *saved;
+@end
+@implementation MovieFixture
+- (void)finish:(BOOL)ok { self.saved = @(ok); }
+@end
+
+static BOOL pickSceneCopy(SGPortShader *scene, NSURL *file) {
+    MovieFixture *picker = [MovieFixture new];
+    picker.shader = scene;
+    FixtureFiles *files = [FixtureFiles new];
+    [picker documentPicker:(id)files didPickDocumentsAtURLs:@[file]];
+    HARNESS_AWAIT(picker.saved);
+    HARNESS_CHECK(![NSFileManager.defaultManager fileExistsAtPath:file.path]);
+    return picker.saved.boolValue;
+}
+
+static void checkSceneMovie(NSURL *source) {
+    SGPortShader *scene = [SGPortShader new];
+    scene.spot = SGShaderPortSpotPlayer;
+    scene.manifest = @{@"sceneClip":@YES};
+    scene.identifier = @"workshop:local";
+    HARNESS_CHECK(!scene.usesSceneVideo);
+    scene.workshop = YES;
+    HARNESS_CHECK(scene.usesSceneVideo && !SGPortSceneVideoURL(scene));
+    NSURL *file = [root URLByAppendingPathComponent:@"replacement.mp4"];
+    HARNESS_CHECK([NSFileManager.defaultManager copyItemAtURL:source toURL:file error:nil]);
+    HARNESS_CHECK(pickSceneCopy(scene,file));
+    NSURL *movie = SGPortSceneVideoURL(scene);
+    HARNESS_CHECK(movie && [movie.path hasPrefix:root.path]);
+    AVURLAsset *exported = [AVURLAsset URLAssetWithURL:movie options:nil];
+    HARNESS_CHECK(![exported tracksWithMediaType:AVMediaTypeAudio].count);
+    HARNESS_CHECK([exported tracksWithMediaType:AVMediaTypeVideo].count == 1 && exported.playable);
+    AVMutableComposition *rotated = [AVMutableComposition composition];
+    AVMutableCompositionTrack *track = [rotated addMutableTrackWithMediaType:AVMediaTypeVideo preferredTrackID:kCMPersistentTrackID_Invalid];
+    AVAssetTrack *video = [exported tracksWithMediaType:AVMediaTypeVideo].firstObject;
+    CMTimeRange excerpt = CMTimeRangeMake(video.timeRange.start, CMTimeMake(2,1));
+    HARNESS_CHECK([track insertTimeRange:excerpt ofTrack:video atTime:kCMTimeZero error:nil]);
+    track.preferredTransform = CGAffineTransformMake(0,1,-1,0,video.naturalSize.height,0);
+    AVAssetExportSession *session = [[AVAssetExportSession alloc] initWithAsset:rotated presetName:AVAssetExportPresetPassthrough];
+    file = [root URLByAppendingPathComponent:@"rotated.mp4"];
+    session.outputURL = file;
+    session.outputFileType = AVFileTypeMPEG4;
+    __block BOOL ready = NO;
+    [session exportAsynchronouslyWithCompletionHandler:^{ dispatch_async(dispatch_get_main_queue(), ^{ ready = YES; }); }];
+    HARNESS_AWAIT(ready);
+    HARNESS_CHECK(session.status == AVAssetExportSessionStatusCompleted);
+    AVAssetTrack *input = [[AVURLAsset URLAssetWithURL:file options:nil] tracksWithMediaType:AVMediaTypeVideo].firstObject;
+    HARNESS_CHECK(!CGAffineTransformIsIdentity(input.preferredTransform));
+    HARNESS_CHECK(pickSceneCopy(scene,file));
+    AVURLAsset *replacement = [AVURLAsset URLAssetWithURL:movie options:nil];
+    AVAssetTrack *result = [replacement tracksWithMediaType:AVMediaTypeVideo].firstObject;
+    HARNESS_CHECK(replacement.playable && CMTimeGetSeconds(replacement.duration) == 2);
+    HARNESS_CHECK(result && CGAffineTransformIsIdentity(result.preferredTransform));
+    NSData *original = [NSData dataWithContentsOfURL:movie];
+    HARNESS_CHECK([NSData.data writeToURL:file atomically:YES]);
+    HARNESS_CHECK(!pickSceneCopy(scene,file));
+    HARNESS_CHECK([@"broken" writeToURL:file atomically:YES encoding:NSUTF8StringEncoding error:nil]);
+    HARNESS_CHECK(!pickSceneCopy(scene,file));
+    HARNESS_CHECK([original isEqual:[NSData dataWithContentsOfURL:movie]]);
+    SGPortRemoveSceneVideo(scene);
+    HARNESS_CHECK(!SGPortSceneVideoURL(scene));
+}
+
 static void checkRailImport(void) {
     SGShaderPortSpot spot = SGShaderPortSpotTabBar;
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
@@ -337,7 +413,7 @@ static void checkRailImport(void) {
     HARNESS_CHECK(![[SGShaderPortShadersForSpot(SGShaderPortSpotPlayer) valueForKey:@"identifier"] containsObject:@"Window"]);
     SGShaderPortSetPick(spot,nil);
     for (SGPortShader *shader in SGShaderPortShadersForSpot(spot)) {
-        if (![shader.identifier hasPrefix:@"builtin:rail."]) continue;
+        if (![shader.identifier hasPrefix:@"builtin:rail."] && !shader.bundledTabEffect) continue;
         SGPortRenderer *r = [[SGPortRenderer alloc] initWithShader:shader];
         if (r.problem) HARNESS_FAIL(@"%@ pipeline: %@",shader.name,r.problem);
         MTLTextureDescriptor *d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm width:128 height:32 mipmapped:NO];
@@ -347,6 +423,17 @@ static void checkRailImport(void) {
         for (int i=0;i<3;i++) if (shader.plates & (1<<i)) {
             SGPortFrame frame = {.size={128,32},.scale=1,.bass=.8,
                 .rail={.rect={0,0,128,32},.plane=i,.fold=.5,.selection={1,2,.4,.6},.press={64,16,1,.1}}};
+            if (shader.bundledTabEffect) {
+                SGShaderPortFeed *palette = [SGShaderPortFeed new];
+                palette.barPrimary = UIColor.redColor;
+                palette.barSecondary = UIColor.blueColor;
+                [r takeFeed:palette];
+                r.backdrop = [r.device newTextureWithDescriptor:d];
+                frame.miniRect = (simd_float4){0,40,128,32};
+                frame.barHits = (simd_float4){.75,.6,.45,0};
+                frame.rail.corners.x = frame.miniRadius = 16;
+                frame.beat = .8;
+            }
             id<MTLCommandBuffer> cmd = [r draw:frame into:target opaque:NO];
             [cmd commit]; [cmd waitUntilCompleted];
             HARNESS_CHECK(cmd.status == MTLCommandBufferStatusCompleted);
@@ -355,6 +442,20 @@ static void checkRailImport(void) {
             BOOL lit = NO;
             for (int p=0;p<128*32;p++) lit |= pixels[p] != 0;
             HARNESS_CHECK(lit);
+            if (shader.bundledTabEffect) {
+                uint32_t mini[128*32];
+                [r.backdrop getBytes:mini bytesPerRow:128*4 fromRegion:MTLRegionMake2D(0,0,128,32) mipmapLevel:0];
+                if (!memcmp(mini,pixels,sizeof mini))
+                    HARNESS_FAIL(@"%@ drew identical glass viewports (center 0x%08x)", shader.name, mini[16*128+64]);
+                BOOL visible = NO;
+                for (int p=0;p<128*32;p++) visible |= mini[p] != 0;
+                HARNESS_CHECK(visible);
+                r.backdrop = nil;
+                frame.miniRect = (simd_float4){0};
+                cmd = [r draw:frame into:target opaque:NO];
+                [cmd commit]; [cmd waitUntilCompleted];
+                HARNESS_CHECK(cmd.status == MTLCommandBufferStatusCompleted);
+            }
             if ([shader.identifier isEqual:@"builtin:rail.beads"]) {
                 // The native selection lens punches out the middle 52 pixels of this 32-pixel-high glass.
                 frame.rail.selection = (simd_float4){0,1,2,.5};
@@ -549,9 +650,15 @@ static void checkZip(void) {
 }
 
 int main(int argc, char **argv) { @autoreleasepool {
-    if (argc != 4) return 2;
+    if (argc != 6) return 2;
     root = [NSURL fileURLWithPath:@(argv[1]) isDirectory:YES];
     @autoreleasepool {
+        NSURL *bundle = makeFolder(root, @"Retrine.bundle");
+        for (int i=4; i<argc; i++) {
+            NSURL *source = [NSURL fileURLWithPath:@(argv[i]) isDirectory:YES];
+            HARNESS_CHECK([NSFileManager.defaultManager createSymbolicLinkAtURL:[bundle URLByAppendingPathComponent:source.lastPathComponent]
+                withDestinationURL:source error:nil]);
+        }
         checkPack(@(argv[3]));
         checkRoots();
         checkCardImport();
@@ -595,6 +702,7 @@ int main(int argc, char **argv) { @autoreleasepool {
     HARNESS_CHECK([shader.imageFiles[@0] isEqual:asset]);
     HARNESS_CHECK(![manager fileExistsAtPath:SGMotionMadeFile(@"fresh").URLByDeletingLastPathComponent.path]);
     NSURL *leased = clipFor(shader, feed, YES);
+    checkSceneMovie(leased);
     SGShaderPortSetPick(SGShaderPortSpotLockScreen, @"builtin:prism");
     SGPortShader *loop = SGShaderPortPick(SGShaderPortSpotLockScreen);
     dispatch_block_t checkTransient = ^{

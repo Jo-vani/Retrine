@@ -21,6 +21,7 @@
 #define SGKeyShaderPortHDR @"spotifyglass.shaderport.hdr"
 #define SGKeyShaderPortAmbience @"spotifyglass.shaderport.ambience"
 #define SGKeyShaderPortHeatOverride @"spotifyglass.shaderport.heatOverride"
+#define SGKeyShaderPortCardTrace @"spotifyglass.shaderport.cardTrace"
 
 typedef NS_ENUM(NSInteger, SGShaderPortSpot) {
     SGShaderPortSpotPlayer = 0,
@@ -65,6 +66,9 @@ void SGShaderPortChanged(void);
 @property (nonatomic, copy) NSDictionary *manifest;
 @property (nonatomic, copy) NSDictionary *lockStyle;
 @property (nonatomic) BOOL builtInPrism;
+@property (nonatomic) BOOL bundledLyricVisualiser, bundledTabEffect;
+@property (nonatomic, readonly) BOOL pairedBar;
+@property (nonatomic, readonly) BOOL usesSceneVideo;
 @property (nonatomic) BOOL workshop;
 @property (nonatomic, copy) NSDictionary<NSNumber *, NSURL *> *imageFiles;
 @property (nonatomic) BOOL linePass, backgroundPass;
@@ -80,6 +84,7 @@ void SGShaderPortChanged(void);
 @interface SGShaderPortFeed : NSObject
 @property (nonatomic, strong) UIColor *accent;      // nil: the engine's neutral
 @property (nonatomic, strong) UIColor *color0, *color1, *color2;
+@property (nonatomic, strong) UIColor *barPrimary, *barSecondary;
 @property (nonatomic, strong) UIImage *artwork;
 @property (nonatomic, copy) NSString *trackURI;
 @property (nonatomic, copy) NSString *artworkID;
@@ -90,6 +95,10 @@ void SGShaderPortChanged(void);
 @end
 
 BOOL SGShaderPortOn(void);
+NSURL *SGPortSceneVideoURL(SGPortShader *shader);
+void SGPortChooseSceneVideo(SGPortShader *shader);
+void SGPortRemoveSceneVideo(SGPortShader *shader);
+extern NSNotificationName const SGPortSceneVideoChanged;
 SGPortShader *SGShaderPortTabAmbience(void);
 SGPortShader *SGShaderPortLockPick(void);
 BOOL SGShaderPortNeedsLockLyrics(void);

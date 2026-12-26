@@ -319,6 +319,14 @@ int main(int argc, char **argv) {
         [distinct addObject:pixels(render(custom(@{},cover,NO),@"plain",cue(@"HELLO",nil,nil),nil))];
         customTests([NSURL fileURLWithPath:@(argv[2]) isDirectory:YES],cover,distinct);
         check(distinct.count==30,@"bundled cards, Plain and two imported styles");
+        for (NSString *edition in @[@"Newspaper",@"Messages",@"Duotone"]) {
+            SGPortCardDrawing *drawing = custom(@{@"edition":edition},cover,NO);
+            NSData *base = pixels(render(drawing,@"edition",standard,nil));
+            check(![distinct containsObject:base],@"distinct built-in edition");
+            [distinct addObject:base];
+            check(![base isEqual:pixels(render(drawing,@"changed",changedTranslation,nil))],@"edition follows translations");
+            check(![base isEqual:pixels(render(drawing,@"blank",nil,nil))],@"text-free edition for timed words");
+        }
         if (sheet) {
             CGImageRef sheetImage = CGBitmapContextCreateImage(sheet);
             CGImageDestinationRef dest = CGImageDestinationCreateWithURL((__bridge CFURLRef)[NSURL fileURLWithPath:@(argv[3])],

@@ -79,6 +79,25 @@
 "bulk.title" = "Масовий переклад текстів пісень";
 
 "clover.card.interlude" = "Інтерлюдія";
+"settings.clover.match" = "Як у програвачі";
+"settings.clover.duotone" = "Два тони";
+"settings.clover.newspaper" = "Газета";
+"settings.clover.trace" = "Підсвічувати слова під час співу";
+"settings.clover.trace_note" = "Стежте за текстом слово за словом на картках «Повідомлення», «Два тони» й «Газета».";
+"settings.clover.video" = "Вибрати відео для сцени";
+"settings.clover.video_hint" = "Відео з програми «Файли» тривалістю до 30 секунд повторюватиметься без звуку. Воно зберігається лише на цьому пристрої.";
+"settings.clover.video_remove" = "Вилучити відео зі сцени";
+"settings.clover.video_error" = "Не вдалося зберегти відео. Виберіть придатний для відтворення файл MP4 або MOV тривалістю до 30 секунд і розміром до 100 МБ.";
+"settings.clover.cover_tint" = "Відтінок обкладинки";
+"settings.clover.drift" = "Швидкість руху";
+"settings.clover.orbit" = "Колір орбіти";
+"settings.clover.bounce" = "Висота стрибка";
+"settings.clover.ripple" = "Відтінок хвиль";
+"settings.clover.beat" = "Реакція на ритм";
+"settings.clover.highlight" = "Відблиск";
+"settings.clover.width" = "Ширина променя";
+"settings.clover.line" = "Колір лінії";
+"settings.clover.height" = "Висота хвилі";
 "clover.card.line" = "РЯДОК";
 "clover.card.next" = "ДАЛІ  %@";
 "clover.card.play" = "▶ ВІДТВОРИТИ";

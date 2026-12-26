@@ -1246,6 +1246,26 @@
 "settings.background.mode.subtitle" = "Used when moving artwork is unavailable.";
 "settings.background.mode.title" = "Background";
 
+"settings.clover.beat" = "Beat response";
+"settings.clover.bounce" = "Bounce";
+"settings.clover.cover_tint" = "Cover tint";
+"settings.clover.drift" = "Drift speed";
+"settings.clover.duotone" = "Duotone";
+"settings.clover.height" = "Wave height";
+"settings.clover.highlight" = "Highlight";
+"settings.clover.line" = "Line color";
+"settings.clover.match" = "Match Player";
+"settings.clover.newspaper" = "Newspaper";
+"settings.clover.orbit" = "Orbit color";
+"settings.clover.ripple" = "Ripple tint";
+"settings.clover.trace" = "Highlight sung words";
+"settings.clover.trace_note" = "Follow the words on Messages, Duotone and Newspaper cards.";
+"settings.clover.video" = "Choose scene video";
+"settings.clover.video_error" = "Couldn’t save the clip. Choose a playable MP4 or MOV up to 30 seconds and 100 MB.";
+"settings.clover.video_hint" = "Loop a silent clip from Files, up to 30 seconds. It stays on this device.";
+"settings.clover.video_remove" = "Remove scene video";
+"settings.clover.width" = "Beam width";
+
 "settings.common.new" = "New";
 
 "settings.community.beta_help" = "Questions, setup help, and beta news";

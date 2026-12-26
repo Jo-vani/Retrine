@@ -2,6 +2,46 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stdint.h>
+#include <math.h>
+
+typedef struct {
+    long positionMs;
+    double sampledAt, rate;
+} SGPortCueClock;
+
+static inline bool SGPortCueMoved(SGPortCueClock clock, double now, long positionMs) {
+    if (clock.positionMs < 0 || positionMs < 0) return (clock.positionMs < 0) != (positionMs < 0);
+    if (!clock.rate) return clock.positionMs != positionMs;
+    double expected = clock.positionMs + (now - clock.sampledAt) * clock.rate * 1000.;
+    return fabs(positionMs - expected) >= 50.;
+}
+
+static inline long SGPortTraceEnd(long wordEnd, long nextLead) {
+    long tail = wordEnd + 240;
+    return nextLead >= 0 && nextLead < tail ? nextLead : tail;
+}
+
+static inline double SGPortTraceProgress(double ms, double start, double end) {
+    if (ms <= start || end <= start) return 0;
+    return ms >= end ? 1 : (ms - start) / (end - start);
+}
+
+static inline long SGPortTraceSliceEnd(long start, long end, long position, double rate) {
+    if (position < start || position >= end || !isfinite(rate) || rate <= 0) return -1;
+    int64_t length = end - start;
+    if (length <= 7500. * rate) return end;
+    if (7500. * rate < 1) return -1;
+    int64_t slices = 1 + (length - 1) / (int64_t)(7500. * rate);
+    int64_t next = 1 + (position - start) * slices / length;
+    return start + (long)((next * length + slices - 1) / slices);
+}
+
+static inline bool SGPortTraceFresh(SGPortCueClock clock, double now, long endMs) {
+    double age = now - clock.sampledAt;
+    if (!isfinite(clock.rate) || clock.rate <= 0 || !(age >= 0 && age <= .55)) return false;
+    return (endMs - clock.positionMs) / (1000. * clock.rate) - age >= .85;
+}
 
 typedef struct {
     bool resting;

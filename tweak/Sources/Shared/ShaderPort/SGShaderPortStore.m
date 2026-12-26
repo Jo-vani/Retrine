@@ -12,6 +12,14 @@
 @implementation SGPortShaderParam
 @end
 @implementation SGPortShader
+- (BOOL)pairedBar {
+    return self.spot == SGShaderPortSpotTabBar && (self.bundledTabEffect || self.builtInPrism);
+}
+
+- (BOOL)usesSceneVideo {
+    return self.spot == SGShaderPortSpotPlayer && self.workshop && [self.manifest[@"sceneClip"] isEqual:@YES];
+}
+
 - (NSString *)source {
     return _workshop ? SGPortContractSource(_source, NO) : _source;
 }
@@ -66,8 +74,17 @@ NSString *SGShaderPortFileName(SGPortShader *shader, NSString *original) {
 }
 
 SGPortShader *SGShaderPortLockPick(void) {
-    if (@available(iOS 26.0, *))
-        return SGShaderPortOn() ? SGShaderPortPick(SGShaderPortSpotLockScreen) : nil;
+    if (@available(iOS 26.0, *)) {
+        SGPortShader *pick = SGShaderPortOn() ? SGShaderPortPick(SGShaderPortSpotLockScreen) : nil;
+        if (![pick.identifier isEqual:@"builtin:match"]) return pick;
+        SGPortShader *player = SGShaderPortPick(SGShaderPortSpotPlayer);
+        NSArray *cards = SGShaderPortShadersForSpot(SGShaderPortSpotLockScreen);
+        for (SGPortShader *card in cards)
+            if (!card.problem && ([card.identifier isEqual:player.identifier] ||
+                (card.lockStyle && [card.name isEqual:player.name]))) return card;
+        for (SGPortShader *card in cards)
+            if ([card.identifier isEqual:@"builtin:lyrics"]) return card;
+    }
     return nil;
 }
 
@@ -96,9 +113,8 @@ NSString *SGShaderPortImportDir(void) {
     return dir;
 }
 
-static NSArray<NSURL *> *shaderRoots(void) {
+static NSArray<NSURL *> *shaderRoots(NSURL *resources) {
     NSMutableOrderedSet *roots = [NSMutableOrderedSet orderedSet];
-    NSURL *resources = SGResourceBundle().resourceURL;
     NSURL *app = NSBundle.mainBundle.resourceURL;
     NSArray *names = @[legacyFolder, currentFolder];
     for (NSString *name in names) {
@@ -111,7 +127,7 @@ static NSArray<NSURL *> *shaderRoots(void) {
 
 NSArray<NSURL *> *SGShaderPortFontFolders(void) {
     NSMutableArray *folders = [NSMutableArray array];
-    for (NSURL *root in shaderRoots().reverseObjectEnumerator)
+    for (NSURL *root in shaderRoots(SGResourceBundle().resourceURL).reverseObjectEnumerator)
         [folders addObject:[root URLByAppendingPathComponent:@"Fonts" isDirectory:YES]];
     return folders;
 }
@@ -207,11 +223,12 @@ static void addImageFolders(NSMutableOrderedSet<NSURL *> *folders, NSURL *base, 
     [folders addObject:base];
 }
 
-SGPortShader *SGShaderPortRead(NSURL *url, SGShaderPortSpot folderSpot) {
+static SGPortShader *readShader(NSURL *url, SGShaderPortSpot folderSpot, NSString *visualiser, NSString *tabHeader) {
     NSError *error = nil;
-    BOOL package = [url.pathExtension.lowercaseString isEqual:@"json"];
-    NSString *source = package ? nil : [NSString stringWithContentsOfURL:url encoding:NSUTF8StringEncoding error:&error];
+    BOOL package = !visualiser && [url.pathExtension.lowercaseString isEqual:@"json"];
+    NSString *source = visualiser ?: (package ? nil : [NSString stringWithContentsOfURL:url encoding:NSUTF8StringEncoding error:&error]);
     NSString *stem = url.lastPathComponent.stringByDeletingPathExtension;
+    if (tabHeader && source.length) source = [tabHeader stringByAppendingString:source];
     if (!package && source.length == 0) {
         SGPortShader *broken = [[SGPortShader alloc] init];
         broken.identifier = stem;
@@ -222,10 +239,12 @@ SGPortShader *SGShaderPortRead(NSURL *url, SGShaderPortSpot folderSpot) {
     }
 
     SGPortShader *shader = [[SGPortShader alloc] init];
-    shader.identifier = stem;
+    shader.identifier = visualiser ? [@"retrine.lyrics." stringByAppendingString:stem.lowercaseString] : stem;
     shader.name = stem;
     shader.spot = folderSpot;
     shader.source = source;
+    shader.bundledLyricVisualiser = visualiser != nil;
+    shader.bundledTabEffect = tabHeader != nil;
 
     // The sidecar, next to the file: <stem>.json. It is JSON, so it has to go through
     // NSJSONSerialization — dictionaryWithContentsOfURL: is a property-list reader and returns nil.
@@ -290,6 +309,26 @@ SGPortShader *SGShaderPortRead(NSURL *url, SGShaderPortSpot folderSpot) {
     }
     if (shader.linePass) shader.spot = SGShaderPortSpotLyrics;
     if ([meta[@"params"] isKindOfClass:NSArray.class]) shader.params = paramsFromArray(meta[@"params"], shader);
+    if (visualiser || tabHeader) {
+        NSDictionary *labels = @{
+            @"Accent":SGL(@"settings.appearance.accent.header", @"Accent"),
+            @"Brightness":SGL(@"settings.player.fluid.brightness", @"Brightness"),
+            @"Response":SGL(@"settings.audioeffects.response.title", @"Response"),
+            @"Visualizer":SGL(@"settings.player.background.visualizer", @"Visualizer"),
+            @"Glow":SGL(@"settings.lyricslook.glow.title", @"Glow"),
+            @"Cover tint":SGL(@"settings.clover.cover_tint", @"Cover tint"),
+            @"Drift speed":SGL(@"settings.clover.drift", @"Drift speed"),
+            @"Orbit color":SGL(@"settings.clover.orbit", @"Orbit color"),
+            @"Bounce":SGL(@"settings.clover.bounce", @"Bounce"),
+            @"Ripple tint":SGL(@"settings.clover.ripple", @"Ripple tint"),
+            @"Beat response":SGL(@"settings.clover.beat", @"Beat response"),
+            @"Highlight":SGL(@"settings.clover.highlight", @"Highlight"),
+            @"Beam width":SGL(@"settings.clover.width", @"Beam width"),
+            @"Line color":SGL(@"settings.clover.line", @"Line color"),
+            @"Wave height":SGL(@"settings.clover.height", @"Wave height")
+        };
+        for (SGPortShaderParam *param in shader.params) param.label = labels[param.label] ?: param.label;
+    }
     if (shader.spot == SGShaderPortSpotTabBar) {
         NSString *code = [source stringByReplacingOccurrencesOfString:@"//[^\\n]*|/\\*(?s:.*?)\\*/" withString:@" "
             options:NSRegularExpressionSearch range:NSMakeRange(0,source.length)];
@@ -358,6 +397,10 @@ SGPortShader *SGShaderPortRead(NSURL *url, SGShaderPortSpot folderSpot) {
     return shader;
 }
 
+SGPortShader *SGShaderPortRead(NSURL *url, SGShaderPortSpot folderSpot) {
+    return readShader(url, folderSpot, nil, nil);
+}
+
 // A visible, six-second loop in each picker, even on a fresh install with no Documents yet.
 // The same source tests the clock and reflected aspect on a phone, bar or 3:4 movie.
 static SGPortShader *prism(SGShaderPortSpot spot) {
@@ -371,7 +414,7 @@ static SGPortShader *prism(SGShaderPortSpot spot) {
     shader.source =
         @"#include <metal_stdlib>\n"
          "using namespace metal;\n"
-         "struct Uniforms { float time, aspect, bass; };\n"
+         "struct Uniforms { float time, aspect, bass; float4 miniUV, barViewport; };\n"
          "struct Out { float4 position [[position]]; float2 uv; };\n"
          "vertex Out port_vertex(uint i [[vertex_id]]) {\n"
          "    float2 p = float2((i << 1) & 2, i & 2);\n"
@@ -379,9 +422,10 @@ static SGPortShader *prism(SGShaderPortSpot spot) {
          "}\n"
          "fragment float4 port_fragment(Out in [[stage_in]], constant Uniforms &u [[buffer(0)]]) {\n"
          "    float t = u.time * 1.04719755;\n"
-         "    float x = in.uv.x * clamp(u.aspect, 0.8, 2.0);\n"
+         "    float2 uv = u.barViewport.z == 1 ? u.miniUV.xy + in.uv * u.miniUV.zw : in.uv;\n"
+         "    float x = uv.x * clamp(u.aspect, 0.8, 2.0);\n"
          "    float wave = 0.5 + 0.25 * sin(4*x + t) + 0.12 * cos(7*x - t);\n"
-         "    float glow = exp(-5.0 * abs(in.uv.y - wave));\n"
+         "    float glow = exp(-5.0 * abs(uv.y - wave));\n"
          "    float3 ink = mix(float3(0.06,0.82,1), float3(0.92,0.12,0.85), 0.5 + 0.5*cos(3*x-t));\n"
          "    return float4(ink * (0.12 + glow * (0.42 + u.bass * 0.12)), 0.72);\n"
          "}\n";
@@ -453,6 +497,15 @@ static void collect(NSURL *folder, BOOL root, NSMutableDictionary *byID) {
     }
 }
 
+static SGPortShader *nativeCard(NSString *identifier, NSString *title) {
+    SGPortShader *card = [SGPortShader new];
+    card.name = title;
+    card.identifier = [@"builtin:" stringByAppendingString:identifier];
+    card.spot = SGShaderPortSpotLockScreen;
+    card.lockStyle = @{@"edition":identifier};
+    return card;
+}
+
 static NSArray<SGPortShader *> *builtins(void) {
     static NSArray *shaders;
     static dispatch_once_t once;
@@ -478,7 +531,11 @@ static NSArray<SGPortShader *> *builtins(void) {
                         @"float sweep=mix(-.3f,1.3f,smoothstep(0.f,.8f,s.z));"
                          "float d=q.x+.16*(q.y-.5); ink=float3(1);"
                          "float light=exp(-abs(d-sweep)*18)+exp(-abs(d-u.railFold)*10)*4*u.railFold*(1-u.railFold);"),
-                    prism(SGShaderPortSpotLyrics), prism(SGShaderPortSpotLockScreen), card];
+                    prism(SGShaderPortSpotLyrics), prism(SGShaderPortSpotLockScreen), card,
+                    nativeCard(@"match", SGL(@"settings.clover.match", @"Match Player")),
+                    nativeCard(@"Messages", SGL(@"settings.lockscreen.lyrics_layout.choice.messages", @"Messages")),
+                    nativeCard(@"Duotone", SGL(@"settings.clover.duotone", @"Duotone")),
+                    nativeCard(@"Newspaper", SGL(@"settings.clover.newspaper", @"Newspaper"))];
     });
     return shaders;
 }
@@ -490,7 +547,25 @@ NSString *SGShaderPortLogName(SGPortShader *shader) {
 static NSArray<SGPortShader *> *scan(void) {
     NSMutableDictionary *byID = [NSMutableDictionary dictionary];
     SGShaderPortImportDir();
-    for (NSURL *folder in shaderRoots()) collect(folder, YES, byID);
+    NSURL *resources = SGResourceBundle().resourceURL;
+    for (NSURL *folder in shaderRoots(resources)) collect(folder, YES, byID);
+    NSURL *lyrics = [resources URLByAppendingPathComponent:@"CloverLyrics"];
+    NSString *source = lyrics ? [NSString stringWithContentsOfURL:[lyrics URLByAppendingPathComponent:@"Visualiser.metal"]
+        encoding:NSUTF8StringEncoding error:nil] : nil;
+    if (source.length) for (NSString *name in @[@"Trace", @"Levels", @"Iris"]) {
+        NSURL *url = [lyrics URLByAppendingPathComponent:[name stringByAppendingPathExtension:@"json"]];
+        NSString *msl = [NSString stringWithFormat:@"#define %@ 1\n%@", name, source];
+        SGPortShader *shader = readShader(url, SGShaderPortSpotLyrics, msl, nil);
+        byID[[NSString stringWithFormat:@"%ld:%@", (long)shader.spot, shader.identifier]] = shader;
+    }
+    NSURL *tabs = [resources URLByAppendingPathComponent:@"TabBarEffects"];
+    NSString *header = tabs ? [NSString stringWithContentsOfURL:[tabs URLByAppendingPathComponent:@"Rail.metalh"]
+        encoding:NSUTF8StringEncoding error:nil] : nil;
+    if (header.length) for (NSString *effect in @[@"metaballs", @"orbit", @"ripple", @"sheen", @"waveform"]) {
+        NSURL *url = [tabs URLByAppendingPathComponent:[NSString stringWithFormat:@"retrine.tab.%@.metal",effect]];
+        SGPortShader *shader = readShader(url, SGShaderPortSpotTabBar, nil, header);
+        byID[[NSString stringWithFormat:@"%ld:%@", (long)shader.spot, shader.identifier]] = shader;
+    }
     NSMutableArray<SGPortShader *> *library = [byID.allValues mutableCopy];
     [library sortUsingComparator:^NSComparisonResult(SGPortShader *a, SGPortShader *b) {
         return [a.name localizedStandardCompare:b.name];

@@ -24,6 +24,7 @@
 #import "Redesigned/Player/Player.h"
 #if SG_CLOVER
 #import "Shared/ShaderPort/SGPortHost.h"
+#import "Shared/ShaderPort/SGPortLyricMotion.h"
 #import "Redesigned/Kit/SGRField.h"
 #import "Redesigned/ShaderPort/SGRShaderAtlas.inc"
 @interface SGRKaraokeView () <SGPortLyricsHost>

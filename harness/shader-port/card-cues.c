@@ -1,6 +1,7 @@
 // Portions adapted from SpyGdev/Clover, commit c259ed9d9b3ccd7a41011f5e074bc5ec5693838c (GPL-3.0).
 #include "../../tweak/Sources/Shared/ShaderPort/SGPortCue.h"
 #include <stdlib.h>
+#include <assert.h>
 #include <stdio.h>
 
 static void check(SGPortCue cue, bool resting, long delayMs) {
@@ -34,6 +35,15 @@ int main(void) {
     // One transition to the outro, then no timer.
     check(SGPortCueAt(10001, true, 12000, false, 0, 4000), false, 6000);
     check(SGPortCueAt(16001, true, 12000, false, 0, 4000), true, -1);
+    assert(SGPortTraceEnd(3000, 3000) == 3000);
+    assert(SGPortTraceEnd(3000, 3100) == 3100);
+    assert(SGPortTraceEnd(3000, -1) == 3240);
+    assert(SGPortTraceSliceEnd(0,6000,0,.5)==3000);
+    assert(SGPortTraceSliceEnd(0,6000,3000,.5)==6000);
+    assert(SGPortTraceSliceEnd(800,8900,4850,1)==8900);
+    assert(SGPortTraceSliceEnd(800,8900,4849,1)==4850);
+    assert(SGPortTraceSliceEnd(0,6000,6000,1)==-1);
+    assert(SGPortTraceSliceEnd(1456,75576,38516,.75)==43811);
     puts("Clover card cues passed");
     return 0;
 }

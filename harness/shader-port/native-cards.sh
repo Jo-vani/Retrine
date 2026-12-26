@@ -11,5 +11,5 @@ xcrun --sdk macosx clang -std=c11 -Wall -Werror "$HERE/card-cues.c" -o "$OUT/car
 
 xcrun --sdk macosx clang -O2 -fobjc-arc -Wall -Werror -I"$SOURCE" -I"$HERE" \
     -framework Foundation -framework CoreGraphics -framework CoreText -framework ImageIO \
-    "$HERE/native-cards.m" "$SOURCE/SGPortCardDrawing.m" -o "$OUT/test"
+    "$HERE/native-cards.m" "$SOURCE/SGPortCardDrawing.m" "$SOURCE/SGPortEditions.m" -o "$OUT/test"
 "$OUT/test" "$HERE/../../tweak/CloverShaders/LockScreen" "$HERE/fixtures/cards"

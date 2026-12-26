@@ -82,6 +82,10 @@ CGImageRef SGLyricsClipFrameWithTextSize(CGImageRef backdrop, CGImageRef cover, 
                                        NSString *translation, NSString *next, CGSize size, SGLyricsClipLayout layout, SGLyricsClipTextSize textSize) CF_RETURNS_RETAINED;
 CGImageRef SGLyricsClipFrameWithFont(CGImageRef backdrop, CGImageRef cover, NSString *previous, NSString *line,
                                        NSString *translation, NSString *next, CGSize size, SGLyricsClipStyle style, SGLyricsClipLayout layout, SGLyricsClipTextSize textSize, SGLyricsClipFont face) CF_RETURNS_RETAINED;
+typedef void (^SGLyricsCardOverlay)(CGContextRef context, CGFloat phase);
+BOOL SGLyricsClipWriteTimedCard(NSURL *file, CGImageRef card, int32_t seconds, SGLyricsCardOverlay draw,
+                                BOOL (^current)(void));
+
 // Writes H.264 on a worker, replacing `file` only after completion. `current`, if supplied, is
 // checked between encoder frames; NO cancels an obsolete render without publishing it.
 BOOL SGLyricsClipWriteWithLayout(NSURL *file, CGImageRef backdrop, CGImageRef cover, NSString *previous, NSString *line,

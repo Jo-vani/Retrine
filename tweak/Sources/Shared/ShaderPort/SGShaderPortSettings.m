@@ -59,6 +59,12 @@ static void setParameter(SGShaderPortSpot spot, SGPortShaderParam *p, float valu
         if ([live.preference isEqual:p.preference]) live.value = value;
 }
 
+@interface SGPortParameterPage : SGModPage
+@end
+@implementation SGPortParameterPage
+- (void)sceneChanged:(NSNotification *)note { [self tick]; }
+@end
+
 static void fillParameters(SGShaderPortSpot spot, SGModPage *page) {
     SGPortShader *shader = SGShaderPortPick(spot);
     NSMutableArray *rows = [NSMutableArray array];
@@ -95,6 +101,17 @@ static void fillParameters(SGShaderPortSpot spot, SGModPage *page) {
             [NSNotificationCenter.defaultCenter postNotificationName:SGShaderPortDidChangeNotification object:@(spot)];
         })];
     }
+    if (shader.usesSceneVideo) {
+        [rows addObject:SGActionRow(SGL(@"settings.clover.video", @"Choose scene video"),
+            SGL(@"settings.clover.video_hint", @"Loop a silent clip from Files, up to 30 seconds. It stays on this device."),
+            ^{ SGPortChooseSceneVideo(shader); })];
+        SGModRow *remove = SGActionRow(SGL(@"settings.clover.video_remove", @"Remove scene video"), nil, ^{
+            SGPortRemoveSceneVideo(shader);
+        });
+        remove.visible = ^BOOL { return SGPortSceneVideoURL(shader) != nil; };
+        [rows addObject:remove];
+        [NSNotificationCenter.defaultCenter addObserver:page selector:@selector(sceneChanged:) name:SGPortSceneVideoChanged object:shader];
+    }
     page.title = shader.name ?: spotTitle(spot);
     NSString *intro = rows.count ? nil : SGL(@"clover.settings.no_params", @"Select a shader with adjustable parameters first.");
     NSArray *sections = rows.count ? @[SGSection(nil,rows)] : @[];
@@ -102,7 +119,7 @@ static void fillParameters(SGShaderPortSpot spot, SGModPage *page) {
 }
 
 static UIViewController *parameters(SGShaderPortSpot spot) {
-    SGModPage *page = [[SGModPage alloc] initWithTitle:spotTitle(spot) intro:nil sections:@[] footer:nil];
+    SGModPage *page = [[SGPortParameterPage alloc] initWithTitle:spotTitle(spot) intro:nil sections:@[] footer:nil];
     __weak SGModPage *pending = page;
     SGShaderPortWhenReady(^{
         SGModPage *current = pending;
@@ -173,7 +190,10 @@ static UIViewController *pickPage(SGShaderPortSpot spot) {
         SGModRow *dim = SGOptionRow(SGL(@"settings.lockscreen.dim_artwork.title", @"Dim the whole artwork"),
             SGL(@"settings.lockscreen.dim_artwork.subtitle", @"Blurs and darkens the whole artwork, moving artwork included, and floats the lyrics over it instead of shading only around them."), SGKeyLockScreenDimArtwork);
         dim.changed = ^(BOOL on) { SGShaderPortChanged(); };
-        [sections addObject:SGSection(nil, @[dim])];
+        SGModRow *trace = SGOptionRow(SGL(@"settings.clover.trace", @"Highlight sung words"),
+            SGL(@"settings.clover.trace_note", @"Follow the words on Messages, Duotone and Newspaper cards."), SGKeyShaderPortCardTrace);
+        trace.changed = dim.changed;
+        [sections addObject:SGSection(nil, @[dim, trace])];
     }
     SGModSection *choices = SGSection(nil, @[]);
     [sections addObject:choices];
@@ -283,7 +303,7 @@ NSArray<SGModSection *> *SGShaderPortSections(void) {
         NSArray *library = SGShaderPortLibrary();
         if (SGShaderPortLibraryLoading()) return @"…";
         for (SGPortShader *shader in library) {
-            if (![shader.identifier hasPrefix:@"builtin:"]) imported++;
+            if (![shader.identifier hasPrefix:@"builtin:"] && !shader.bundledTabEffect && !shader.bundledLyricVisualiser) imported++;
             if (shader.problem) broken++;
         }
         return broken ? [NSString stringWithFormat:SGL(@"clover.settings.issues", @"Issues: %lu"), (unsigned long)broken]

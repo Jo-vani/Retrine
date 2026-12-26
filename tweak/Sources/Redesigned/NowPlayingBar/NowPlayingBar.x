@@ -195,6 +195,12 @@ CGRect SGRLegacyNowPlayingTouchRect(UIView *host) {
     return sg_cardGlass.window && sg_cardGlass.window == host.window ? [host convertRect:sg_cardGlass.bounds fromView:sg_cardGlass] : CGRectNull;
 }
 
+#if SG_CLOVER
+UIView *SGRNowPlayingShaderGlass(void) {
+    return sg_cardGlass.window ? sg_cardGlass : nil;
+}
+#endif
+
 UIView *SGRNowPlayingCardSource(UIView **glass) {
     *glass = sg_cardGlass;
     return sg_card ?: sgr_nowPlayingRoot;

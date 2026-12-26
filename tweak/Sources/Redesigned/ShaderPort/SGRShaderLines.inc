@@ -67,7 +67,14 @@ static CGRect presentedLine(UIView *row, CALayer *scroll) {
     frame->margin = _margin;
     frame->anchor = [self restingAnchor];
     frame->timing = _plain ? 0 : _lines.firstObject.timing == SGKaraokeTimingWords ? 2 : 1;
-    if (!_plain && ms >= 0) frame->position = (ms - SGKaraokeDelayMs()) * .001;
+    BOOL live = shader.bundledLyricVisualiser && !frame->reduceMotion;
+    BOOL moving = _scroll.dragging || _scroll.decelerating;
+    if (!_plain && ms >= 0) {
+        double position = ms - SGKaraokeDelayMs();
+        if (live) position = SGPortLyricPosition(position, _clock, _clockTime, frame->displayTarget,
+                                                frame->rate, _stillSince != 0, _seekAt != 0);
+        frame->position = position * .001;
+    }
     NSMutableArray<SGPortLine *> *result = [NSMutableArray array];
     CALayer *scrollLayer = _scroll.layer.presentationLayer ?: _scroll.layer;
     CGFloat height = self.bounds.size.height;
@@ -130,9 +137,13 @@ static CGRect presentedLine(UIView *row, CALayer *scroll) {
         record.side = line.align;
         record.lineTiming = line.timing == SGKaraokeTimingWords ? 2 : _plain ? 0 : 1;
         record.seed = ((line.start * 2654435761u + index) & 0xffff) / 65536.f;
+        if (live && !_plain)
+            moving |= SGPortLyricMoving(frame->position - record.start, record.end - record.start,
+                line.timing == SGKaraokeTimingWords || (line.timing == SGKaraokeTimingLine && _sweepsEstimates));
         atlas.record = record;
         [atlas updateAt:_plain ? 0 : frame->position];
         [result addObject:atlas];
     }
+    if (live && moving) frame->lyricHz = MIN(60.f, lyricsFrameRate().preferred);
     return result;
 }

@@ -13,6 +13,8 @@ static float number(NSDictionary *d, NSString *key, float fallback) {
 
 static CTFontRef lineFont(NSDictionary *font, CGFloat em) CF_RETURNS_RETAINED {
     NSString *family = [font[@"family"] isKindOfClass:NSString.class] ? font[@"family"] : nil;
+    if ([font[@"system"] isEqual:@YES])
+        return (CTFontRef)CFBridgingRetain([UIFont systemFontOfSize:em weight:UIFontWeightBold]);
     // Match by family rather than assuming a PostScript name. Register only the
     // requested family, until the next import.
     static NSMutableSet *registered;
@@ -110,7 +112,10 @@ static id<MTLTexture> upload(id<MTLDevice> device, MTLPixelFormat format, int w,
     CGContextScaleCTM(ctx, scale, scale);
     CGContextSetGrayFillColor(ctx, 1, 1);
     CTFontRef face = lineFont(font, em);
-    NSDictionary *attrs = @{(id)kCTFontAttributeName: (__bridge id)face,
+    BOOL system = [font[@"system"] isEqual:@YES];
+    NSDictionary *attrs = system ? @{(id)kCTFontAttributeName: (__bridge id)face,
+                                     (id)kCTForegroundColorFromContextAttributeName: @YES}
+                                 : @{(id)kCTFontAttributeName: (__bridge id)face,
                             (id)kCTForegroundColorFromContextAttributeName: @YES,
                             (id)kCTKernAttributeName: @(em*number(font, @"tracking", 0))};
     simd_float4 table[4][256] = {};
@@ -150,7 +155,8 @@ static id<MTLTexture> upload(id<MTLDevice> device, MTLPixelFormat format, int w,
         NSAttributedString *attributed = [[NSAttributedString alloc] initWithString:text attributes:attrs];
         CTLineRef line = CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)attributed);
         CGFloat length = CTLineGetTypographicBounds(line,NULL,NULL,NULL);
-        CGContextSetTextMatrix(ctx, CGAffineTransformMakeScale((right-left)/MAX(1,length),1));
+        CGFloat fit = system && length <= right-left+1 ? 1 : (right-left)/MAX(1,length);
+        CGContextSetTextMatrix(ctx, CGAffineTransformMakeScale(fit,1));
         CGContextSetTextPosition(ctx, left,-baseline);
         CTLineDraw(line,ctx);
         CFRelease(line);

@@ -11,16 +11,18 @@ static void checkSpectrum(void) {
     float samples[4096], bins[128], wave[256], bands[SGPortBands];
     for (int i=0; i<4096; i++) samples[i] = .7*sin(2*M_PI*440*i/48000.);
     SGRSpectrumPrepare();
+    SGRShaderDetailReader(YES,YES,YES);
     SGRSpectrumFeed(samples,4096,48000);
-    uint64_t generation = SGRShaderSound(0,bands,bins,wave);
+    uint64_t generation = SGRShaderSound(0,bands,bins,wave,NULL);
     CHECK(generation);
-    CHECK(wave[0] == samples[3584] && wave[255] == samples[4092]);
+    CHECK(wave[0] == samples[3840] && wave[255] == samples[4095]);
     int peak = 0;
     for (int i=1; i<128; i++) if (bins[i]>bins[peak]) peak = i;
     CHECK(peak >= 47 && peak <= 51 && bins[peak] > .5);
     bins[peak] = .125;
     wave[0] = 0;
-    CHECK(SGRShaderSound(generation,bands,bins,wave) == generation && bins[peak] == .125 && wave[0] == 0);
+    CHECK(SGRShaderSound(generation,bands,bins,wave,NULL) == generation && bins[peak] == .125 && wave[0] == 0);
+    SGRShaderDetailReader(NO,YES,YES);
 }
 
 static SGPortLine *fixture(id<MTLDevice> device, NSDictionary *manifest) {

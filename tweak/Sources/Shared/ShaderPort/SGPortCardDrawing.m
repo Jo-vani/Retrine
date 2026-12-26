@@ -1,5 +1,7 @@
 // Portions adapted from SpyGdev/Clover, commit c259ed9d9b3ccd7a41011f5e074bc5ec5693838c (GPL-3.0).
 #import "SGPortCardDrawing.h"
+#import "SGPortEditions.h"
+#import "SGPortMotionPaint.h"
 #import "../LockScreenLyrics/SGLyricsWrapping.h"
 #import "Core/SGCore.h"
 #import <CoreText/CoreText.h>
@@ -294,6 +296,7 @@ static dispatch_queue_t cardQueue(void) {
     CardStyle _style;
     Look _look;
     NSDictionary *_custom;
+    NSString *_edition;
     NSNumber *_background;
     NSString *_family;
     BOOL _dimArtwork;
@@ -316,7 +319,17 @@ static dispatch_queue_t cardQueue(void) {
             if ([looks[style].id isEqual:package[@"id"]]) { _style = style; break; }
         }
         _look = looks[_style];
-        if (_style == Plain) _custom = [package copy];
+        if (_style == Plain && SGPortIsEdition(package[@"edition"])) {
+            _edition = [package[@"edition"] copy];
+            _look.text = CGRectMake(29,405,422,176);
+            if ([_edition isEqual:@"Newspaper"]) {
+                _look.face = Playfair;
+                _look.ink = 0x231d19;
+            } else if ([_edition isEqual:@"Messages"]) {
+                _look.alignment = kCTTextAlignmentLeft;
+                _look.text = CGRectMake(78,423,359,169);
+            }
+        } else if (_style == Plain) _custom = [package copy];
         _dimArtwork = dimArtwork;
         _coverProvider = [cover copy];
         _title = bounded(title);
@@ -328,7 +341,7 @@ static dispatch_queue_t cardQueue(void) {
     return self;
 }
 
-- (BOOL)hasNativeStyle { return _style != Plain; }
+- (BOOL)hasNativeStyle { return _style != Plain || _edition != nil; }
 - (BOOL)coverOnly { return _style == FullCover; }
 
 - (void)dealloc {
@@ -587,6 +600,71 @@ static CTFrameRef frameIn(CTFramesetterRef setter, CGSize size) {
     CGContextRelease(sample);
 }
 
+- (void)drawEdition:(CGContextRef)g {
+    if ([_edition isEqual:@"Messages"]) {
+        fill(g,canvas,0x070a11,1);
+        art(g,CGRectMake(23,39,276,276),_cover,32,_base);
+        shape(g,CGRectMake(23,325,229,62),31,NO,0x242936,1);
+        shape(g,CGRectMake(368,245,88,52),26,NO,0x182944,1);
+        for (int i=0; i<3; ++i) shape(g,CGRectMake(388+19*i,269,10,10),0,YES,0xaacbff,.28);
+        for (int i=0; i<31; ++i) {
+            CGFloat h = 3 + 11 * SGPortScatter(i+101);
+            fill(g,CGRectMake(77+5*i,356-h,3,2*h),0xaad9ff,.35);
+        }
+        ink(g,0xe9f2ff,1);
+        CGContextMoveToPoint(g,48,346);
+        CGContextAddLineToPoint(g,64,356);
+        CGContextAddLineToPoint(g,48,366);
+        CGContextFillPath(g);
+        shape(g,CGRectMake(58,405,399,205),31,NO,0x1657a7,1);
+        return;
+    }
+    BOOL news = [_edition isEqual:@"Newspaper"];
+    CGImageRef print = SGPortPrintSleeve(_cover,news);
+    if (news) {
+        unsigned color = 0x231d19;
+        fill(g,canvas,0xf2e8d5,1);
+        NSString *masthead = @"Retrine";
+        [self caption:masthead at:CGRectMake(100,20,280,75) face:Playfair size:57 align:kCTTextAlignmentCenter color:color context:g];
+        rule(g,24,102,456,102,3,color,1);
+        art(g,CGRectMake(100,111,280,280),print,0,_base);
+        for (int i=0; i<2; ++i) {
+            CGFloat x = i ? 389 : 24;
+            rule(g,x,64,x+67,64,1,color,1);
+            rule(g,x,68,x+67,68,1,color,1);
+            CGContextSaveGState(g);
+            CGRect strip = CGRectMake(x,111,67,280);
+            CGContextClipToRect(g,strip);
+            art(g,CGRectMake(i ? x : x-213,111,280,280),print,0,_base);
+            fill(g,strip,0x7c2414,.52);
+            CGContextRestoreGState(g);
+        }
+        rule(g,24,397,456,397,1,color,1);
+        rule(g,24,589,456,589,2,color,1);
+        rule(g,24,594,456,594,1,color,1);
+        for (int i=-1; i<=1; ++i) {
+            CGContextSaveGState(g);
+            rotation(g,240+13*i,611,M_PI_4);
+            fill(g,CGRectMake(237+13*i,608,6,6),color,.9);
+            CGContextRestoreGState(g);
+        }
+    } else {
+        fill(g,canvas,0x171039,1);
+        art(g,CGRectMake(62,32,356,356),print,0,_base);
+        for (int i=0; i<4; ++i) for (int side=0; side<2; ++side) {
+            CGFloat x=i*16, y=32+(4-i)*19, edge=side ? 468-x : x;
+            CGContextSaveGState(g);
+            CGContextClipToRect(g,CGRectMake(edge,y,12,420-2*y));
+            CGContextSetAlpha(g,.28+.19*i);
+            art(g,CGRectMake(edge-(side ? 306-x : 38+x),32,356,356),print,0,_base);
+            CGContextRestoreGState(g);
+        }
+        for (int i=0; i<7; ++i) fill(g,CGRectMake(28+i*14,592,3+i*1.35,13),0xff774d,.98);
+        rule(g,137,598,452,598,1,0xff774d,.6);
+    }
+    CGImageRelease(print);
+}
+
 - (CGImageRef)newStaticArtwork CF_RETURNS_RETAINED {
     CGContextRef g = cardContext();
     if (!g) return NULL;
@@ -594,6 +672,7 @@ static CTFrameRef frameIn(CTFramesetterRef setter, CGSize size) {
     CGContextSaveGState(g);
     switch (_style) {
         case Plain:
+            if (_edition) { [self drawEdition:g]; break; }
             if (_background) { fill(g, canvas, _background.unsignedIntValue, 1); break; }
             art(g, canvas, _cover, 0, _base);
             fill(g, canvas, 0, .66);
@@ -1167,7 +1246,7 @@ static CGRect bubble(CGContextRef g, CGRect r, unsigned color, BOOL trailing, BO
         }
     }
     if (!_staticArt || (current && !current())) return NULL;
-    if (_style == FullCover) return CGImageRetain(_staticArt);
+    if (_style == FullCover || !cue) return CGImageRetain(_staticArt);
     CGContextRef g = cardContext();
     if (!g) return NULL;
     blit(g, canvas, _staticArt);

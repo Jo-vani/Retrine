@@ -74,6 +74,9 @@ NSArray<SGModRow *> *SGRNowPlayingBarRows(UIWindow *window);
 // Spotify hides it for the player's open and close.
 CGRect SGRNowPlayingCardFrameIn(UIView *host, CGFloat *radius);
 UIView *SGRNowPlayingCardSource(UIView **glass);
+#if SG_CLOVER
+UIView *SGRNowPlayingShaderGlass(void);
+#endif
 CGRect SGRLegacyNowPlayingTouchRect(UIView *host);
 UIView *SGRInlineGlassSource(CGFloat *shift);
 void SGRRestoreInlineGlass(void);

@@ -49,6 +49,7 @@ xcrun -sdk iphonesimulator clang -target $(uname -m)-apple-ios17.0-simulator -fo
     "$SRC"/Redesigned/Kit/SGRMotionPolicy.m \
     "$SRC"/Shared/ShaderPort/SGShaderPortStore.m "$SRC"/Shared/ShaderPort/SGShaderPortSettings.m "$SRC/Core/SGFileHash.m" \
     "$SRC"/Shared/ShaderPort/SGShaderPortEngine.m "$SRC"/Shared/ShaderPort/SGPortInput.m \
+    "$SRC"/Shared/ShaderPort/SGSceneVideo.m "$SRC"/Core/SGDataRoot.m -framework UniformTypeIdentifiers \
     "$SRC"/Shared/ShaderPort/SGPortRenderer.m "$SRC"/Shared/ShaderPort/SGPortLine.m \
     -framework Metal -framework CoreText -framework ImageIO -framework CoreMotion -framework Accelerate \
     -framework CoreMedia -framework CoreVideo -framework AVFoundation \

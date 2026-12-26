@@ -25,6 +25,10 @@ static _Atomic(float) sg_levels[SGRSpectrumBands];
 static _Atomic(uint64_t) sg_generation;
 static _Atomic(float) sg_waveform[SGRSpectrumWaveformSamples];
 static _Atomic(uint64_t) sg_waveformSequence;
+enum { kShaderPower = 1, kShaderWave = 2 };
+static atomic_uint sg_shaderInputs;
+static _Atomic(float) sg_shaderPower[kHalf], sg_shaderWave[256], sg_shaderRate;
+static const float powerScale = 1.f / (.375f * kSize * kSize);
 _Static_assert(__atomic_always_lock_free(sizeof(float), 0), "Waveform samples must be lock-free");
 _Static_assert(__atomic_always_lock_free(sizeof(uint64_t), 0), "Spectrum counters must be lock-free");
 
@@ -35,6 +39,40 @@ void SGRSpectrumPrepare(void) {
     vDSP_hann_window(sg_window, kSize, vDSP_HANN_DENORM);
     for (int band = 0; band < SGRSpectrumBands; band++) atomic_store(&sg_levels[band], SGRSpectrumFloor);
     atomic_store_explicit(&sg_prepared, true, memory_order_release);
+}
+
+void SGRSpectrumShaderInputs(int power, int waveform) {
+    unsigned inputs = (power ? kShaderPower : 0) | (waveform ? kShaderWave : 0);
+    atomic_store_explicit(&sg_shaderInputs, inputs, memory_order_relaxed);
+}
+
+void SGRSpectrumShaderRead(float spectrum[128], float wave[256], float keys[12]) {
+    if (wave) for (int i = 0; i < 256; i++)
+        wave[i] = atomic_load_explicit(&sg_shaderWave[i], memory_order_relaxed);
+    if (!spectrum && !keys) return;
+    float binHz = atomic_load_explicit(&sg_shaderRate, memory_order_acquire) / kSize;
+    if (keys) memset(keys,0,12*sizeof(float));
+    if (binHz <= 0) {
+        if (spectrum) memset(spectrum,0,128*sizeof(float));
+        return;
+    }
+    if (spectrum) {
+        float ratio = powf(kHighest / kLowest, 1.f / 128);
+        float low = kLowest / binHz;
+        for (int i = 0; i < 128; i++, low *= ratio) {
+            int first = fminf(kHalf,fmaxf(1, ceilf(low))), end = fminf(kHalf, fmaxf(first + 1, ceilf(low * ratio)));
+            float sum = 0;
+            for (int b = first; b < end; b++) sum += atomic_load_explicit(&sg_shaderPower[b], memory_order_relaxed);
+            spectrum[i] = sum > 0 ? fminf(1, fmaxf(0, 1 + log10f(sum * powerScale) / 6)) : 0;
+        }
+    }
+    if (!keys) return;
+    for (int i = 1; i < kHalf && i * binHz <= 2100; i++) {
+        if (i * binHz < 110) continue;
+        int key = (int)lroundf(69 + 12 * log2f(i * binHz / 440)) % 12;
+        keys[key] += atomic_load_explicit(&sg_shaderPower[i], memory_order_relaxed) * powerScale;
+    }
+    for (int i = 0; i < 12; i++) keys[i] = fminf(1, sqrtf(fmaxf(0, keys[i])));
 }
 
 // A band takes the bins whose middles are in it, and at least one, so the low bands, narrower than a bin, still
@@ -66,11 +104,10 @@ static void analyse(void) {
     // The first bin's imaginary part is the Nyquist bin's real one, which no band reaches.
     sg_imag[0] = 0;
     vDSP_zvmags(&split, 1, sg_power, 1, kHalf);
-    const float scale = 1.0f / (0.375f * (float)kSize * (float)kSize);
     for (int band = 0; band < SGRSpectrumBands; band++) {
         float sum = 0;
         vDSP_sve(sg_power + sg_from[band], 1, &sum, sg_to[band] - sg_from[band]);
-        float level = sum > 0 ? 10 * log10f(sum * scale) : SGRSpectrumFloor;
+        float level = sum > 0 ? 10 * log10f(sum * powerScale) : SGRSpectrumFloor;
         atomic_store_explicit(&sg_levels[band], fmaxf(SGRSpectrumFloor, level), memory_order_relaxed);
     }
     // Sequentially consistent atomics make the odd/even snapshot guard safe even while the reader races
@@ -82,6 +119,18 @@ static void analyse(void) {
         atomic_store(&sg_waveform[i], isfinite(value) ? fmaxf(-1, fminf(1, value)) : 0);
     }
     atomic_fetch_add(&sg_waveformSequence, 1);
+    unsigned inputs = atomic_load_explicit(&sg_shaderInputs, memory_order_relaxed);
+    if (inputs & kShaderPower) {
+        for (int i = 0; i < kHalf; i++)
+            atomic_store_explicit(&sg_shaderPower[i], sg_power[i], memory_order_relaxed);
+        atomic_store_explicit(&sg_shaderRate, sg_rate, memory_order_release);
+    }
+    if (inputs & kShaderWave) {
+        for (int i = 0; i < 256; i++) {
+            float sample = sg_ring[(sg_at + kSize - 256 + i) & (kSize - 1)];
+            atomic_store_explicit(&sg_shaderWave[i], isfinite(sample) ? fmaxf(-1, fminf(1, sample)) : 0, memory_order_relaxed);
+        }
+    }
     atomic_fetch_add_explicit(&sg_generation, 1, memory_order_release);
 }
 

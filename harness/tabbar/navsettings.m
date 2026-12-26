@@ -26,7 +26,8 @@ void SGShaderPortImport(BOOL forBar, dispatch_block_t refreshed) { HARNESS_FAIL(
 void SGRShaderElements(UIView *host, SGPortFrame *frame, SGPortRenderer *renderer) {}
 BOOL SGRShaderHostVisible(UIView *host, SGShaderPortSpot spot) { return YES; }
 void SGRNeedSpectrumReader(BOOL need) {}
-uint64_t SGRShaderSound(uint64_t previous, float bands[SGPortBands], float spectrum[128], float wave[256]) { return 0; }
+void SGRShaderDetailReader(BOOL need, BOOL power, BOOL waveform) {}
+uint64_t SGRShaderSound(uint64_t previous, float bands[SGPortBands], float spectrum[128], float wave[256], float keys[12]) { return 0; }
 AVPlayerItem *SGRShaderMotionItem(void) { return nil; }
 void SGPortOwnField(UIView *shader, UIView *field) {}
 void SGPortCoverChanged(UIView *field) {}

@@ -71,6 +71,25 @@
 "bulk.title" = "Přeložit texty hromadně";
 
 "clover.card.interlude" = "Mezihra";
+"settings.clover.match" = "Sladit s přehrávačem";
+"settings.clover.duotone" = "Dvoubarevný tisk";
+"settings.clover.newspaper" = "Noviny";
+"settings.clover.trace" = "Zvýrazňovat zpívaná slova";
+"settings.clover.trace_note" = "Sledujte text slovo po slovu na kartách Zprávy, Dvoubarevný tisk a Noviny.";
+"settings.clover.video" = "Vybrat video pro scénu";
+"settings.clover.video_hint" = "Video ze Souborů o délce do 30 sekund se bude opakovat bez zvuku. Zůstane jen v tomto zařízení.";
+"settings.clover.video_remove" = "Odebrat video ze scény";
+"settings.clover.video_error" = "Video se nepodařilo uložit. Vyberte přehratelný soubor MP4 nebo MOV do 30 sekund a 100 MB.";
+"settings.clover.cover_tint" = "Odstín obalu";
+"settings.clover.drift" = "Rychlost pohybu";
+"settings.clover.orbit" = "Barva oběžné dráhy";
+"settings.clover.bounce" = "Výška odrazu";
+"settings.clover.ripple" = "Odstín vlnek";
+"settings.clover.beat" = "Reakce na rytmus";
+"settings.clover.highlight" = "Odlesk";
+"settings.clover.width" = "Šířka paprsku";
+"settings.clover.line" = "Barva čáry";
+"settings.clover.height" = "Výška vlny";
 "clover.card.line" = "ŘÁDEK";
 "clover.card.next" = "DALŠÍ  %@";
 "clover.card.play" = "▶ PŘEHRÁT";

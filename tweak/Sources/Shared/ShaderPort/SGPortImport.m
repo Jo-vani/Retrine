@@ -54,6 +54,10 @@ static SGPortShader *installFile(NSURL *url, BOOL forBar, NSString **problem) {
         if (!shader.lockStyle) {
             SGPortRenderer *renderer = [[SGPortRenderer alloc] initWithShader:shader];
             if (!renderer || renderer.problem) { *problem = renderer.problem ?: SGL(@"clover.import.metal", @"Metal is unavailable."); return nil; }
+            if (shader.usesSceneVideo && !renderer.wantsClip) {
+                *problem = SGL(@"clover.library.package", @"Invalid package or missing generated Metal source.");
+                return nil;
+            }
         }
         // Keep imported sources separate so a JSON package can never become a
         // sidecar for a same-named .metal file or overwrite a manual import.

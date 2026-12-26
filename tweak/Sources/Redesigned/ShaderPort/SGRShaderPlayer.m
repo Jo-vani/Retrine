@@ -3,6 +3,7 @@
 #import "SGRShaderElements.h"
 #import "Redesigned/Player/PlayerCoverCD.h"
 #import "Shared/ShaderPort/SGPortHost.h"
+#import "Shared/ShaderPort/SGPortBarPalette.h"
 #import "Shared/Player/PlayerState.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "Redesigned/Kit/SGRAccent.h"
@@ -209,6 +210,7 @@ void SGRShaderLandscape(UIView *field, NSDictionary<NSNumber *, UIView *> *views
 
 static void updatePalette(SGShaderPortFeed *feed, UIImage *image) {
     feed.color0 = feed.color1 = feed.color2 = nil;
+    feed.barPrimary = feed.barSecondary = nil;
     if (!image.CGImage) return;
     uint8_t pixels[16] = {0};
     CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
@@ -221,14 +223,27 @@ static void updatePalette(SGShaderPortFeed *feed, UIImage *image) {
     feed.color0 = [UIColor colorWithRed:pixels[0] / 255.0 green:pixels[1] / 255.0 blue:pixels[2] / 255.0 alpha:1];
     feed.color1 = [UIColor colorWithRed:pixels[4] / 255.0 green:pixels[5] / 255.0 blue:pixels[6] / 255.0 alpha:1];
     feed.color2 = [UIColor colorWithRed:pixels[8] / 255.0 green:pixels[9] / 255.0 blue:pixels[10] / 255.0 alpha:1];
+    enum { side = 24 };
+    uint8_t thumbnail[side*side*4];
+    space = CGColorSpaceCreateDeviceRGB();
+    ctx = CGBitmapContextCreate(thumbnail,side,side,8,4*side,space,kCGImageAlphaPremultipliedLast | (CGBitmapInfo)kCGBitmapByteOrder32Big);
+    CGColorSpaceRelease(space);
+    if (!ctx) return;
+    CGContextSetBlendMode(ctx,kCGBlendModeCopy);
+    CGContextDrawImage(ctx,CGRectMake(0,0,side,side),image.CGImage);
+    CGContextRelease(ctx);
+    SGBarPalette bar = SGBarCoverPalette(thumbnail,side*side);
+    feed.barPrimary = [UIColor colorWithRed:bar.primary.r green:bar.primary.g blue:bar.primary.b alpha:1];
+    feed.barSecondary = [UIColor colorWithRed:bar.secondary.r green:bar.secondary.g blue:bar.secondary.b alpha:1];
 }
 
 static void refreshFeed(void) {
     SGShaderPortFeed *feed = SGShaderPortCurrentFeed();
-    if (!SGShaderPortOn()) {
+    if (!SGShaderPortOn() && !(SGRedesignedUI() && SGShaderPortPick(SGShaderPortSpotTabBar).bundledTabEffect)) {
         feed.artwork = nil;
         feed.artworkID = nil;
         feed.color0 = feed.color1 = feed.color2 = nil;
+        feed.barPrimary = feed.barSecondary = nil;
         feed.trackURI = nil;
         feed.labels = nil;
         return;
@@ -255,7 +270,7 @@ static void refreshFeed(void) {
 @end
 @implementation SGRShaderFeedObserver
 - (void)playerStateDidChange:(SPTPlayerState *)state {
-    if (SGShaderPortOn()) refreshFeed();
+    if (SGShaderPortOn() || [NSUserDefaults.standardUserDefaults boolForKey:SGKeyShaderPortAmbience]) refreshFeed();
 }
 @end
 

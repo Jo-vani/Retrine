@@ -10,6 +10,8 @@
 #import "SGShaderPort.h"
 #import "Shared/LockScreenLyrics/LockScreenLyrics.h"
 #import "SGPortNativeCard.h"
+#import "SGPortEditions.h"
+#import "SGPortTrace.h"
 #import "SGPortCue.h"
 #import "SGPortPerformance.h"
 #import "Shared/LyricsTranslation/LyricsTranslation.h"
@@ -19,6 +21,8 @@ static NSString *const owner = @"clover";
 static SGPortShader *selected;
 static NSString *trackURI, *published;
 static SGPortNativeCard *nativeCards;
+static SGPortCueClock cueClock;
+static NSUInteger timeline;
 static NSString *cardNamespace;
 static NSArray *nativeKey;
 static NSString *readingTag, *translatedTrack, *translatedLanguage;
@@ -39,6 +43,9 @@ static dispatch_queue_t previewQueue;
 @property (nonatomic) NSURL *movie;
 @property (nonatomic) UIImage *preview;
 @property (nonatomic) CGSize previewSize;
+@property (nonatomic) SGPortTrace *trace;
+@property (nonatomic) BOOL darkInk;
+@property (nonatomic, copy) SGPortCardImageRequest background;
 @end
 @implementation SGPortArtworkDelivery
 @end
@@ -122,20 +129,26 @@ static void requestPreview(SGPortArtworkDelivery *job, CGSize size, void (^done)
     });
 }
 
+static void encodeCard(SGPortArtworkDelivery *job, UIImage *image, UIImage *background, void (^done)(NSURL *)) {
+    if (!image.CGImage || !job.current()) { done(nil); return; }
+    SGMotionMakeFile(job.movie, NO, ^BOOL(NSURL *stage) {
+        if ([job.trace writeFile:stage artwork:background.CGImage dark:job.darkInk current:job.current]) return YES;
+        return job.current() && SGLyricsClipWriteWithLayout(stage, image.CGImage, NULL, nil, nil, nil, nil,
+            SGPortCardCanvas(), SGLyricsClipStill, SGLyricsClipLeft, job.current);
+    }, ^(BOOL ready) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (job.current()) selected.clipStatus = ready ? SGL(@"clover.lock.card", @"Card ready")
+                : SGL(@"clover.lock.encoding", @"Card encoding failed");
+        });
+        done(ready && job.current() ? job.movie : nil);
+    });
+}
+
 static void requestCardMovie(SGPortArtworkDelivery *job, void (^done)(NSURL *)) {
     if (!job || !job.current()) { done(nil); return; }
     job.request(job.current, ^(UIImage *image) {
-        if (!image.CGImage || !job.current()) { done(nil); return; }
-        SGMotionMakeFile(job.movie, NO, ^BOOL(NSURL *stage) {
-            return job.current() && SGLyricsClipWriteWithLayout(stage, image.CGImage, NULL, nil, nil, nil, nil,
-                SGPortCardCanvas(), SGLyricsClipStill, SGLyricsClipLeft, job.current);
-        }, ^(BOOL ready) {
-            dispatch_async(dispatch_get_main_queue(), ^{
-                if (job.current()) selected.clipStatus = ready ? SGL(@"clover.lock.card", @"Card ready")
-                    : SGL(@"clover.lock.encoding", @"Card encoding failed");
-            });
-            done(ready && job.current() ? job.movie : nil);
-        });
+        if (!job.background || !image || !job.current()) { encodeCard(job,image,nil,done); return; }
+        job.background(job.current, ^(UIImage *background) { encodeCard(job,image,background,done); });
     });
 }
 
@@ -143,7 +156,7 @@ static SGPortCardImageRequest readyImage(UIImage *image) {
     return ^(BOOL (^current)(void), void (^reply)(UIImage *)) { reply(current() ? image : nil); };
 }
 
-static void offer(NSURL *file, SGPortCardImageRequest request, NSString *identifier, NSUInteger round) API_AVAILABLE(ios(26.0)) {
+static void offer(NSURL *file, SGPortCardImageRequest request, NSString *identifier, NSUInteger round, SGPortTrace *trace) API_AVAILABLE(ios(26.0)) {
     if (SGCloverPaused() || !request || round != generation || selected != SGShaderPortLockPick() ||
         [published isEqualToString:identifier] || ![trackURI isEqual:SGURIString(SGPlayerState().track.URI)]) return;
     NSString *title = SGPlayerState().track.trackTitle;
@@ -153,6 +166,11 @@ static void offer(NSURL *file, SGPortCardImageRequest request, NSString *identif
     SGPortArtworkDelivery *job = delivery = [SGPortArtworkDelivery new];
     job.current = ^BOOL{ return !token.cancelled && !SGCloverPaused(); };
     job.request = request;
+    if (trace) {
+        job.trace = trace;
+        job.darkInk = [selected.lockStyle[@"edition"] isEqual:@"Newspaper"];
+        job.background = [nativeCards requestForIdentifier:cardNamespace cue:nil];
+    }
     job.movie = file ?: SGMotionCardFile(identifier);
     __weak SGPortArtworkDelivery *weak = job;
     BOOL card = selected.lockStyle != nil;
@@ -184,6 +202,7 @@ static void cancelWork(void) {
 static void resetTrack(SGPortShader *pick, NSString *uri) {
     cancelWork();
     nativeCards = nil;
+    cueClock = (SGPortCueClock){0};
     cardNamespace = nil;
     translatedLines = nil;
     translatedTrack = translatedLanguage = readingTag = nil;
@@ -225,7 +244,7 @@ static void updateMovie(SPTPlayerTrack *track, BOOL foreground) API_AVAILABLE(io
                 clearOffer();
                 return;
             }
-            offer(file, readyImage(image), [@"shaders-" stringByAppendingString:file.lastPathComponent], round);
+            offer(file, readyImage(image), [@"shaders-" stringByAppendingString:file.lastPathComponent], round, nil);
         });
     });
 }
@@ -273,7 +292,7 @@ static void syncTranslation(NSString *track, NSArray *lines, BOOL reload) API_AV
 }
 
 static void offerNativeCard(SPTPlayerTrack *track, NSString *song, NSArray<SGKaraokeLine *> *lines,
-                            NSInteger index, BOOL resting) API_AVAILABLE(ios(26.0)) {
+                            NSInteger index, BOOL resting, SGPortTrace *trace) API_AVAILABLE(ios(26.0)) {
     SGKaraokeLine *under = nil;
     SGKaraokeLine *line = resting ? nil : SGLyricsShownLine(song, lines, index, &under);
     SGKaraokeLine *next = SGLyricsShownLine(song, lines, index + 1, NULL);
@@ -291,12 +310,15 @@ static void offerNativeCard(SPTPlayerTrack *track, NSString *song, NSArray<SGKar
         timeMs:line ? lines[index].start : -1 nextTimeMs:next ? lines[index + 1].start : -1];
     NSArray *key = nativeCards.coverOnly ? @[cardNamespace] :
         @[cardNamespace, readingTag, text.line, text.translation, text.next, text.previous, @(text.index), @(text.count), @(text.timeMs), @(text.nextTimeMs)];
+    if (trace && line == lines[index] && !translation.length)
+        key = [key arrayByAddingObjectsFromArray:@[trace.identity,@(timeline)]];
+    else trace = nil;
     if ([nativeKey isEqualToArray:key]) return;
     NSData *bytes = [NSJSONSerialization dataWithJSONObject:key options:0 error:nil];
     if (!bytes) return;
     NSString *identifier = [@"clover-native-" stringByAppendingString:SGDataSHA256(bytes)];
     if ([published isEqual:identifier]) return;
-    offer(nil, [nativeCards requestForIdentifier:identifier cue:text], identifier, generation);
+    offer(nil, [nativeCards requestForIdentifier:identifier cue:text], identifier, generation, trace);
     if ([published isEqual:identifier]) nativeKey = key;
 }
 
@@ -312,7 +334,7 @@ static void updateCard(SPTPlayerState *state) API_AVAILABLE(ios(26.0)) {
     }
     if (nativeCards.coverOnly) {
         stopCue();
-        offerNativeCard(state.track, nil, nil, -1, YES);
+        offerNativeCard(state.track, nil, nil, -1, YES, nil);
         return;
     }
     readingTag = SGLyricsShownLineTag();
@@ -331,7 +353,7 @@ static void updateCard(SPTPlayerState *state) API_AVAILABLE(ios(26.0)) {
     if (SGKaraokePublishedTiming(lines) == SGKaraokeTimingNone) {
         translatedLines = nil;
         stopCue();
-        offerNativeCard(state.track, nil, nil, -1, YES);
+        offerNativeCard(state.track, nil, nil, -1, YES, nil);
         return;
     }
     syncTranslation(track, lines, NO);
@@ -340,10 +362,23 @@ static void updateCard(SPTPlayerState *state) API_AVAILABLE(ios(26.0)) {
     SGKaraokeLine *line = index >= 0 ? lines[index] : nil;
     SGKaraokeLine *next = index + 1 < (NSInteger)lines.count ? lines[index + 1] : nil;
     SGPortCue timing = SGPortCueAt(position, line != nil, line ? SGKaraokeSungEnd(line) : 0, next != nil, next.start, SGKaraokeBreakMs);
+    double rate = state.playbackSpeed > 0 ? state.playbackSpeed : 1;
+    SGPortTrace *trace = nil;
+    if (playing && line && !timing.resting && SGPortIsEdition(selected.lockStyle[@"edition"]) &&
+        SGFlag(SGKeyShaderPortCardTrace, NO) && !UIAccessibilityIsReduceMotionEnabled() &&
+        SGShaderHeat() == NSProcessInfoThermalStateNominal) {
+        double now = CACurrentMediaTime();
+        if (rate != cueClock.rate || SGPortCueMoved(cueClock,now,position)) timeline++;
+        cueClock = (SGPortCueClock){position,now,rate};
+        trace = [[SGPortTrace alloc] initWithLine:line nextLead:next ? MAX(next.start,SGKaraokeSungEnd(line)) : -1
+            clock:cueClock estimates:SGFlag(SGKeyLyricsSimulateWords,NO)];
+        if (trace && (timing.delayMs <= 0 || trace.sliceEndMs < position + timing.delayMs))
+            timing.delayMs = trace.sliceEndMs - position;
+    } else cueClock = (SGPortCueClock){0};
     if (playing && timing.delayMs > 0)
-        wakeAfter(MAX(.05, (timing.delayMs + 5.) / (1000. * (state.playbackSpeed > 0 ? state.playbackSpeed : 1))));
+        wakeAfter(MAX(.05, (timing.delayMs + 5.) / (1000. * rate)));
     else stopCue();
-    offerNativeCard(state.track, track, lines, index, timing.resting);
+    offerNativeCard(state.track, track, lines, index, timing.resting, trace);
 }
 
 static void update(void) {
@@ -465,7 +500,7 @@ __attribute__((constructor)) static void installLockScreen(void) {
         for (NSString *name in @[SGShaderPortDidChangeNotification, SGShaderPortPaletteReadyNotification,
                                  SGKaraokeLinesKeptNotification, SGPlayerSpeedDidChangeNotification, UIApplicationDidBecomeActiveNotification,
                                  SGLyricsOffsetsDidChangeNotification, NSProcessInfoThermalStateDidChangeNotification, SGPerformanceChanged,
-                                 NSProcessInfoPowerStateDidChangeNotification]) {
+                                 UIAccessibilityReduceMotionStatusDidChangeNotification, NSProcessInfoPowerStateDidChangeNotification]) {
             [center addObserverForName:name object:nil queue:nil usingBlock:^(NSNotification *note) {
                 if (NSThread.isMainThread && ![name isEqual:UIApplicationDidBecomeActiveNotification] && !SGShaderPortOn()) {
                     if (selected) resetTrack(nil, nil);

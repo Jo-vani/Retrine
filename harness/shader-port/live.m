@@ -15,6 +15,8 @@ BOOL SGRShaderHostVisible(UIView *host, SGShaderPortSpot spot) {
 }
 NSNotificationName const SGRPlayerVisibilityDidChangeNotification = @"fixture.visibility";
 static AVPlayerItem *motionItem;
+NSNotificationName const SGPortSceneVideoChanged = @"scene-video";
+NSURL *SGPortSceneVideoURL(SGPortShader *shader) { return nil; }
 AVPlayerItem *SGRShaderMotionItem(void) { return motionItem; }
 void SGPortOwnField(UIView *shader, UIView *field) {}
 void SGPortCoverChanged(UIView *field) {}
@@ -223,6 +225,7 @@ static uint8_t maskAlpha(CALayer *mask, CGFloat y) {
 
 enum { SGRLyricsPlacePlayer = 1 };
 static UIView *SGRPlayerField(void) { return nil; }
+static CAFrameRateRange lyricsFrameRate(void) { return CAFrameRateRangeMake(30,60,60); }
 @interface TestPage : UIView <SGPortLyricsHost, UIScrollViewDelegate>
 @property NSInteger sizePlace;
 @property UIView *shaderCanvas;
@@ -235,6 +238,7 @@ static UIView *SGRPlayerField(void) { return nil; }
     NSArray<SGKaraokeLine *> *_lines;
     NSInteger _focus, _openBreak;
     CGFloat _fontSize, _margin;
+    double _clock, _clockTime, _stillSince, _seekAt;
     BOOL _browsing, _sweepsEstimates, _plain;
     CAGradientLayer *_fade;
     UIView *_sing, *_extrasBox, *_rotateBox, *_statusBox, *_study;
@@ -761,6 +765,56 @@ static void checkLayers(void) {
     }
 }
 
+@interface LightingFixture : UIView <SGPortBarLighting, SGPortRailHost>
+@property (nonatomic) Screen *display;
+@property (nonatomic) UIView *mini;
+@end
+@implementation LightingFixture
+- (UIWindow *)window { return (id)self.display; }
+- (UIView *)sg_miniPlayerGlass { return self.mini; }
+- (UIView *)sg_splitPlate { return nil; }
+- (BOOL)secondary { return NO; }
+- (SGPortPlates)plate { return SGPlateGlass; }
+- (SGPortRail)railAt:(CFTimeInterval)now { return (SGPortRail){.rect={0,0,200,60}}; }
+@end
+
+static void checkPairedGlass(void) {
+    LightingFixture *host = [[LightingFixture alloc] initWithFrame:CGRectMake(0,0,200,60)];
+    LightingFixture *glass = [[LightingFixture alloc] initWithFrame:CGRectMake(0,-50,200,40)];
+    host.mini = glass;
+    [host addSubview:glass];
+    Screen *display = [Screen new];
+    display.activationState = UISceneActivationStateForegroundActive;
+    SGPortShader *shader = [SGPortShader new];
+    shader.source = SGShaderPortTabAmbience().source;
+    shader.spot = SGShaderPortSpotTabBar;
+    shader.bundledTabEffect = YES;
+    shader.fps = 24;
+    TestSurface *view = [[TestSurface alloc] initWithShader:shader];
+    [host addSubview:view];
+    view.frame = host.bounds;
+    ((TestLayer *)view.layer).render = YES;
+    harnessPlaying = YES;
+    glass.display = display;
+    view.display = display;
+    display.bounds = CGRectMake(0,-50,200,110);
+    HARNESS_AWAIT(links == 1 || shader.problem);
+    HARNESS_CHECK(!shader.problem && readers == 1);
+    NSUInteger frames = submissions, requests = drawableRequests;
+    advanceSeconds = 1;
+    [view step:lastClock];
+    HARNESS_CHECK(submissions==frames+1 && drawableRequests==requests+2);
+    glass.hidden = YES;
+    advanceSeconds = 2;
+    [view step:lastClock];
+    HARNESS_CHECK(submissions==frames+2 && drawableRequests==requests+3);
+    glass.display = nil;
+    [view removeFromSuperview];
+    advanceSeconds = 0;
+    harnessPlaying = NO;
+    HARNESS_CHECK(!links && !readers);
+}
+
 static void checkAmbience(void) {
     harnessPlaying = NO;
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
@@ -881,6 +935,8 @@ static void checkClipConsumer(UIView *host) {
     view.display = [Screen new];
     HARNESS_AWAIT(SGShaderPortReplacesCover(host) || video.problem);
     HARNESS_CHECK(!video.problem && SGShaderPortFieldCoverage(host) == SGShaderPortVideo);
+    video.manifest = @{@"sceneClip":@YES};
+    HARNESS_CHECK(SGShaderPortFieldCoverage(host) == SGShaderPortFieldAndCover);
     SGShaderPortAttach(host, SGShaderPortSpotPlayer, YES);
 }
 
@@ -1104,6 +1160,7 @@ void checkSurfaces(void) {
     checkHDR();
     checkPower();
     checkAmbience();
+    checkPairedGlass();
     checkLayers();
     checkBarLyrics();
 

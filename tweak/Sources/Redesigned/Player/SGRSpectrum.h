@@ -26,3 +26,5 @@ uint64_t SGRSpectrumRead(float levels[SGRSpectrumBands]);
 // A coherent snapshot, published with each analysis. Returns its generation, or zero and silence before
 // publication / if a concurrent writer prevents a bounded read. All storage lives for the process.
 uint64_t SGRSpectrumReadWaveform(float samples[SGRSpectrumWaveformSamples]);
+void SGRSpectrumShaderInputs(int power, int waveform);
+void SGRSpectrumShaderRead(float spectrum[128], float wave[256], float keys[12]);

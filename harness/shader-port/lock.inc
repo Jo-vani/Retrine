@@ -35,6 +35,10 @@ void SGShaderPortLockClip(SGPortShader *shader, SGShaderPortFeed *feed, BOOL all
 BOOL SGKaraokeLooking(NSString *trackID) { return NO; }
 static UIImage *preview(id art);
 static NSURL *video(id art);
+BOOL SGLyricsClipWriteTimedCard(NSURL *file, CGImageRef card, int32_t seconds, SGLyricsCardOverlay draw,
+                                BOOL (^current)(void)) {
+    return NO;
+}
 BOOL SGLyricsClipWriteWithLayout(NSURL *file, CGImageRef backdrop, CGImageRef cover, NSString *previous, NSString *line,
                                  NSString *translation, NSString *next, CGSize size, SGLyricsClipStyle style,
                                  SGLyricsClipLayout layout, BOOL (^current)(void)) {
@@ -136,6 +140,12 @@ void cloverChecks(void) {
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
     [defaults setBool:YES forKey:SGKeyShaderPort];
     checkSurfaces();
+    SGShaderPortSetPick(SGShaderPortSpotLockScreen, @"builtin:match");
+    SGShaderPortSetPick(SGShaderPortSpotPlayer, @"builtin:prism");
+    HARNESS_CHECK(SGShaderPortLockPick().builtInPrism);
+    SGShaderPortSetPick(SGShaderPortSpotPlayer, nil);
+    HARNESS_CHECK([SGShaderPortLockPick().identifier isEqual:@"builtin:lyrics"]);
+    HARNESS_CHECK([SGShaderPortPickIdentifier(SGShaderPortSpotLockScreen) isEqual:@"builtin:match"]);
     SGShaderPortSetPick(SGShaderPortSpotLockScreen, @"builtin:prism");
     drainMain();
     HARNESS_CHECK(!finishMovie);

@@ -4,6 +4,7 @@
 @class UIView;
 #define UIColor NSColor
 #define UIFont NSFont
+#define UIFontWeightBold NSFontWeightBold
 @interface UIImage : NSObject
 @property CGImageRef CGImage;
 @end

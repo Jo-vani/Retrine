@@ -36,6 +36,7 @@
 #import <objc/message.h>
 #if SG_CLOVER
 #import "Shared/ShaderPort/SGPortInput.h"
+#import "Shared/ShaderPort/SGPortBarLighting.h"
 @class SGRRail;
 #endif
 
@@ -771,7 +772,8 @@ static void logBarOnce(UITabBar *bar) {
 // stock bar's own subview, behind the glass, so it slides away with the bar when a page hides it; Spotify's
 // bar does not clip, or the glass bar would not have stood over the now playing bar before the room was made.
 #if SG_CLOVER
-@interface SGRRailPlate : UIView <SGPortRailHost>
+@interface SGRRailPlate : UIView <SGPortRailHost, SGPortBarLighting>
+@property (nonatomic) BOOL secondary;
 @property (nonatomic) SGPortPlates plate;
 @property (nonatomic, weak) SGRRail *rail;
 @property (nonatomic, weak) UIView *pane;
@@ -801,6 +803,8 @@ static CGFloat railRadius(CALayer *pane) {
 }
 
 @implementation SGRRailPlate
+- (UIView *)sg_miniPlayerGlass { return SGRNowPlayingShaderGlass(); }
+- (UIView *)sg_splitPlate { return self.rail.plates[@(self.plate + SGPlateFront)]; }
 - (SGPortRail)railAt:(CFTimeInterval)now {
     SGRRail *rail = self.rail;
     CALayer *main = rail.mainPane.layer;
@@ -914,10 +918,10 @@ static CGFloat railRadius(CALayer *pane) {
             if (!view) {
                 view = [SGRRailPlate new];
                 view.plate = plate;
+                view.secondary = part != bar;
                 view.rail = self;
                 view.userInteractionEnabled = NO;
                 view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-                view.alpha = behind ? .4 : plate == SGPlateFront ? .18 : .5;
                 view.clipsToBounds = !behind;
                 if (behind) {
                     CAGradientLayer *mask = [CAGradientLayer layer];
@@ -929,6 +933,7 @@ static CGFloat railRadius(CALayer *pane) {
                 self.plates[key] = view;
             }
             view.pane = pane;
+            view.alpha = pick.bundledTabEffect ? 1 : behind ? .4 : plate == SGPlateFront ? .18 : .5;
             if (changed || fold || view.destination != target) {
                 view.origin = view.destination;
                 view.destination = target;

@@ -71,6 +71,25 @@
 "bulk.title" = "Traduci testi in blocco";
 
 "clover.card.interlude" = "Interludio";
+"settings.clover.match" = "Abbina al lettore";
+"settings.clover.duotone" = "Bicromia";
+"settings.clover.newspaper" = "Giornale";
+"settings.clover.trace" = "Evidenzia le parole cantate";
+"settings.clover.trace_note" = "Segui il testo parola per parola nelle schede Messaggi, Bicromia e Giornale.";
+"settings.clover.video" = "Scegli il video della scena";
+"settings.clover.video_hint" = "Ripeti senza audio un video di massimo 30 secondi dall’app File. Il video resta solo su questo dispositivo.";
+"settings.clover.video_remove" = "Rimuovi il video della scena";
+"settings.clover.video_error" = "Impossibile salvare il video. Scegli un file MP4 o MOV riproducibile di massimo 30 secondi e 100 MB.";
+"settings.clover.cover_tint" = "Tonalità della copertina";
+"settings.clover.drift" = "Velocità di scorrimento";
+"settings.clover.orbit" = "Colore dell’orbita";
+"settings.clover.bounce" = "Rimbalzo";
+"settings.clover.ripple" = "Tonalità delle onde";
+"settings.clover.beat" = "Risposta al ritmo";
+"settings.clover.highlight" = "Riflesso";
+"settings.clover.width" = "Larghezza del fascio";
+"settings.clover.line" = "Colore della linea";
+"settings.clover.height" = "Altezza dell’onda";
 "clover.card.line" = "RIGA";
 "clover.card.next" = "PROSSIMO  %@";
 "clover.card.play" = "▶ RIPRODUCI";
